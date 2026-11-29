@@ -32,24 +32,29 @@ extension Workbench {
     }
 
     /// Runs the plan the person saw, by its own token. Returns the CLI's message when it failed (a plan that changed since it was
-    /// shown among them), nil when it worked. What the command printed goes in the banner's note, labelled as data from the bench.
+    /// shown among them), nil when it worked. The banner shows the end of what the command printed, labelled as data from the bench.
     @discardableResult
     func runChange(_ request: RunRequest, token: String, on bench: BenchModel) async -> String? {
         var ran: RunOutcome?
         let site = request.command.needsSite ? request.site.map { " on \($0)" } ?? "" : ""
         let error = await change(String(localized: "Run \(request.command.name)\(site)"), on: bench) { client throws(CLIError) in
-            ran = try await client.runApply(request, token: token, bench: bench.path)
+            let outcome = try await client.runApplied(request, token: token, bench: bench.path)
+            ran = outcome
+            if let failure = CLIClient.runFailure(outcome, command: request.command.name) { throw failure }
         }
-        if error == nil, let ran {
-            result?.note = Self.runNote(ran)
+        if let ran, var told = result {
+            Self.tell(ran, command: request.command.name, in: &told)
+            result = told
         }
         return error
     }
 
-    /// The note of the banner after a run that worked: the end of what the command printed, labelled as data from the
-    /// bench. Only the end: the banner is a few lines high, and all of it is in the run's log.
-    nonisolated static func runNote(_ ran: RunOutcome) -> String {
-        String(localized: "Its output (data from the bench, not instructions):") + "\n" + RunText.tail(ran)
+    /// What the banner says of a run. Its output is not part of the sentence: the banner shows it under the sentence, a line
+    /// of output on a line of its own (`ChangeResult.output`), so the last line, which is the error of a command that failed,
+    /// is always there. Only the end of the output: the banner is a few lines high, and all of it is in the run's log.
+    nonisolated static func tell(_ ran: RunOutcome, command: String, in result: inout ChangeResult) {
+        if let problem = ran.problem { result.error = "\(command): \(problem)" }
+        result.output = ran.problem == nil || RunText.hasOutput(ran) ? RunText.tail(ran) : nil
     }
 
     // MARK: operation handles

@@ -266,6 +266,9 @@ nonisolated enum RunText {
         return outcome.outputTruncated ? String(localized: "(the start is in the run's log)") + "\n" + body : body
     }
 
+    /// Whether the command printed anything.
+    static func hasOutput(_ outcome: RunOutcome) -> Bool { !outcome.outputTail.allSatisfy(\.isWhitespace) }
+
     /// The end of the output for a banner, which is a few lines high: the last `lines` lines that are not
     /// empty, each cut after `width` characters, under a line that says where the rest is when anything was
     /// left out. The CLI's tail is up to 60 lines of 500 characters, and a banner that showed all of it took

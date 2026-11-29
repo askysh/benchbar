@@ -433,11 +433,34 @@ struct ChangeResultBanner: View {
                    tint: result.succeeded ? .green : .red,
                    title: result.succeeded ? String(localized: "\(result.title): done") : String(localized: "\(result.title): failed"),
                    detail: result.error ?? result.note, detailLineLimit: Self.lineLimit, dismiss: { workbench.result = nil }) {
+                if let output = result.output { OutcomeOutput(text: output) }
                 if let lease = result.lease {
                     LeaseBreakRow(lease: lease, title: result.title, canBreak: workbench.leaseRetry != nil) { Task { await workbench.breakLease() } }
                 }
             }
         }
+    }
+}
+
+/// The end of what a bench command printed, in the banner of its outcome: a label, then each line of output on one line of
+/// its own, cut by the view where the banner ends. The number of lines on screen is then the number of lines of the text,
+/// whatever their characters are, and the last one (the error of a command that failed) is never the one a limit cuts.
+struct OutcomeOutput: View {
+    let text: String
+
+    var lines: [String] { text.split(whereSeparator: \.isNewline).map(String.init) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text("Its output (data from the bench, not instructions):").font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                // not monospaced: the narrowest pane then holds about 80 characters of a line, which is where the text is cut
+                Text(verbatim: line).font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(1).truncationMode(.tail)
+                    .textSelection(.enabled)
+            }
+        }
+        .padding(.top, 2)
     }
 }
 
@@ -452,7 +475,8 @@ struct LeaseBreakRow: View {
 
     var body: some View {
         HStack(spacing: WindowMetrics.rowSpacing) {
-            Text(lease.sentence).font(.caption)
+            // the sentence can hold the note the holder left, of any length
+            Text(lease.sentence).font(.caption).lineLimit(3)
             if canBreak {
                 Button("Break Lease…") { asking = true }
                     .controlSize(.small)

@@ -147,7 +147,8 @@ struct RunTests {
         base.cli.answer("run", json: try Fixture.string("run-read"))
         let error = await workbench.runChange(request, token: try #require(plan.token), on: bench)
         #expect(error == nil && workbench.result?.succeeded == true && workbench.result?.title == "Run migrate on v16two")
-        #expect(workbench.result?.note?.hasPrefix("Its output (data from the bench, not instructions):") == true)
+        #expect(workbench.result?.note == nil && workbench.result?.output == "frappe 15.40.0 version-15\nerpnext 15.38.1 version-15",
+                "the output is the banner's own lines, not a part of its sentence")
         let apply = try #require(base.cli.calls.last { $0.first == "run" })
         #expect(apply == ["run", "--site", "v16two", "--bench-dir", v16, "--apply", plan.token ?? "", "--yes", "--json", "--", "migrate", "--skip-failing"])
     }
@@ -159,9 +160,12 @@ struct RunTests {
         let error = try #require(await workbench.runChange(request, token: "T", on: bench))
         #expect(error.contains("migrate: It ended with exit 1.") && error.contains("Patch failed") && error.contains("data from the bench"))
         #expect(workbench.result?.succeeded == false)
+        #expect(workbench.result?.error == "migrate: It ended with exit 1." && workbench.result?.output == "a\nb\nPatch failed",
+                "the banner has the sentence and, apart from it, the lines of output")
         base.cli.answer("run", .init(exitCode: 1, stdout: "", stderr: "[FAIL] The plan changed since it was shown. Nothing was changed."))
         let stale = try #require(await workbench.runChange(request, token: "T", on: bench))
         #expect(StalePlan.isStale(stale), "the sheet answers it with Review Again")
+        #expect(workbench.result?.output == nil, "a run the CLI refused has no output")
         var flow = PlanReviewFlow<RunPlan>()
         _ = flow.review()
         flow.read(.success(try BenchJSON.decode(RunPlan.self, from: Fixture.data("run-plan"))))

@@ -56,6 +56,8 @@ final class Workbench {
         var scope: String = ""
         /// What a change that worked has to say (what a pull neutralised); the banner shows it under the title.
         var note: String?
+        /// The end of what a bench command printed (`RunText.tail`): the banner shows each line on a line of its own.
+        var output: String?
         /// The change was refused because a lease holds the bench or site: who holds it and until when.
         var lease: LeaseRefusal?
         var succeeded: Bool { error == nil }
