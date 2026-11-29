@@ -612,14 +612,22 @@ assert_eq "$snap_before" "$(snapshot "$HOME")"
 # puts nothing next to brew's copies, so the line of a candidate's notes
 # stops, says so and how to try the candidate, and changes nothing. It once
 # said "nothing for this installer to do" and exited 0 (rc.2 QA on a Mac).
-for args in "--yes --version v0.9.0-rc.2" "--dry-run --version 0.9.0-rc.2"; do
+# The cask depends on the formula, so the cask is uninstalled first; the way
+# back ends with benchbar repair, which hands the helpers back to brew's CLI.
+for args in "--yes --version v0.9.0-rc.2" "--dry-run --version 0.9.0-rc.2" "--yes --app-only --version v0.9.0-rc.2"; do
   reset_calls
   # shellcheck disable=SC2086 # the arguments are words
   run_install $args
   assert_eq "1" "$CODE" "($args) $OUT"
-  assert_contains "$OUT" "v0.9.0-rc.2 is a release candidate, and Homebrew installs BenchBar on this Mac"
-  assert_contains "$OUT" "brew uninstall benchbar && brew uninstall --cask benchbar-app"
-  assert_contains "$OUT" "--uninstall, then brew install askysh/tap/benchbar askysh/tap/benchbar-app"
+  assert_contains "$OUT" "v0.9.0-rc.2 is a release candidate, and Homebrew installed BenchBar on this Mac"
+  if [[ "$args" == *--app-only* ]]; then
+    # only the app half is asked for: only the cask is named
+    assert_contains "$OUT" "(brew uninstall --cask benchbar-app; your benches"
+    assert_contains "$OUT" "then brew install askysh/tap/benchbar-app, then benchbar repair"
+  else
+    assert_contains "$OUT" "(brew uninstall --cask benchbar-app && brew uninstall benchbar; your benches"
+    assert_contains "$OUT" "--uninstall, then brew install askysh/tap/benchbar askysh/tap/benchbar-app, then benchbar repair"
+  fi
   assert_not_contains "$OUT" "nothing for this installer to do"
   assert_calls_not_contain '^(git|curl|ditto|brew uninstall) '
   assert_eq "$snap_before" "$(snapshot "$HOME")" "($args: nothing changed)"
@@ -638,6 +646,19 @@ assert_no_file "$CLI_HOME"
 assert_no_file "$HOME/.local/bin/benchbar"
 ! grep -q -F "# >>> benchbar-path >>>" "$HOME/.zshrc" || fail "no PATH block next to Homebrew's CLI"
 assert_calls_not_contain '^git '
+# a candidate with the formula alone: its app still goes in (brew's CLI hands
+# off to the app's), so it is not refused; with --no-app nothing of it would
+# be installed, so it is, naming the formula only
+run_install --dry-run --version v0.9.0-rc.2
+assert_eq "0" "$CODE" "$OUT"
+assert_not_contains "$OUT" "is a release candidate, and Homebrew"
+assert_contains "$OUT" "the benchbar CLI is installed with Homebrew"
+reset_calls
+run_install --yes --no-app --version v0.9.0-rc.2
+assert_eq "1" "$CODE" "$OUT"
+assert_contains "$OUT" "(brew uninstall benchbar; your benches"
+assert_contains "$OUT" "then brew install askysh/tap/benchbar, then benchbar repair"
+assert_calls_not_contain '^(git|curl|ditto|brew uninstall) '
 
 # the one line installer's copy is still here: the repair line that hands
 # over to Homebrew's CLI, and the copy is neither pulled nor linked
