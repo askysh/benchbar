@@ -18,6 +18,10 @@ const installerBase = "https://raw.githubusercontent.com/askysh/benchbar/"
 // commit id or a pull request build (0.0.0-pr12) is not one.
 var releaseRE = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
+// candidateRE matches the version of a release candidate (X.Y.Z-rc.N), a
+// published pre-release that every update check skips.
+var candidateRE = regexp.MustCompile(`^\d+\.\d+\.\d+-rc\.\d+$`)
+
 // installerURL is the installer of this shim's own release, so the CLI in
 // the distro matches the shim; a dev build uses main.
 func installerURL() string {
@@ -255,6 +259,8 @@ func versionLess(a, b [3]int) bool {
 // release version. A dev build of the shim, and a version line that cannot
 // be read, never report a skew. older is true when the CLI is older than
 // the shim, newer when it is newer.
+// A CLI that is a candidate (X.Y.Z-rc.N) is older than its release X.Y.Z, so
+// the move from a candidate to its release updates the CLI too.
 func cliSkew(cliLine string) (cli string, older, newer bool) {
 	if !releaseRE.MatchString(version) {
 		return "", false, false
@@ -264,6 +270,14 @@ func cliSkew(cliLine string) (cli string, older, newer bool) {
 		return "", false, false
 	}
 	want, _ := releaseVersion(version)
-	cli = fmt.Sprintf("%d.%d.%d", have[0], have[1], have[2])
-	return cli, versionLess(have, want), versionLess(want, have)
+	rc := ""
+	if m := cliCandidateRE.FindStringSubmatch(cliLine); m != nil {
+		rc = m[1]
+	}
+	cli = fmt.Sprintf("%d.%d.%d%s", have[0], have[1], have[2], rc)
+	return cli, versionLess(have, want) || (have == want && rc != ""), versionLess(want, have)
 }
+
+// cliCandidateRE finds the -rc.N right after the first X.Y.Z of a version
+// line, as releaseVersion reads it.
+var cliCandidateRE = regexp.MustCompile(`^[^\d]*\d+\.\d+\.\d+(-rc\.\d+)`)

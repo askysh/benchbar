@@ -112,7 +112,23 @@ public static class UpdatePlanner
         if (status.Error is { } error) return UiText.Format("UpdateCheckFailed", error);
         if (status.Install == InstallKind.Store) return UpdateLinks.StoreLine;
         if (status.UpdateAvailable && status.Latest is { Length: > 0 } latest) return UiText.Format("CommonUpdateOut", latest);
-        return UiText.Get("UpdateLatest");
+        return CandidateText(status) ?? UiText.Get("UpdateLatest");
+    }
+
+    /// <summary>
+    /// The line for a release candidate (X.Y.Z-rc.N), or null for any other version. Updates skip a candidate, so it is never "the latest
+    /// version": the line says whether its release is out and gives <c>benchbar.exe self-update --version X.Y.Z</c>, which also updates the
+    /// CLI in WSL.
+    /// </summary>
+    private static string? CandidateText(SelfUpdateStatus status)
+    {
+        var dash = status.Current.IndexOf("-rc.", StringComparison.Ordinal);
+        if (dash <= 0 || !Version.TryParse(status.Current[..dash], out var release)) return null;
+        // the installed copy moves with self-update --version (the CLI in WSL too); a loose copy cannot, so it gets the one line installer
+        string Command(string version) => status.Install == InstallKind.Installer ? $"benchbar.exe self-update --version {version}" : UpdateLinks.InstallCommand;
+        if (status.Latest?.TrimStart('v') is { Length: > 0 } latest && Version.TryParse(latest, out var newest) && newest >= release)
+            return UiText.Format("UpdateCandidateOut", status.Current, latest, Command(latest));
+        return UiText.Format("UpdateCandidate", status.Current, status.Current[..dash], Command(status.Current[..dash]));
     }
 }
 

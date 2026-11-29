@@ -4719,6 +4719,12 @@ Use it on development sites only.</value>
   <data name="UpdateLatest" xml:space="preserve">
     <value>You have the latest version.</value>
   </data>
+  <data name="UpdateCandidate" xml:space="preserve">
+    <value>This is the release candidate {0}, which update checks skip. Once {1} is out, get it with: {2}</value>
+  </data>
+  <data name="UpdateCandidateOut" xml:space="preserve">
+    <value>This is the release candidate {0}, which update checks skip. {1} is out: get it with {2}</value>
+  </data>
   <data name="UpdateShimMissing" xml:space="preserve">
     <value>benchbar.exe was not found next to BenchBar.</value>
   </data>
