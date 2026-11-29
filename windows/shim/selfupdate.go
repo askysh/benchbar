@@ -201,6 +201,8 @@ func buildSelfUpdateReport(sys *System) selfUpdateReport {
 	// a candidate is offered no update, as a development build, but it is a
 	// published build and its tester needs to know how to leave it
 	switch {
+	case candidateRE.MatchString(version) && kind == "store":
+		// the Store updates it; its own note says so
 	case candidateRE.MatchString(version):
 		r.Notes = append(r.Notes, candidateNote(kind, r.Latest))
 	case !releaseRE.MatchString(version):
@@ -998,9 +1000,9 @@ func candidateRelease() string { return strings.SplitN(version, "-", 2)[0] }
 // latest release.
 func candidateFix(kind string) string {
 	if kind == "installer" {
-		return "benchbar.exe self-update --version " + candidateRelease() + " (it also updates the CLI in WSL)"
+		return "benchbar.exe self-update --version " + candidateRelease() + ", which also updates the CLI in WSL"
 	}
-	return "the one line installer: " + oneLineInstall
+	return "the one line installer (" + oneLineInstall + ")"
 }
 
 // candidateNote is the note of self-update --check on a candidate: whether
@@ -1011,9 +1013,9 @@ func candidateNote(kind string, latest *string) string {
 	if latest != nil {
 		if l, ok := parsePlainVersion(*latest); ok {
 			if c, ok := releaseVersion(rel); ok && !versionLess(l, c) {
-				return fmt.Sprintf("this benchbar.exe is the release candidate %s, and %s is published. self-update offers a candidate no update, so name it: %s", version, *latest, strings.Replace(candidateFix(kind), rel, *latest, 1))
+				return fmt.Sprintf("this benchbar.exe is the release candidate %s, and %s is published, which self-update does not offer a candidate. Get it with %s", version, *latest, strings.Replace(candidateFix(kind), rel, *latest, 1))
 			}
 		}
 	}
-	return fmt.Sprintf("this benchbar.exe is the release candidate %s, and self-update offers a candidate no update. Once %s is published: %s", version, rel, candidateFix(kind))
+	return fmt.Sprintf("this benchbar.exe is the release candidate %s, and self-update does not offer a candidate an update. Once %s is published, get it with %s", version, rel, candidateFix(kind))
 }

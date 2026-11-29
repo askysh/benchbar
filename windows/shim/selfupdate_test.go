@@ -230,7 +230,7 @@ func TestSelfUpdateCheckNamesAReleaseCandidate(t *testing.T) {
 	if strings.Contains(notes, "development build") {
 		t.Errorf("a candidate is called a development build: %q", notes)
 	}
-	for _, want := range []string{"the release candidate 0.9.0-rc.2", "Once 0.9.0 is published: benchbar.exe self-update --version 0.9.0 (it also updates the CLI in WSL)"} {
+	for _, want := range []string{"the release candidate 0.9.0-rc.2", "Once 0.9.0 is published, get it with benchbar.exe self-update --version 0.9.0, which also updates the CLI in WSL"} {
 		if !strings.Contains(notes, want) {
 			t.Errorf("notes %q lack %q", notes, want)
 		}
@@ -243,7 +243,7 @@ func TestSelfUpdateCheckNamesAReleaseCandidate(t *testing.T) {
 	e = candidate("0.9.0")
 	r = e.check(t)
 	notes = strings.Join(r.Notes, "\n")
-	if r.UpdateAvailable || !strings.Contains(notes, "and 0.9.0 is published") || !strings.Contains(notes, "name it: benchbar.exe self-update --version 0.9.0") || strings.Contains(notes, "Once") {
+	if r.UpdateAvailable || !strings.Contains(notes, "and 0.9.0 is published") || !strings.Contains(notes, "Get it with benchbar.exe self-update --version 0.9.0,") || strings.Contains(notes, "Once") {
 		t.Errorf("after the release: %+v %q", r, notes)
 	}
 	e = candidate("0.9.0")
@@ -261,6 +261,29 @@ func TestSelfUpdateCheckNamesAReleaseCandidate(t *testing.T) {
 	}
 	if len(e.launch.calls) != 0 {
 		t.Errorf("a refused self-update started programs: %v", e.launch.calls)
+	}
+	// a later release than the candidate's is named with its own version
+	e = candidate("0.9.1")
+	if n := strings.Join(e.check(t).Notes, "\n"); !strings.Contains(n, "and 0.9.1 is published") || !strings.Contains(n, "self-update --version 0.9.1,") {
+		t.Errorf("a later release: %q", n)
+	}
+	// offline: the latest release is unknown, so the note is the one for before the release
+	e = candidate("0.9.0")
+	e.web.err = errors.New("dial tcp: no such host")
+	if r := e.check(t); r.Latest != nil || !strings.Contains(strings.Join(r.Notes, "\n"), "Once 0.9.0 is published") {
+		t.Errorf("offline: %+v", r)
+	}
+	// a loose copy: self-update cannot update it, so the note gives the one line installer
+	e = candidate("0.9.0")
+	e.ExePath = `C:\dev\benchbar\benchbar.exe`
+	if n := strings.Join(e.check(t).Notes, "\n"); !strings.Contains(n, "Get it with the one line installer (irm ") || strings.Contains(n, "self-update --version") {
+		t.Errorf("a loose copy: %q", n)
+	}
+	// a Store copy: the Store updates it, and no candidate note says otherwise
+	e = candidate("0.9.0")
+	e.ExePath = `C:\Program Files\WindowsApps\Askysh.BenchBar_0.9.0.0_x64__0f196q1bwh8q6\benchbar.exe`
+	if n := strings.Join(e.check(t).Notes, "\n"); strings.Contains(n, "release candidate") || !strings.Contains(n, "Microsoft Store") {
+		t.Errorf("a Store copy: %q", n)
 	}
 	// a build that is neither keeps its note
 	e2 := newSUEnv(t)

@@ -4719,6 +4719,12 @@ Use it on development sites only.</value>
   <data name="UpdateLatest" xml:space="preserve">
     <value>You have the latest version.</value>
   </data>
+  <data name="UpdateCandidate" xml:space="preserve">
+    <value>This is the release candidate {0}. Updates skip candidates: once {1} is out, run benchbar.exe self-update --version {1}.</value>
+  </data>
+  <data name="UpdateCandidateOut" xml:space="preserve">
+    <value>This is the release candidate {0}, and {1} is out. Updates skip candidates: run benchbar.exe self-update --version {1}.</value>
+  </data>
   <data name="UpdateShimMissing" xml:space="preserve">
     <value>benchbar.exe was not found next to BenchBar.</value>
   </data>

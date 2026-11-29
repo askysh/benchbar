@@ -103,6 +103,22 @@ public class SelfUpdateTests : IDisposable
     }
 
     [Fact]
+    public void AReleaseCandidateIsNotCalledTheLatestVersion()
+    {
+        // a candidate is offered no update (the shim says update_available false), but it is not "the latest version":
+        // the line names it and the command that moves it to its release, which also updates the CLI in WSL
+        var before = new SelfUpdateStatus("0.9.0-rc.2", "0.8.3", false, InstallKind.Installer, null);
+        Assert.Null(UpdatePlanner.Offer(before));
+        Assert.Equal("This is the release candidate 0.9.0-rc.2. Updates skip candidates: once 0.9.0 is out, run benchbar.exe self-update --version 0.9.0.",
+            UpdatePlanner.CheckText(new SelfUpdateCheck(before, null)));
+        var after = new SelfUpdateStatus("0.9.0-rc.2", "0.9.0", false, InstallKind.Installer, null);
+        Assert.Equal("This is the release candidate 0.9.0-rc.2, and 0.9.0 is out. Updates skip candidates: run benchbar.exe self-update --version 0.9.0.",
+            UpdatePlanner.CheckText(new SelfUpdateCheck(after, null)));
+        // a release keeps its line
+        Assert.Equal("You have the latest version.", UpdatePlanner.CheckText(new SelfUpdateCheck(new SelfUpdateStatus("0.9.0", "0.9.0", false, InstallKind.Installer, null), null)));
+    }
+
+    [Fact]
     public void NothingNewerOrADismissedVersionOffersNothing()
     {
         Assert.Null(UpdatePlanner.Offer(Status("installer", available: false)));

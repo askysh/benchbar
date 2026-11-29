@@ -297,6 +297,11 @@ func TestVersionCompare(t *testing.T) {
 		{"0.10.0", "benchbar 0.9.9", "0.9.9", true, false},
 		{"1.0.0", "benchbar 1.0.0", "1.0.0", false, false},
 		{"0.8.2", "nothing here", "", false, false},
+		// a candidate CLI is older than its own release: the move from
+		// 0.9.0-rc.2 to 0.9.0 must update the CLI in WSL too
+		{"0.9.0", "benchbar 0.9.0-rc.2", "0.9.0-rc.2", true, false},
+		{"0.9.1", "benchbar 0.9.0-rc.2", "0.9.0-rc.2", true, false},
+		{"0.8.3", "benchbar 0.9.0-rc.2", "0.9.0-rc.2", false, true},
 	} {
 		withVersion(t, c.shim)
 		cli, older, newer := cliSkew(c.line)
@@ -1316,5 +1321,34 @@ if [ -n "$out" ]; then cp "$f" "$out"; else cat "$f"; fi
 	}
 	if code, out := run(); code != 22 {
 		t.Fatalf("a missing installer is curl's exit 22, got %d\n%s", code, out)
+	}
+}
+
+// The move from a candidate to its release: benchbar.exe 0.9.0 sees a CLI at
+// 0.9.0-rc.2 as older and updates it, where it once read it as 0.9.0 and
+// skipped the step.
+func TestCLIInstallUpdatesACandidateCLIToItsRelease(t *testing.T) {
+	withVersion(t, "0.9.0")
+	e := newEnv(t)
+	e.readyEnv()
+	e.script(
+		ruleSeq("--cd ~ --exec /bin/sh",
+			reply(0, probeOut("alice", "1000", "systemd", "yes", setupGoodConf, "/b/benchbar", "benchbar 0.9.0-rc.2")),
+			reply(0, probeOut("alice", "1000", "systemd", "yes", setupGoodConf, "/b/benchbar", "benchbar 0.9.0"))),
+		rule("/bin/bash -c", 0, "Updated\n"),
+	)
+	if code := e.run("setup", "run", "cli_install", "--jsonl"); code != 0 {
+		t.Fatalf("%d %s", code, e.stdout())
+	}
+	d := lastEvent(jsonLines(t, e.stdout()))
+	if !d.Changed || !strings.Contains(e.stdout(), "updated benchbar from 0.9.0-rc.2 to 0.9.0") {
+		t.Errorf("%+v\n%s", d, e.stdout())
+	}
+	if len(e.starts()) < 2 {
+		t.Fatalf("the installer did not run: %+v", e.starts())
+	}
+	script := e.starts()[1].Exec[len(e.starts()[1].Exec)-1]
+	if !strings.Contains(script, "--version v0.9.0") {
+		t.Errorf("installer %q", script)
 	}
 }
