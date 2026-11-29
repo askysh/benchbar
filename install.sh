@@ -392,6 +392,15 @@ brew_guard() {
   [[ -n "$BREW_CLI" && "$DO_CLI" == "1" ]] && cli=1
   [[ -n "$BREW_APP" && "$DO_APP" == "1" ]] && app=1
   [[ "$cli" == "1" || "$app" == "1" ]] || return 0
+  # a release candidate: Homebrew installs only releases, and this installer
+  # puts nothing next to brew's copies, so it stops and says how to try one
+  if [[ "$PIN" == *-rc.* ]]; then
+    local un="" back=""
+    [[ "$cli" == "1" ]] && un="brew uninstall benchbar" && back="askysh/tap/benchbar"
+    [[ "$app" == "1" ]] && un="${un:+${un} && }brew uninstall --cask benchbar-app" && back="${back:+${back} }askysh/tap/benchbar-app"
+    die "${PIN} is a release candidate, and Homebrew installs BenchBar on this Mac. Homebrew installs only releases, and this installer puts nothing next to Homebrew's copies. Nothing was changed." \
+      "to try the candidate, remove Homebrew's copies first (${un}; your benches, sites and settings stay), then run this line again. To go back afterwards: run this line with --uninstall, then brew install ${back}"
+  fi
   step "Homebrew"
   if [[ "$cli" == "1" ]]; then
     DO_CLI=0

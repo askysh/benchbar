@@ -178,7 +178,12 @@ and it does not run the Homebrew installer.
 
 A release candidate (for example `v0.9.0-rc.1`) is installed only when you
 name it with `--version`: the latest release is never a release candidate,
-and Homebrew and `benchbar self-update` cannot install one.
+and Homebrew and `benchbar self-update` cannot install one. When Homebrew
+installed BenchBar on your Mac, the line of a candidate stops and changes
+nothing: remove Homebrew's copies first (`brew uninstall benchbar && brew
+uninstall --cask benchbar-app`; your benches, sites and settings stay), then
+run it. To go back, run the line with `--uninstall`, then `brew install
+askysh/tap/benchbar askysh/tap/benchbar-app`.
 
 `--version` also checks out that release of the CLI, as a detached
 checkout, in three cases: on Linux, with `--no-app`, or for a release
