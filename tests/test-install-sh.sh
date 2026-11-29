@@ -608,6 +608,22 @@ assert_eq "0" "$CODE" "$OUT"
 assert_contains "$OUT" "nothing for this installer to do"
 assert_calls_not_contain '^(git|curl|ditto) '
 assert_eq "$snap_before" "$(snapshot "$HOME")"
+# a release candidate: Homebrew installs only releases and this installer
+# puts nothing next to brew's copies, so the line of a candidate's notes
+# stops, says so and how to try the candidate, and changes nothing. It once
+# said "nothing for this installer to do" and exited 0 (rc.2 QA on a Mac).
+for args in "--yes --version v0.9.0-rc.2" "--dry-run --version 0.9.0-rc.2"; do
+  reset_calls
+  # shellcheck disable=SC2086 # the arguments are words
+  run_install $args
+  assert_eq "1" "$CODE" "($args) $OUT"
+  assert_contains "$OUT" "v0.9.0-rc.2 is a release candidate, and Homebrew installs BenchBar on this Mac"
+  assert_contains "$OUT" "brew uninstall benchbar && brew uninstall --cask benchbar-app"
+  assert_contains "$OUT" "--uninstall, then brew install askysh/tap/benchbar askysh/tap/benchbar-app"
+  assert_not_contains "$OUT" "nothing for this installer to do"
+  assert_calls_not_contain '^(git|curl|ditto|brew uninstall) '
+  assert_eq "$snap_before" "$(snapshot "$HOME")" "($args: nothing changed)"
+done
 
 # the formula alone: the CLI half is brew's, the app half still runs
 rm -rf "$MOCK_BREW_PREFIX/Caskroom"
