@@ -94,6 +94,12 @@ suite() {
   assert_calls_contain '^bench --site acme.localhost backup --with-files$'
   id1="$(printf '%s' "$OUT" | jget - 'd["snapshot"]["id"]')"
   assert_eq "20260929_100001-before-upgrade" "$id1"
+  # a snapshot that no rollback made has rollback_of null, not the word "null" (rc.2 QA on a Mac)
+  assert_eq "None" "$(printf '%s' "$OUT" | jget - 'repr(d["snapshot"]["rollback_of"])')" "(rollback_of of a plain snapshot)"
+  # the manifest reader: a JSON null is no value, a label that is the string "null" stays that string
+  printf '{\n "label": "null",\n "rollback_of": null,\n "time": null\n}\n' >"$TMP_DIR/manifest-null.json"
+  # shellcheck disable=SC2016 # the snippet runs in the child bash
+  assert_eq "null||" "$(bash -c '. "$1/lib/frappe-local/snapshots.sh"; printf "%s|%s|%s" "$(fl_snap_mfield "$2" label)" "$(fl_snap_mfield "$2" rollback_of)" "$(fl_snap_mfield "$2" time)"' _ "$ROOT" "$TMP_DIR/manifest-null.json")" "(fl_snap_mfield: null and \"null\")"
   printf '%s' "$OUT" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
@@ -144,8 +150,12 @@ assert [a["name"] for a in s["apps"]] == ["frappe", "erpnext"] and s["apps_match
   assert_eq "0" "$CODE" "$OUT$ERR"
   assert_eq "3 True,True,True" "$(printf '%s' "$OUT" | jget - '"%d %s" % (len(d["snapshots"]), ",".join(str(x["apps_match"]) for x in d["snapshots"]))')"
   assert_eq "$id2" "$(printf '%s' "$OUT" | jget - 'd["snapshots"][0]["id"]')" "(newest first)"
+  # the unlabelled snapshot has label null, not the word
+  assert_eq "['second', None, 'Before upgrade']" "$(printf '%s' "$OUT" | jget - 'repr([x["label"] for x in d["snapshots"]])')" "(labels, newest first)"
+  assert_eq "[None, None, None]" "$(printf '%s' "$OUT" | jget - 'repr([x["rollback_of"] for x in d["snapshots"]])')" "(no rollback made these)"
   run_fm site snapshots acme.localhost --bench-dir "$BENCH"
   assert_contains "$OUT" "before-upgrade"; assert_contains "$OUT" "same apps"; assert_contains "$OUT" "frappe@$(git_head frappe | cut -c1-7)"
+  assert_not_contains "$OUT" "null" "(the unlabelled snapshot shows no word null)"
   # an app moves on after the snapshot: allowed, and said
   git_commit erpnext "a new commit"
   run_json site snapshots acme.localhost --json --bench-dir "$BENCH"
@@ -261,6 +271,9 @@ assert any("changed since the snapshot (erpnext)" in w for w in d["warnings"]), 
   assert_eq "$token" "$(printf '%s' "$OUT" | jget - 'd["token"]')"
   run_fm site rollback acme.localhost --to "$id1" --dry-run --bench-dir "$BENCH"
   assert_eq "0" "$CODE" "$OUT"
+  # the header names the command that runs, not site restore whose plan it shares
+  assert_contains "$OUT" "benchbar site rollback"
+  assert_not_contains "$OUT" "benchbar site restore"
   assert_contains "$OUT" "Snapshot acme.localhost first (label: before rollback)"
   assert_contains "$OUT" "changed since the snapshot (erpnext)"
   assert_contains "$OUT" "after the restore, because the apps changed"

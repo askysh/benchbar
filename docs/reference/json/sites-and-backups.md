@@ -203,11 +203,11 @@ Added in 0.9.0. A snapshot is a backup with files kept in
 | Field | Meaning |
 |---|---|
 | `id` | the folder name: the time stamp of the backup, then the label as a slug (`20261120_160102-before-upgrade`) |
-| `site`, `label`, `time` | the site, the label given (empty when none), the time of the backup (UTC) |
+| `site`, `label`, `time` | the site, the label given (`null` when none), the time of the backup (UTC) |
 | `stamp`, `path` | the backup's time stamp, the folder |
 | `size_bytes`, `db_size_bytes` | all parts together, the database dump alone |
 | `with_files`, `complete` | the public or private files are in it; every part is there and not empty |
-| `rollback_of` | for a `before rollback` snapshot: the snapshot that rollback went to, else empty |
+| `rollback_of` | for a `before rollback` snapshot: the snapshot that rollback went to, else `null` |
 | `before_rollback` | `true` for the `before rollback` snapshot of the last rollback of this site |
 | `apps` | `[{"name", "commit", "branch"}]` of the bench's git apps when it was taken |
 | `apps_match` | `true` when the bench's apps are the same now, `false` when one was added, removed or moved to another commit, `null` when the manifest lists none |

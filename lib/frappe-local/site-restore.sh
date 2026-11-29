@@ -72,6 +72,11 @@ SR_IS_DEFAULT=0
 SR_MIGRATE_TEXT=""
 SR_NOTES=()
 
+# fl_srestore_title: the header box names the command that runs, rollback or restore
+fl_srestore_title() {
+  if [[ "$SR_ROLLBACK" == "1" ]]; then printf 'benchbar site rollback'; else printf 'benchbar site restore'; fi
+}
+
 # fl_srestore_hint: the command a refusal tells the person to plan again with
 fl_srestore_hint() {
   if [[ "$SR_ROLLBACK" == "1" ]]; then printf 'benchbar site rollback %s --to %s' "$SR_TARGET" "${SR_SNAP_ID:-SNAPSHOT}"
@@ -632,7 +637,7 @@ fl_cmd_site_restore() {
       fl_doc_emit 0 "$SR_PLAN_JSON" plan
       return 0
     fi
-    fl_header "benchbar site restore" "dry-run" "$FL_PROFILE" "$FL_BENCH_DIR" "$SR_TARGET"
+    fl_header "$(fl_srestore_title)" "dry-run" "$FL_PROFILE" "$FL_BENCH_DIR" "$SR_TARGET"
     fl_srestore_print_plan
     printf '\n'
     if [[ "$SR_CAN_APPLY" != "1" ]]; then
@@ -645,7 +650,7 @@ fl_cmd_site_restore() {
     return 0
   fi
 
-  fl_header "benchbar site restore" "$(fl_mode_name)" "$FL_PROFILE" "$FL_BENCH_DIR" "$SR_TARGET"
+  fl_header "$(fl_srestore_title)" "$(fl_mode_name)" "$FL_PROFILE" "$FL_BENCH_DIR" "$SR_TARGET"
   if [[ "$SR_APPLY" == "1" ]]; then
     code=0; fl_plan_token_check "$SR_TOKEN_DATA" "$SR_TOKEN_IN" || code=$?
     case "$code" in
