@@ -167,10 +167,10 @@ struct WindowMinimumSizeTests {
 
     /// The narrowest a pane draws its banner: the detail column's floor less the pane's insets.
     static let narrowestPane = WindowMetrics.detailMinWidth - 2 * WindowMetrics.paneInset
-    /// The most the banner with the outcome of a change may take of a pane: its title, eight lines
-    /// of text (`ChangeResultBanner.lineLimit`) and its padding. The pane under the smallest window is
-    /// 460 points high and also holds the bench's header and its tabs.
-    static let outcomeAllowance: CGFloat = 170
+    /// The most the banner with the outcome of a change may take of a pane: its title, eight lines of text
+    /// (`ChangeResultBanner.lineLimit`) and its padding are 144 points on macOS 27, and a run's note is 130.
+    /// The pane under the smallest window is 460 points high and also holds the bench's header and its tabs.
+    static let outcomeAllowance: CGFloat = 160
 
     /// The height of the outcome banner at the narrowest pane.
     func outcomeHeight(_ result: Workbench.ChangeResult, store: BenchStore) -> CGFloat {

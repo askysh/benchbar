@@ -418,6 +418,11 @@ struct DefaultsNoticeBanner: View {
 
 /// The banner with the outcome of the last change, at the top of a pane.
 struct ChangeResultBanner: View {
+    /// The most lines of the error or the note. The text is the CLI's or the bench's and can be any length (a
+    /// run's output, a traceback); the banner is above the page it reports on, and without a limit it took the
+    /// page, with its own title and Dismiss button out of sight.
+    static let lineLimit = 8
+
     let workbench: Workbench
     /// Only the outcome of a change made here: a bench's path, or the profiles scope.
     let scope: String
@@ -427,7 +432,7 @@ struct ChangeResultBanner: View {
             PaneBanner(symbol: result.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
                    tint: result.succeeded ? .green : .red,
                    title: result.succeeded ? String(localized: "\(result.title): done") : String(localized: "\(result.title): failed"),
-                   detail: result.error ?? result.note, dismiss: { workbench.result = nil }) {
+                   detail: result.error ?? result.note, detailLineLimit: Self.lineLimit, dismiss: { workbench.result = nil }) {
                 if let lease = result.lease {
                     LeaseBreakRow(lease: lease, title: result.title, canBreak: workbench.leaseRetry != nil) { Task { await workbench.breakLease() } }
                 }

@@ -2359,6 +2359,17 @@
         }
       }
     },
+    "(the rest is in the run's log: History, Show Log)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(the rest is in the run's log: History, Show Log)"
+          }
+        }
+      }
+    },
     "(the start is in the run's log)": {
       "extractionState": "manual",
       "localizations": {
