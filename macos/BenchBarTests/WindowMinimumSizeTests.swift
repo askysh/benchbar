@@ -13,14 +13,16 @@ struct WindowMinimumSizeTests {
     let snapshots: SnapshotTests
     let bench = "/Users/you/frappe-bench"
 
-    /// What a banner may add to the smallest window: the longest notice at the narrowest pane
-    /// is about 170 points. A banner that is measured without a width adds thousands.
+    /// What one banner may add to the smallest window: the longest notice of the 0.9 update, at
+    /// the narrowest pane, adds about 250 points. A banner measured without a width adds thousands.
     static let bannerAllowance: CGFloat = 260
-    /// The smallest display a Mac of today has (13 inch, default scaling) is 956 points high,
-    /// 919 under its menu bar. The three banners at once are rare (an update on offer, a notice
-    /// not yet dismissed and a link that did nothing) and add about 420 points to the pane's 460:
-    /// that still fits, with the Dock hidden.
-    static let smallestScreen: CGFloat = 919
+    /// The smallest display the app runs on: macOS 14 is the deployment target, and the 13 inch
+    /// MacBook Air of 2018 to 2020 and the 13 inch MacBook Pro up to the M2 default to 1440 x 900,
+    /// which is 876 points under the menu bar. The smallest window fits it with any banners.
+    static let smallestScreen: CGFloat = 876
+    /// On screen the window is its title bar taller than the minimum of its content, which is
+    /// what a test can measure: 739 against 707 with the first notice, on macOS 27.
+    static let titleBar: CGFloat = 32
 
     init() throws { snapshots = try SnapshotTests() }
 
@@ -86,13 +88,28 @@ struct WindowMinimumSizeTests {
         #expect(update.height <= plain.height + Self.bannerAllowance, "with the update banner the smallest window is \(update.height) points tall")
     }
 
-    /// All three at once still leave a window that fits the smallest screen.
-    @Test func theThreeBannersTogetherFitTheSmallestScreen() async throws {
-        let store = try await storeWithNotices()
-        let router = router()
-        router.notice = "No bench named frappe-bench-of-another-team is known to BenchBar, so the link did nothing."
-        let size = minimum(view(store, router, about: AboutModel(store: store, offer: try offer())))
-        #expect(size.height <= Self.smallestScreen, "with the three banners the smallest window is \(size.height) points tall")
+    /// Every set of banners that can be asked for leaves a window that fits the smallest screen.
+    /// The three at once need about 920 points on screen, so at most two show (`WindowBanner.shown`).
+    @Test func anyBannersTogetherFitTheSmallestScreen() async throws {
+        let link = "No bench named frappe-bench-of-another-team is known to BenchBar, so the link did nothing."
+        for (update, notice, hasLink) in [(true, true, false), (true, false, true), (false, true, true), (true, true, true)] {
+            let store = notice ? try await storeWithNotices() : try await snapshots.windowStore()
+            let router = router()
+            if hasLink { router.notice = link }
+            let about = update ? AboutModel(store: store, offer: try offer()) : AboutModel(store: store)
+            let size = minimum(view(store, router, about: about))
+            #expect(size.height + Self.titleBar <= Self.smallestScreen,
+                    "with update \(update), notice \(notice), link \(hasLink) the smallest window is \(size.height + Self.titleBar) points tall")
+        }
+    }
+
+    @Test func atMostTwoBannersShowAndTheUpdateBannerIsTheOneThatWaits() {
+        #expect(WindowBanner.shown(update: false, notice: false, link: false).isEmpty)
+        #expect(WindowBanner.shown(update: true, notice: false, link: false) == [.update])
+        #expect(WindowBanner.shown(update: true, notice: true, link: false) == [.update, .notice])
+        #expect(WindowBanner.shown(update: true, notice: false, link: true) == [.update, .link])
+        #expect(WindowBanner.shown(update: false, notice: true, link: true) == [.notice, .link])
+        #expect(WindowBanner.shown(update: true, notice: true, link: true) == [.notice, .link])
     }
 
     func offer() throws -> UpdateOffer {

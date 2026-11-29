@@ -171,15 +171,17 @@ struct MainWindowView: View {
             detail
                 .frame(minWidth: WindowMetrics.detailMinWidth, minHeight: 460)
                 .safeAreaInset(edge: .top, spacing: 0) {
+                    let shown = WindowBanner.shown(update: about.offer?.showsBanner == true, notice: !store.notices.isEmpty,
+                                                   link: router.notice != nil)
                     VStack(spacing: 0) {
-                        if let offer = about.offer, offer.showsBanner {
+                        if shown.contains(.update), let offer = about.offer {
                             UpdateBanner(offer: offer).padding([.horizontal, .top], WindowMetrics.paneInset)
                         }
-                        if let first = store.notices.first {
+                        if shown.contains(.notice), let first = store.notices.first {
                             DefaultsNoticeBanner(notice: first, more: store.notices.count - 1) { store.dismissNotice(first.id) }
                                 .padding([.horizontal, .top], WindowMetrics.paneInset)
                         }
-                        if let notice = router.notice {
+                        if shown.contains(.link), let notice = router.notice {
                             NoticeBanner(text: notice) { router.notice = nil }
                                 .padding([.horizontal, .top], WindowMetrics.paneInset)
                         }
@@ -357,6 +359,25 @@ struct SidebarFooter: View {
 }
 
 /// A message for the whole window, for now only from a benchbar:// link.
+/// The banners above the panes of the window. Each one adds its height to the least the window
+/// can be, so at most two show at once: the three together made a window that a display of 900
+/// points could not hold. The update banner is the one that waits. It is not an answer to what
+/// the person just did, the update is also in the menu and on About, and it shows again as soon
+/// as one of the other two is dismissed.
+nonisolated enum WindowBanner: CaseIterable, Sendable {
+    case update, notice, link
+
+    static let most = 2
+
+    static func shown(update: Bool, notice: Bool, link: Bool) -> Set<WindowBanner> {
+        var shown: Set<WindowBanner> = []
+        if notice { shown.insert(.notice) }
+        if link { shown.insert(.link) }
+        if update, shown.count < most { shown.insert(.update) }
+        return shown
+    }
+}
+
 struct NoticeBanner: View {
     let text: String
     let dismiss: () -> Void
