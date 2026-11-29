@@ -463,7 +463,8 @@ for repo in frappe erpnext; do
   CODE=$?
   set -e
   assert_eq "0" "$CODE" "(${repo}: the mock answers the ref check without the network: ${OUT})"
-  assert_contains "$OUT" "refs/heads/version-15"
+  # the mock's own answer, which GitHub never gives: a run with network passes only with the mock
+  assert_contains "$OUT" "1111111111111111111111111111111111111111	refs/heads/version-15"
 done
 mkdir -p "$TMP_DIR/remotes"
 git init -q --bare "$TMP_DIR/remotes/frappe.git"

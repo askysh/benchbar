@@ -28,13 +28,15 @@ if [[ "${1:-}" == "ls-remote" && -n "${MOCK_GIT_LSREMOTE_EXIT:-}" ]]; then
 fi
 # The install phase asks GitHub whether the Frappe and ERPNext refs exist
 # (fl_repo_ref_exists). No test may depend on the network, so unless a test
-# maps the URL in git_remotes (below), every ref asked of those two repos is
-# there, also with MOCK_GIT_REAL=1 (whose real repos are file:// remotes).
+# maps the URL in git_remotes (below), every refs/... asked of those two repos
+# is there (a pattern or HEAD gets no line), also with MOCK_GIT_REAL=1 (whose
+# real repos are file:// remotes).
 if [[ "${1:-}" == "ls-remote" ]]; then
   gh_url="" gh_refs=""
   for a in "$@"; do
     case "$a" in
       https://github.com/frappe/frappe|https://github.com/frappe/erpnext) gh_url="$a" ;;
+      refs/*\**) ;;
       refs/*) gh_refs="${gh_refs}${a}"$'\n' ;;
     esac
   done
