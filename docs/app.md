@@ -528,6 +528,10 @@ bar menu show **Update to X…**, and the BenchBar window shows a banner
 with the choices below. Sparkle's own check shows its own window
 instead.
 
+The window shows one banner at a time. The message of a link that did
+nothing comes first, then the notices of an update one by one, then the
+update on offer; each shows when you dismiss the one before it.
+
 - **Update Now**: Sparkle downloads the new version and restarts
   BenchBar. The app carries its command line tool, so the CLI is updated
   with it; nothing runs in Terminal. Your benches keep running. A build

@@ -17,6 +17,8 @@ import SwiftUI
 nonisolated enum WindowMetrics {
     /// Left and right inset of pane chrome (headers, tabs, banners).
     static let paneInset: CGFloat = 20
+    /// The narrowest the window's detail column gets: its panes, and the banners above them.
+    static let detailMinWidth: CGFloat = 560
     /// Around a sheet's title, content and footer.
     static let sheetPadding: CGFloat = 20
     /// Between the blocks of a sheet or a banner.
@@ -311,6 +313,8 @@ struct PaneBanner<Actions: View>: View {
     let tint: Color
     let title: String
     var detail: String?
+    /// The most lines of `detail`, nil for all of them. For a text the app did not write.
+    var detailLineLimit: Int?
     var dismissHelp = String(localized: "Dismiss")
     var dismiss: (() -> Void)?
     @ViewBuilder var actions: Actions
@@ -323,6 +327,7 @@ struct PaneBanner<Actions: View>: View {
                 if let detail, !detail.isEmpty {
                     Text(detail).font(.caption).foregroundStyle(.secondary)
                         .textSelection(.enabled)
+                        .lineLimit(detailLineLimit)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 actions
@@ -341,8 +346,9 @@ struct PaneBanner<Actions: View>: View {
 }
 
 extension PaneBanner where Actions == EmptyView {
-    init(symbol: String, tint: Color, title: String, detail: String? = nil, dismissHelp: String = String(localized: "Dismiss"), dismiss: (() -> Void)? = nil) {
-        self.init(symbol: symbol, tint: tint, title: title, detail: detail, dismissHelp: dismissHelp, dismiss: dismiss) { EmptyView() }
+    init(symbol: String, tint: Color, title: String, detail: String? = nil, detailLineLimit: Int? = nil,
+         dismissHelp: String = String(localized: "Dismiss"), dismiss: (() -> Void)? = nil) {
+        self.init(symbol: symbol, tint: tint, title: title, detail: detail, detailLineLimit: detailLineLimit, dismissHelp: dismissHelp, dismiss: dismiss) { EmptyView() }
     }
 }
 

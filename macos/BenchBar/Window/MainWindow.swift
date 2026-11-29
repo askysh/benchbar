@@ -169,21 +169,28 @@ struct MainWindowView: View {
             .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
         } detail: {
             detail
-                .frame(minWidth: 560, minHeight: 460)
+                .frame(minWidth: WindowMetrics.detailMinWidth, minHeight: 460)
                 .safeAreaInset(edge: .top, spacing: 0) {
+                    let shown = WindowBanner.shown(update: about.offer?.showsBanner == true, notice: !store.notices.isEmpty,
+                                                   link: router.notice != nil)
                     VStack(spacing: 0) {
-                        if let offer = about.offer, offer.showsBanner {
-                            UpdateBanner(offer: offer).padding([.horizontal, .top], WindowMetrics.paneInset)
-                        }
-                        if let first = store.notices.first {
-                            DefaultsNoticeBanner(notice: first, more: store.notices.count - 1) { store.dismissNotice(first.id) }
-                                .padding([.horizontal, .top], WindowMetrics.paneInset)
-                        }
-                        if let notice = router.notice {
+                        if shown == .link, let notice = router.notice {
                             NoticeBanner(text: notice) { router.notice = nil }
                                 .padding([.horizontal, .top], WindowMetrics.paneInset)
                         }
+                        if shown == .notice, let first = store.notices.first {
+                            DefaultsNoticeBanner(notice: first, more: store.notices.count - 1) { store.dismissNotice(first.id) }
+                                .padding([.horizontal, .top], WindowMetrics.paneInset)
+                        }
+                        if shown == .update, let offer = about.offer {
+                            UpdateBanner(offer: offer).padding([.horizontal, .top], WindowMetrics.paneInset)
+                        }
                     }
+                    // the same floor as the pane under it: the window asks its view for its
+                    // smallest size, and a banner measured without a width wraps its text to a
+                    // word a line. That height became the least the window could be (8510 points
+                    // with the first notice of the 0.9 update).
+                    .frame(minWidth: WindowMetrics.detailMinWidth)
                 }
         }
     }
@@ -351,13 +358,35 @@ struct SidebarFooter: View {
     }
 }
 
+/// The banner above the panes of the window: one at a time. A banner adds its height to the
+/// least the window can be, and a 13 inch display of 1440 x 900 with the Dock on screen has
+/// about 800 points for a window. The longest notice alone needs 739; with a second banner the
+/// lower edge of the window, with Add Bench, Settings and About, went behind the Dock.
+///
+/// The order: the notice of a link first, since it answers what the person just did; then the
+/// notices of an update, one by one; then an update on offer, which is also in the menu and on
+/// About. Each one shows when the one before it is dismissed.
+nonisolated enum WindowBanner: CaseIterable, Sendable {
+    case link, notice, update
+
+    static func shown(update: Bool, notice: Bool, link: Bool) -> WindowBanner? {
+        if link { return .link }
+        if notice { return .notice }
+        return update ? .update : nil
+    }
+}
+
 /// A message for the whole window, for now only from a benchbar:// link.
 struct NoticeBanner: View {
+    static let lineLimit = 3
+
     let text: String
     let dismiss: () -> Void
 
     var body: some View {
-        PaneBanner(symbol: "link", tint: .orange, title: String(localized: "A BenchBar link did nothing"), detail: text, dismiss: dismiss)
+        // the text can hold words of the link: three lines at most, whatever they are
+        PaneBanner(symbol: "link", tint: .orange, title: String(localized: "A BenchBar link did nothing"), detail: text,
+                   detailLineLimit: Self.lineLimit, dismiss: dismiss)
     }
 }
 

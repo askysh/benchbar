@@ -237,15 +237,22 @@ fm_err list --dry-run
 assert_not_contains "$ERR" "$HEADING"
 assert_not_contains "$(cat "$FL_STATE_FILE")" "LAST_VERSION"
 
-# ---- the app's fixture (macos/BenchBarTests/Fixtures/status-notices.json) has the keys the CLI prints
-state_is "LAST_VERSION=0.8.2"
+# ---- the app's fixture (macos/BenchBarTests/Fixtures/status-notices.json) has the keys and the texts the CLI prints,
+# for a host of rooms, who gets every notice (room-seats too: sharing was set up)
+state_is "LAST_VERSION=0.8.2"; mkdir -p "$FL_STATE_DIR/share"
 fm_out status --json --bench-dir "$BENCH"
+rmdir "$FL_STATE_DIR/share"
 printf '%s' "$OUT" | python3 -c '
 import json, sys
 live = json.load(sys.stdin); fixture = json.load(open(sys.argv[1]))
 assert set(fixture["notices"][0]) <= set(live["notices"][0]), set(fixture["notices"][0]) - set(live["notices"][0])
 assert set(fixture["notices"][0]) >= set(live["notices"][0]), "the CLI prints a notice field the fixture lacks"
 assert [n["id"] for n in fixture["notices"]] == [n["id"] for n in live["notices"]]
+assert len(live["notices"]) == 4, "the CLI has a notice the fixture check does not make it show"
+# and the words: the app measures its window with these texts (WindowMinimumSizeTests), so a
+# notice that grows in the CLI must grow in the fixture too
+for f, l in zip(fixture["notices"], live["notices"]):
+    assert (f["title"], f["text"], f["switch_back"]) == (l["title"], l["text"], l["switch_back"]), "the fixture has an older text of the notice " + l["id"]
 assert "notices" in live
 ' "$ROOT/macos/BenchBarTests/Fixtures/status-notices.json" || fail "status --json notices[] and the app fixture disagree"
 
