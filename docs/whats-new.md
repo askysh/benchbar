@@ -10,7 +10,7 @@ change, written for contributors, is the
 The [Features](features.md) page lists every feature with the version it
 came in.
 
-## 0.9.0 (coming)
+## 0.9.0 (2026-11-29)
 
 0.9.0 is a hardening release. It changes four defaults, so read the
 upgrade notes first. It also makes installs and commands faster, fixes
