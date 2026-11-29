@@ -112,6 +112,16 @@ assert_contains "$WIN" "Release already published"
 win_gate="$(grep -n -m 1 'Release already published' <<<"$WIN" | cut -d: -f1)"
 win_up="$(grep -n -m 1 'gh release upload' <<<"$WIN" | cut -d: -f1)"
 [[ -n "$win_gate" && -n "$win_up" && "$win_gate" -lt "$win_up" ]] || fail "release-windows.yml must refuse a published release before it uploads"
+# the Windows block of the notes has a heading no changelog section has: the
+# notes of 0.9.0-rc.2 showed "### Windows" twice, the section and the block
+win_head="$(grep -m 1 -A1 "^ *'<!-- windows -->'$" <<<"$WIN" | tail -n 1 | sed "s/^ *'//; s/'$//")"
+assert_eq "## Install on Windows" "$win_head" "(the heading of the Windows block)"
+sections="$(sed -n 's/^SECTIONS="\(.*\)"$/\1/p' "$ROOT/scripts/changelog-fold.sh")"
+IFS='|' read -r -a names <<<"$sections"
+[[ "${#names[@]}" -gt 5 ]] || fail "could not read the changelog sections"
+for name in "${names[@]}"; do
+  [[ "$win_head" != "## $name" && "$win_head" != "### $name" ]] || fail "the Windows block heading is the changelog section $name"
+done
 
 # ---- macos-release.sh: content keys never reach the build's environment
 assert_contains "$(cat "$SCRIPT")" "unset NOTARY_KEY_BASE64 SPARKLE_ED_KEY"
