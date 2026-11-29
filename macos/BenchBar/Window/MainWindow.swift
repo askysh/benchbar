@@ -169,7 +169,7 @@ struct MainWindowView: View {
             .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
         } detail: {
             detail
-                .frame(minWidth: 560, minHeight: 460)
+                .frame(minWidth: WindowMetrics.detailMinWidth, minHeight: 460)
                 .safeAreaInset(edge: .top, spacing: 0) {
                     VStack(spacing: 0) {
                         if let offer = about.offer, offer.showsBanner {
@@ -184,6 +184,11 @@ struct MainWindowView: View {
                                 .padding([.horizontal, .top], WindowMetrics.paneInset)
                         }
                     }
+                    // the same floor as the pane under it: the window asks its view for its
+                    // smallest size, and a banner measured without a width wraps its text to a
+                    // word a line. That height became the least the window could be (8510 points
+                    // with the first notice of the 0.9 update).
+                    .frame(minWidth: WindowMetrics.detailMinWidth)
                 }
         }
     }

@@ -17,6 +17,8 @@ import SwiftUI
 nonisolated enum WindowMetrics {
     /// Left and right inset of pane chrome (headers, tabs, banners).
     static let paneInset: CGFloat = 20
+    /// The narrowest the window's detail column gets: its panes, and the banners above them.
+    static let detailMinWidth: CGFloat = 560
     /// Around a sheet's title, content and footer.
     static let sheetPadding: CGFloat = 20
     /// Between the blocks of a sheet or a banner.
