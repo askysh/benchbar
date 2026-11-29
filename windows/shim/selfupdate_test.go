@@ -208,6 +208,34 @@ func TestSelfUpdateCheckUpToDate(t *testing.T) {
 	}
 }
 
+// A published release candidate is not a development build: the check says
+// what it is and how its tester gets the release, and offers no update.
+func TestSelfUpdateCheckNamesAReleaseCandidate(t *testing.T) {
+	e := newSUEnv(t)
+	withVersion(t, "0.9.0-rc.2")
+	e.releases(rel("v0.8.3", "2026-11-17T10:00:00Z", false, false, "amd64"))
+	e.wslScript(`[{"match":"--running","stdout":""}]`)
+	r := e.check(t)
+	if r.UpdateAvailable || r.Command != nil || r.Current != "0.9.0-rc.2" {
+		t.Fatalf("report %+v", r)
+	}
+	notes := strings.Join(r.Notes, "\n")
+	if strings.Contains(notes, "development build") {
+		t.Errorf("a candidate is called a development build: %q", notes)
+	}
+	if !strings.Contains(notes, "this benchbar.exe is the release candidate 0.9.0-rc.2: self-update offers a candidate no update, so install the release with the one line installer once it is published") {
+		t.Errorf("notes %q", notes)
+	}
+	// a build that is neither keeps its note
+	e2 := newSUEnv(t)
+	withVersion(t, "0.0.0-pr12")
+	e2.releases(rel("v0.8.3", "2026-11-17T10:00:00Z", false, false, "amd64"))
+	e2.wslScript(`[{"match":"--running","stdout":""}]`)
+	if n := strings.Join(e2.check(t).Notes, "\n"); !strings.Contains(n, "development build, not a release") {
+		t.Errorf("a pull request build lost its note: %q", n)
+	}
+}
+
 func TestSelfUpdateCheckOffline(t *testing.T) {
 	e := newSUEnv(t)
 	e.web.err = errors.New("dial tcp: no such host")
