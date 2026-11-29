@@ -96,6 +96,10 @@ suite() {
   assert_eq "20260929_100001-before-upgrade" "$id1"
   # a snapshot that no rollback made has rollback_of null, not the word "null" (rc.2 QA on a Mac)
   assert_eq "None" "$(printf '%s' "$OUT" | jget - 'repr(d["snapshot"]["rollback_of"])')" "(rollback_of of a plain snapshot)"
+  # the manifest reader: a JSON null is no value, a label that is the string "null" stays that string
+  printf '{\n "label": "null",\n "rollback_of": null,\n "time": null\n}\n' >"$TMP_DIR/manifest-null.json"
+  # shellcheck disable=SC2016 # the snippet runs in the child bash
+  assert_eq "null||" "$(bash -c '. "$1/lib/frappe-local/snapshots.sh"; printf "%s|%s|%s" "$(fl_snap_mfield "$2" label)" "$(fl_snap_mfield "$2" rollback_of)" "$(fl_snap_mfield "$2" time)"' _ "$ROOT" "$TMP_DIR/manifest-null.json")" "(fl_snap_mfield: null and \"null\")"
   printf '%s' "$OUT" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)

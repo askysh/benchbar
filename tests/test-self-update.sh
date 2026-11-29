@@ -71,7 +71,7 @@ release 9.8.0
 run_fm self-update --check
 assert_eq "0" "$CODE" "$OUT"
 assert_contains "$OUT" "BenchBar 9.9.0-rc.1 is a release candidate, newer than the latest release (9.8.0)"
-assert_contains "$OUT" "once 9.9.0 is out, benchbar self-update installs it"
+assert_contains "$OUT" "once 9.9.0 is out, benchbar self-update says how to update this copy" "(a copy of kind other)"
 assert_not_contains "$OUT" "is up to date"
 release 9.9.0
 run_fm self-update --check
