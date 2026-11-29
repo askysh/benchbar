@@ -198,11 +198,11 @@ func buildSelfUpdateReport(sys *System) selfUpdateReport {
 		}
 		r.Notes = append(r.Notes, fmt.Sprintf("this benchbar.exe is not the installed copy in %s, so self-update does not update it", where))
 	}
-	// a candidate is checked as a development build (it is offered nothing),
-	// but it is a published build and its tester needs to know how to leave it
+	// a candidate is offered no update, as a development build, but it is a
+	// published build and its tester needs to know how to leave it
 	switch {
 	case candidateRE.MatchString(version):
-		r.Notes = append(r.Notes, fmt.Sprintf("this benchbar.exe is the release candidate %s: self-update offers a candidate no update, so install the release with the one line installer once it is published", version))
+		r.Notes = append(r.Notes, candidateNote(kind, r.Latest))
 	case !releaseRE.MatchString(version):
 		r.Notes = append(r.Notes, "this benchbar.exe is a development build, not a release")
 	}
@@ -286,6 +286,8 @@ func selfUpdateCheck(sys *System, asJSON bool) int {
 			fmt.Fprintf(w, "An update is available: %s\n", *r.Command)
 		case r.UpdateAvailable:
 			fmt.Fprintln(w, "An update is available.")
+		case candidateRE.MatchString(r.Current):
+			// a candidate is not "up to date": its note says how to get the release
 		default:
 			fmt.Fprintln(w, "BenchBar for Windows is up to date.")
 		}
@@ -367,6 +369,11 @@ func selfUpdateRun(sys *System, o suOpts) int {
 		}
 		target = strings.TrimPrefix(o.version, "v")
 	default:
+		if candidateRE.MatchString(version) {
+			(&problem{Msg: "this benchbar.exe is the release candidate " + version + ", and self-update offers a candidate no update. Nothing was changed",
+				Fix: candidateFix(kind)}).print(sys)
+			return 1
+		}
 		if !releaseRE.MatchString(version) {
 			(&problem{Msg: "this benchbar.exe is a development build (" + version + "), so there is no newer release to compare with",
 				Fix: "name a release: benchbar.exe self-update --version X.Y.Z"}).print(sys)
@@ -980,4 +987,33 @@ func cliStepLine(sys *System, exe, distro, skip string) (string, bool) {
 		return label + "failed: " + msg + fix, true
 	}
 	return label + fmt.Sprintf("failed with exit code %d", code) + fix, true
+}
+
+// candidateRelease is the release a candidate is for: 0.9.0 for 0.9.0-rc.2.
+func candidateRelease() string { return strings.SplitN(version, "-", 2)[0] }
+
+// candidateFix is the command that moves a candidate to its release: from
+// the installed copy, self-update --version, which also brings the CLI in WSL
+// to it; from another copy, the one line installer, which installs the
+// latest release.
+func candidateFix(kind string) string {
+	if kind == "installer" {
+		return "benchbar.exe self-update --version " + candidateRelease() + " (it also updates the CLI in WSL)"
+	}
+	return "the one line installer: " + oneLineInstall
+}
+
+// candidateNote is the note of self-update --check on a candidate: whether
+// its release is out yet (latest is the newest release, nil when unknown),
+// and the command to get it.
+func candidateNote(kind string, latest *string) string {
+	rel := candidateRelease()
+	if latest != nil {
+		if l, ok := parsePlainVersion(*latest); ok {
+			if c, ok := releaseVersion(rel); ok && !versionLess(l, c) {
+				return fmt.Sprintf("this benchbar.exe is the release candidate %s, and %s is published. self-update offers a candidate no update, so name it: %s", version, *latest, strings.Replace(candidateFix(kind), rel, *latest, 1))
+			}
+		}
+	}
+	return fmt.Sprintf("this benchbar.exe is the release candidate %s, and self-update offers a candidate no update. Once %s is published: %s", version, rel, candidateFix(kind))
 }

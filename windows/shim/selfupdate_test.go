@@ -209,12 +209,19 @@ func TestSelfUpdateCheckUpToDate(t *testing.T) {
 }
 
 // A published release candidate is not a development build: the check says
-// what it is and how its tester gets the release, and offers no update.
+// what it is, whether its release is out and the command that gets it; it
+// offers no update and never says "up to date"; a plain self-update refuses
+// with the same command.
 func TestSelfUpdateCheckNamesAReleaseCandidate(t *testing.T) {
-	e := newSUEnv(t)
-	withVersion(t, "0.9.0-rc.2")
-	e.releases(rel("v0.8.3", "2026-11-17T10:00:00Z", false, false, "amd64"))
-	e.wslScript(`[{"match":"--running","stdout":""}]`)
+	candidate := func(latest string) *suEnvT {
+		e := newSUEnv(t)
+		withVersion(t, "0.9.0-rc.2")
+		e.releases(rel("v"+latest, "2026-11-17T10:00:00Z", false, false, "amd64"))
+		e.wslScript(`[{"match":"--running","stdout":""}]`)
+		return e
+	}
+	// before the release: no update, the command for when it is out
+	e := candidate("0.8.3")
 	r := e.check(t)
 	if r.UpdateAvailable || r.Command != nil || r.Current != "0.9.0-rc.2" {
 		t.Fatalf("report %+v", r)
@@ -223,8 +230,37 @@ func TestSelfUpdateCheckNamesAReleaseCandidate(t *testing.T) {
 	if strings.Contains(notes, "development build") {
 		t.Errorf("a candidate is called a development build: %q", notes)
 	}
-	if !strings.Contains(notes, "this benchbar.exe is the release candidate 0.9.0-rc.2: self-update offers a candidate no update, so install the release with the one line installer once it is published") {
-		t.Errorf("notes %q", notes)
+	for _, want := range []string{"the release candidate 0.9.0-rc.2", "Once 0.9.0 is published: benchbar.exe self-update --version 0.9.0 (it also updates the CLI in WSL)"} {
+		if !strings.Contains(notes, want) {
+			t.Errorf("notes %q lack %q", notes, want)
+		}
+	}
+	e = candidate("0.8.3")
+	if code := e.run("self-update", "--check"); code != 0 || strings.Contains(e.stdout(), "up to date") || !strings.Contains(e.stdout(), "Note: this benchbar.exe is the release candidate 0.9.0-rc.2") {
+		t.Errorf("text check (exit %d): %s", code, e.stdout())
+	}
+	// after the release: it is named, with its command, and still no "up to date"
+	e = candidate("0.9.0")
+	r = e.check(t)
+	notes = strings.Join(r.Notes, "\n")
+	if r.UpdateAvailable || !strings.Contains(notes, "and 0.9.0 is published") || !strings.Contains(notes, "name it: benchbar.exe self-update --version 0.9.0") || strings.Contains(notes, "Once") {
+		t.Errorf("after the release: %+v %q", r, notes)
+	}
+	e = candidate("0.9.0")
+	if e.run("self-update", "--check"); strings.Contains(e.stdout(), "up to date") {
+		t.Errorf("a candidate is called up to date: %s", e.stdout())
+	}
+	// a plain self-update: refused with the same command, nothing started
+	e = candidate("0.9.0")
+	if code := e.run("self-update"); code != 1 {
+		t.Fatalf("self-update on a candidate: exit %d", code)
+	}
+	out := e.stdout() + e.stderr()
+	if strings.Contains(out, "development build") || !strings.Contains(out, "release candidate 0.9.0-rc.2") || !strings.Contains(out, "benchbar.exe self-update --version 0.9.0") {
+		t.Errorf("self-update on a candidate: %s", out)
+	}
+	if len(e.launch.calls) != 0 {
+		t.Errorf("a refused self-update started programs: %v", e.launch.calls)
 	}
 	// a build that is neither keeps its note
 	e2 := newSUEnv(t)

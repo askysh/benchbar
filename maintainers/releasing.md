@@ -387,9 +387,11 @@ pre-releases:
 `install.ps1 -Version 0.9.0-rc.1`, `benchbar.exe self-update --version
 0.9.0-rc.1`. The Mac app built from a candidate carries `0.9.0-rc.1` as its
 version, so Sparkle later moves it to `0.9.0` (its build number, the commit
-count, is higher). `benchbar.exe` built from a candidate behaves as a
-development build: it never offers an update, so a Windows tester installs
-the release with the one liner.
+count, is higher). `benchbar.exe` built from a candidate never offers an
+update. `benchbar.exe self-update --check` names the candidate and gives the
+command for its release, `benchbar.exe self-update --version 0.9.0`, which
+also brings the CLI in WSL to it; a Windows tester runs that once the release
+is published.
 
 On a Mac, the installer pins both halves to the candidate: the app from the
 pre-release, and the CLI as a detached checkout of the tag
