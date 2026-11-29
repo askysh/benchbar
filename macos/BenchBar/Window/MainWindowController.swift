@@ -37,17 +37,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         if let tab { router.benchTab = tab; router.sidebarSite = nil }
         if repair { router.repairRequested = true }
         if window == nil {
-            let hosting = NSHostingController(rootView: makeView(router))
-            // only a minimum: the default also follows the ideal size of each
-            // pane, so the window jumped wider on General
-            hosting.sizingOptions = [.minSize]
-            let window = NSWindow(contentViewController: hosting)
-            window.title = "BenchBar"
-            window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-            window.toolbarStyle = .unified
-            window.setContentSize(NSSize(width: 860, height: 600))
-            window.isReleasedWhenClosed = false
-            window.tabbingMode = .disallowed
+            let window = Self.makeWindow(makeView(router))
             window.delegate = self
             window.setFrameAutosaveName("BenchBarWindow")
             window.center()
@@ -57,6 +47,24 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         if let window { WindowPresence.bringForward(window) }
         isShown = true
         report()
+    }
+
+    /// The window around its view, not yet on screen. Its minimum size is the
+    /// minimum size of the view (`contentMinSize`), so a view that asks for
+    /// more than a screen makes a window that cannot be made smaller.
+    static func makeWindow(_ view: some View) -> NSWindow {
+        let hosting = NSHostingController(rootView: view)
+        // only a minimum: the default also follows the ideal size of each
+        // pane, so the window jumped wider on General
+        hosting.sizingOptions = [.minSize]
+        let window = NSWindow(contentViewController: hosting)
+        window.title = "BenchBar"
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.toolbarStyle = .unified
+        window.setContentSize(NSSize(width: 860, height: 600))
+        window.isReleasedWhenClosed = false
+        window.tabbingMode = .disallowed
+        return window
     }
 
     func windowWillClose(_ notification: Notification) {
