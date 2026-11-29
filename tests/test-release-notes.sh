@@ -118,9 +118,63 @@ for case in "rc|$big/CHANGELOG.md|9.4.0-rc.1|--signed" "final|$big/CHANGELOG-fin
 done
 long "$big/CHANGELOG.md" 9.4.0-rc.1
 assert_contains "$OUT" "https://github.com/askysh/benchbar/tree/v9.4.0-rc.1/changelog.d" "(a candidate's list is also in its fragments)"
+# a final release has no fragments to link
+long "$big/CHANGELOG-final.md" 9.4.0 --signed
+assert_not_contains "$OUT" "changelog.d" "(a final release links only CHANGELOG.md)"
 # notes that fit are not cut
 notes 9.1.0
 assert_not_contains "$OUT" "GitHub shows at most"
+
+# where the cut falls, with small caps: never inside an entry that goes on
+# over more lines, never inside a code fence, and never after a heading that
+# has none of its entries
+small="$TMP_DIR/small"
+mkdir -p "$small/frags"
+{
+  printf '# Changelog\n\n## 9.5.0 - 2026-12-02\n\n### Command line\n\n'
+  printf -- '- First entry.\n'
+  printf -- '- Second entry, which goes on\n  over a second line and\n  a third.\n'
+  printf '\n```text\n- inside a fence\n```\n\n'
+  printf '### Docs\n\n- Docs entry.\n\n### Backups\n\n'
+  for i in $(seq 1 15); do printf -- '- Filler entry %02d, with enough words to take up some room.\n' "$i"; done
+} >"$small/CHANGELOG.md"
+sized() { set +e; OUT="$(RELEASE_NOTES_MAX="$1" CHANGELOG="$small/CHANGELOG.md" CHANGELOG_DIR="$small/frags" bash "$NOTES" 9.5.0 2>&1)"; CODE=$?; set -e; }
+nbytes() { (LC_ALL=C; printf '%s' "$1" | wc -c | tr -d ' '); }
+sized 10000000
+assert_eq "0" "$CODE" "$OUT"
+full="$(nbytes "$OUT")"
+# exactly at the cap: nothing is cut; one byte under: cut
+sized "$full"
+assert_not_contains "$OUT" "GitHub shows at most" "(notes of exactly the cap are not cut)"
+assert_contains "$OUT" "- Filler entry 15"
+sized "$((full - 1))"
+assert_eq "0" "$CODE" "$OUT"
+assert_contains "$OUT" "GitHub shows at most"
+assert_not_contains "$OUT" "- Filler entry 15"
+# the shortest cut notes: an empty list, the note and the rest
+sized 1
+floor="$(nbytes "$OUT")"
+assert_not_contains "$OUT" "First entry" "(a cap below every entry leaves the list empty)"
+seen_fence=0 seen_second=0
+for cap in $(seq "$((full - 1))" -3 "$floor"); do
+  sized "$cap"
+  bytes="$(nbytes "$OUT")"
+  [[ "$bytes" -le "$cap" ]] || fail "cap $cap: the notes are $bytes bytes"
+  # an entry is whole or not there
+  if [[ "$OUT" == *"Second entry"* ]]; then
+    seen_second=1
+    assert_contains "$OUT" "  a third." "(cap $cap: an entry is whole or not there)"
+  fi
+  # a fence is never left open, and never cut inside
+  fences="$(printf '%s\n' "$OUT" | grep -c '^```' || true)"
+  [[ $((fences % 2)) == 0 ]] || fail "cap $cap: a code fence is left open"
+  if [[ "$OUT" == *"- inside a fence"* ]]; then seen_fence=1; fi
+  # the list never ends on a heading
+  before="$(printf '%s\n' "$OUT" | grep -B 2 '^_The list stops here' | head -n 1)"
+  [[ "$before" != "#"* ]] || fail "cap $cap: the list ends on the heading '$before'"
+done
+# the sweep reached both the entry over three lines and the fence
+assert_eq "1 1" "$seen_second $seen_fence" "(the caps cut around the second entry and the fence)"
 # only the strict form is a version
 notes "1.2.3 --draft"; assert_eq "1" "$CODE"; assert_contains "$OUT" "is not a version"
 notes 9.1.0-beta.1; assert_eq "1" "$CODE"

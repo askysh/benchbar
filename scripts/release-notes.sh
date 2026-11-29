@@ -22,7 +22,8 @@
 # draft step of the release then fails after the build. Notes longer than
 # RELEASE_NOTES_MAX bytes (120000; a byte count is never below the character
 # count) keep the start of the changes up to a whole entry and link to the
-# full list at the tag.
+# full list at the tag. The 5000 left below GitHub's limit are for the
+# Windows block that release-windows.yml adds to the same draft (about 1300).
 
 set -euo pipefail
 
