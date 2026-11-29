@@ -302,6 +302,9 @@ func TestVersionCompare(t *testing.T) {
 		{"0.9.0", "benchbar 0.9.0-rc.2", "0.9.0-rc.2", true, false},
 		{"0.9.1", "benchbar 0.9.0-rc.2", "0.9.0-rc.2", true, false},
 		{"0.8.3", "benchbar 0.9.0-rc.2", "0.9.0-rc.2", false, true},
+		// a candidate shim compares nothing, also with its own candidate CLI
+		{"0.9.0-rc.2", "benchbar 0.9.0-rc.2", "", false, false},
+		{"0.9.0-rc.2", "benchbar 0.8.3", "", false, false},
 	} {
 		withVersion(t, c.shim)
 		cli, older, newer := cliSkew(c.line)

@@ -124,9 +124,11 @@ public static class UpdatePlanner
     {
         var dash = status.Current.IndexOf("-rc.", StringComparison.Ordinal);
         if (dash <= 0 || !Version.TryParse(status.Current[..dash], out var release)) return null;
+        // the installed copy moves with self-update --version (the CLI in WSL too); a loose copy cannot, so it gets the one line installer
+        string Command(string version) => status.Install == InstallKind.Installer ? $"benchbar.exe self-update --version {version}" : UpdateLinks.InstallCommand;
         if (status.Latest?.TrimStart('v') is { Length: > 0 } latest && Version.TryParse(latest, out var newest) && newest >= release)
-            return UiText.Format("UpdateCandidateOut", status.Current, latest);
-        return UiText.Format("UpdateCandidate", status.Current, status.Current[..dash]);
+            return UiText.Format("UpdateCandidateOut", status.Current, latest, Command(latest));
+        return UiText.Format("UpdateCandidate", status.Current, status.Current[..dash], Command(status.Current[..dash]));
     }
 }
 

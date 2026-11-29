@@ -109,11 +109,17 @@ public class SelfUpdateTests : IDisposable
         // the line names it and the command that moves it to its release, which also updates the CLI in WSL
         var before = new SelfUpdateStatus("0.9.0-rc.2", "0.8.3", false, InstallKind.Installer, null);
         Assert.Null(UpdatePlanner.Offer(before));
-        Assert.Equal("This is the release candidate 0.9.0-rc.2. Updates skip candidates: once 0.9.0 is out, run benchbar.exe self-update --version 0.9.0.",
+        Assert.Equal("This is the release candidate 0.9.0-rc.2, which update checks skip. Once 0.9.0 is out, get it with: benchbar.exe self-update --version 0.9.0",
             UpdatePlanner.CheckText(new SelfUpdateCheck(before, null)));
         var after = new SelfUpdateStatus("0.9.0-rc.2", "0.9.0", false, InstallKind.Installer, null);
-        Assert.Equal("This is the release candidate 0.9.0-rc.2, and 0.9.0 is out. Updates skip candidates: run benchbar.exe self-update --version 0.9.0.",
+        Assert.Equal("This is the release candidate 0.9.0-rc.2, which update checks skip. 0.9.0 is out: get it with benchbar.exe self-update --version 0.9.0",
             UpdatePlanner.CheckText(new SelfUpdateCheck(after, null)));
+        // a later release is named with its own version
+        var later = new SelfUpdateStatus("0.9.0-rc.2", "0.9.1", false, InstallKind.Installer, null);
+        Assert.EndsWith("0.9.1 is out: get it with benchbar.exe self-update --version 0.9.1", UpdatePlanner.CheckText(new SelfUpdateCheck(later, null)));
+        // a loose copy cannot self-update: it gets the one line installer
+        var loose = new SelfUpdateStatus("0.9.0-rc.2", "0.9.0", false, InstallKind.Other, null);
+        Assert.EndsWith("0.9.0 is out: get it with " + UpdateLinks.InstallCommand, UpdatePlanner.CheckText(new SelfUpdateCheck(loose, null)));
         // a release keeps its line
         Assert.Equal("You have the latest version.", UpdatePlanner.CheckText(new SelfUpdateCheck(new SelfUpdateStatus("0.9.0", "0.9.0", false, InstallKind.Installer, null), null)));
     }

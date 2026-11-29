@@ -243,28 +243,34 @@ func TestSelfUpdateCheckNamesAReleaseCandidate(t *testing.T) {
 	e = candidate("0.9.0")
 	r = e.check(t)
 	notes = strings.Join(r.Notes, "\n")
-	if r.UpdateAvailable || !strings.Contains(notes, "and 0.9.0 is published") || !strings.Contains(notes, "Get it with benchbar.exe self-update --version 0.9.0,") || strings.Contains(notes, "Once") {
+	if r.UpdateAvailable || !strings.Contains(notes, "0.9.0 is published: get it with benchbar.exe self-update --version 0.9.0,") || strings.Contains(notes, "Once") {
 		t.Errorf("after the release: %+v %q", r, notes)
 	}
 	e = candidate("0.9.0")
 	if e.run("self-update", "--check"); strings.Contains(e.stdout(), "up to date") {
 		t.Errorf("a candidate is called up to date: %s", e.stdout())
 	}
-	// a plain self-update: refused with the same command, nothing started
-	e = candidate("0.9.0")
-	if code := e.run("self-update"); code != 1 {
-		t.Fatalf("self-update on a candidate: exit %d", code)
-	}
-	out := e.stdout() + e.stderr()
-	if strings.Contains(out, "development build") || !strings.Contains(out, "release candidate 0.9.0-rc.2") || !strings.Contains(out, "benchbar.exe self-update --version 0.9.0") {
-		t.Errorf("self-update on a candidate: %s", out)
-	}
-	if len(e.launch.calls) != 0 {
-		t.Errorf("a refused self-update started programs: %v", e.launch.calls)
+	// a plain self-update: refused with the command of the check, nothing started
+	for _, c := range []struct{ latest, want string }{
+		{"0.8.3", "once 0.9.0 is published, get it with benchbar.exe self-update --version 0.9.0,"},
+		{"0.9.0", "0.9.0 is published: get it with benchbar.exe self-update --version 0.9.0,"},
+		{"0.9.1", "0.9.1 is published: get it with benchbar.exe self-update --version 0.9.1,"},
+	} {
+		e = candidate(c.latest)
+		if code := e.run("self-update"); code != 1 {
+			t.Fatalf("self-update on a candidate (latest %s): exit %d", c.latest, code)
+		}
+		out := e.stdout() + e.stderr()
+		if strings.Contains(out, "development build") || !strings.Contains(out, "release candidate 0.9.0-rc.2") || !strings.Contains(out, c.want) {
+			t.Errorf("self-update on a candidate (latest %s): %s", c.latest, out)
+		}
+		if len(e.launch.calls) != 0 {
+			t.Errorf("a refused self-update started programs: %v", e.launch.calls)
+		}
 	}
 	// a later release than the candidate's is named with its own version
 	e = candidate("0.9.1")
-	if n := strings.Join(e.check(t).Notes, "\n"); !strings.Contains(n, "and 0.9.1 is published") || !strings.Contains(n, "self-update --version 0.9.1,") {
+	if n := strings.Join(e.check(t).Notes, "\n"); !strings.Contains(n, "0.9.1 is published: get it with") || !strings.Contains(n, "self-update --version 0.9.1,") {
 		t.Errorf("a later release: %q", n)
 	}
 	// offline: the latest release is unknown, so the note is the one for before the release
@@ -276,7 +282,7 @@ func TestSelfUpdateCheckNamesAReleaseCandidate(t *testing.T) {
 	// a loose copy: self-update cannot update it, so the note gives the one line installer
 	e = candidate("0.9.0")
 	e.ExePath = `C:\dev\benchbar\benchbar.exe`
-	if n := strings.Join(e.check(t).Notes, "\n"); !strings.Contains(n, "Get it with the one line installer (irm ") || strings.Contains(n, "self-update --version") {
+	if n := strings.Join(e.check(t).Notes, "\n"); !strings.Contains(n, "get it with the one line installer (irm ") || strings.Contains(n, "self-update --version") {
 		t.Errorf("a loose copy: %q", n)
 	}
 	// a Store copy: the Store updates it, and no candidate note says otherwise

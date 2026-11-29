@@ -372,8 +372,13 @@ func selfUpdateRun(sys *System, o suOpts) int {
 		target = strings.TrimPrefix(o.version, "v")
 	default:
 		if candidateRE.MatchString(version) {
-			(&problem{Msg: "this benchbar.exe is the release candidate " + version + ", and self-update offers a candidate no update. Nothing was changed",
-				Fix: candidateFix(kind)}).print(sys)
+			// the newest release decides the command; unknown (offline) means not yet out
+			var latest *string
+			if rel, err := findLatest(sys, archOf(sys)); err == nil {
+				latest = &rel.Version
+			}
+			(&problem{Msg: "this benchbar.exe is the release candidate " + version + ", and self-update offers no update to a candidate. Nothing was changed",
+				Fix: candidateAction(kind, latest)}).print(sys)
 			return 1
 		}
 		if !releaseRE.MatchString(version) {
@@ -1005,17 +1010,22 @@ func candidateFix(kind string) string {
 	return "the one line installer (" + oneLineInstall + ")"
 }
 
-// candidateNote is the note of self-update --check on a candidate: whether
-// its release is out yet (latest is the newest release, nil when unknown),
-// and the command to get it.
-func candidateNote(kind string, latest *string) string {
+// candidateAction says whether the candidate's release is out yet (latest is
+// the newest release, nil when unknown) and gives the command that gets it.
+func candidateAction(kind string, latest *string) string {
 	rel := candidateRelease()
 	if latest != nil {
 		if l, ok := parsePlainVersion(*latest); ok {
 			if c, ok := releaseVersion(rel); ok && !versionLess(l, c) {
-				return fmt.Sprintf("this benchbar.exe is the release candidate %s, and %s is published, which self-update does not offer a candidate. Get it with %s", version, *latest, strings.Replace(candidateFix(kind), rel, *latest, 1))
+				return fmt.Sprintf("%s is published: get it with %s", *latest, strings.Replace(candidateFix(kind), rel, *latest, 1))
 			}
 		}
 	}
-	return fmt.Sprintf("this benchbar.exe is the release candidate %s, and self-update does not offer a candidate an update. Once %s is published, get it with %s", version, rel, candidateFix(kind))
+	return fmt.Sprintf("once %s is published, get it with %s", rel, candidateFix(kind))
+}
+
+// candidateNote is the note of self-update --check on a candidate.
+func candidateNote(kind string, latest *string) string {
+	a := candidateAction(kind, latest)
+	return fmt.Sprintf("this benchbar.exe is the release candidate %s, and self-update offers no update to a candidate. %s", version, strings.ToUpper(a[:1])+a[1:])
 }
