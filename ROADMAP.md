@@ -18,7 +18,7 @@ feature with the version it came in.
 fixed, plus the agent plan that was waiting for it. The list of issues is
 the [0.9.0 milestone](https://github.com/askysh/benchbar/milestone/1).
 
-**Delivered on `next-release`** (it ships with 0.9.0):
+**Delivered in 0.9.0:**
 
 - The bench web server and socketio listen on 127.0.0.1, and `benchbar
   listen all` switches back.

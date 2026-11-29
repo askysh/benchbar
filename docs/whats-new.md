@@ -106,7 +106,7 @@ privileged one included, with no action from you.
 ### Safer defaults
 
 - **macOS, Linux, Windows.** The bench binds to 127.0.0.1 (see above).
-  A room on your Wi-Fi now listens on this Mac's Wi-Fi address only, not
+  A room on your Wi-Fi now listens on this computer's Wi-Fi address only, not
   on every interface.
 - **All.** `benchbar mariadb-password`, `open --as --print-url` and the
   generated Administrator password of `benchbar_site_add` stay away from
