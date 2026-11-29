@@ -225,5 +225,5 @@ FL_CMDF_lease__release=' --json'
 FL_CMDF_lease__renew=' --for= --json'
 FL_CMDF_lease__list=' --bench= --json'
 FL_CMDF_notices=' --json --dismiss= --all'
-FL_CMD_TABLE_BYTES=66331
+FL_CMD_TABLE_BYTES=66371
 FL_CMD_INDEXED=1

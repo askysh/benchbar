@@ -60,8 +60,9 @@ Daily
   site snapshots NAME The site's snapshots, newest first: label, time, size, apps with their
                       commits, and whether the bench's apps still match.
   site rollback NAME --to SNAPSHOT
-                      Put a snapshot back into the site: its database and files. The current state
-                      is snapshotted first (label before rollback), so a rollback can be undone.
+                      Put a snapshot back into the site: its database and the files it holds (a file
+                      added since stays). The current state is snapshotted first (label before
+                      rollback), so a rollback can be undone.
   site move NAME --to-bench PATH
                       Move a site to another registered bench on this machine: a backup with files,
                       the restore there, migrate, a check, then the drop here. A reviewed plan.
@@ -276,8 +277,9 @@ Daily
   site snapshots NAME The site's snapshots, newest first: label, time, size, apps with their
                       commits, and whether the bench's apps still match.
   site rollback NAME --to SNAPSHOT
-                      Put a snapshot back into the site: its database and files. The current state
-                      is snapshotted first (label before rollback), so a rollback can be undone.
+                      Put a snapshot back into the site: its database and the files it holds (a file
+                      added since stays). The current state is snapshotted first (label before
+                      rollback), so a rollback can be undone.
   site move NAME --to-bench PATH
                       Move a site to another registered bench on this machine: a backup with files,
                       the restore there, migrate, a check, then the drop here. A reviewed plan.
@@ -492,8 +494,9 @@ Daily
   site snapshots NAME The site's snapshots, newest first: label, time, size, apps with their
                       commits, and whether the bench's apps still match.
   site rollback NAME --to SNAPSHOT
-                      Put a snapshot back into the site: its database and files. The current state
-                      is snapshotted first (label before rollback), so a rollback can be undone.
+                      Put a snapshot back into the site: its database and the files it holds (a file
+                      added since stays). The current state is snapshotted first (label before
+                      rollback), so a rollback can be undone.
   site move NAME --to-bench PATH
                       Move a site to another registered bench on this machine: a backup with files,
                       the restore there, migrate, a check, then the drop here. A reviewed plan.
@@ -708,8 +711,9 @@ Daily
   site snapshots NAME The site's snapshots, newest first: label, time, size, apps with their
                       commits, and whether the bench's apps still match.
   site rollback NAME --to SNAPSHOT
-                      Put a snapshot back into the site: its database and files. The current state
-                      is snapshotted first (label before rollback), so a rollback can be undone.
+                      Put a snapshot back into the site: its database and the files it holds (a file
+                      added since stays). The current state is snapshotted first (label before
+                      rollback), so a rollback can be undone.
   site move NAME --to-bench PATH
                       Move a site to another registered bench on this machine: a backup with files,
                       the restore there, migrate, a check, then the drop here. A reviewed plan.
@@ -2093,9 +2097,9 @@ Needs: a terminal to ask questions: no; sudo: no; the network: no.
 Changes things: no. JSON: document.
 All commands: benchbar commands --json
 === benchbar site rollback --help [labs: none] (exit 0)
-benchbar site rollback: Put a snapshot back into the site: its database and files. The current state
-  is snapshotted first (label before rollback), so a rollback can be undone. It migrates only when
-  the bench's apps differ from the snapshot's.
+benchbar site rollback: Put a snapshot back into the site: its database and the files it holds (a
+  file added since stays). The current state is snapshotted first (label before rollback), so a
+  rollback can be undone. It migrates only when the bench's apps differ from the snapshot's.
 
 Usage: benchbar site rollback NAME --to SNAPSHOT|latest [--no-migrate] --dry-run --json, then
        --apply TOKEN --yes
@@ -2734,8 +2738,9 @@ Daily
   site snapshots NAME The site's snapshots, newest first: label, time, size, apps with their
                       commits, and whether the bench's apps still match.
   site rollback NAME --to SNAPSHOT
-                      Put a snapshot back into the site: its database and files. The current state
-                      is snapshotted first (label before rollback), so a rollback can be undone.
+                      Put a snapshot back into the site: its database and the files it holds (a file
+                      added since stays). The current state is snapshotted first (label before
+                      rollback), so a rollback can be undone.
   site move NAME --to-bench PATH
                       Move a site to another registered bench on this machine: a backup with files,
                       the restore there, migrate, a check, then the drop here. A reviewed plan.
@@ -2978,8 +2983,9 @@ Daily
   site snapshots NAME The site's snapshots, newest first: label, time, size, apps with their
                       commits, and whether the bench's apps still match.
   site rollback NAME --to SNAPSHOT
-                      Put a snapshot back into the site: its database and files. The current state
-                      is snapshotted first (label before rollback), so a rollback can be undone.
+                      Put a snapshot back into the site: its database and the files it holds (a file
+                      added since stays). The current state is snapshotted first (label before
+                      rollback), so a rollback can be undone.
   site move NAME --to-bench PATH
                       Move a site to another registered bench on this machine: a backup with files,
                       the restore there, migrate, a check, then the drop here. A reviewed plan.
@@ -3222,8 +3228,9 @@ Daily
   site snapshots NAME The site's snapshots, newest first: label, time, size, apps with their
                       commits, and whether the bench's apps still match.
   site rollback NAME --to SNAPSHOT
-                      Put a snapshot back into the site: its database and files. The current state
-                      is snapshotted first (label before rollback), so a rollback can be undone.
+                      Put a snapshot back into the site: its database and the files it holds (a file
+                      added since stays). The current state is snapshotted first (label before
+                      rollback), so a rollback can be undone.
   site move NAME --to-bench PATH
                       Move a site to another registered bench on this machine: a backup with files,
                       the restore there, migrate, a check, then the drop here. A reviewed plan.
@@ -3466,8 +3473,9 @@ Daily
   site snapshots NAME The site's snapshots, newest first: label, time, size, apps with their
                       commits, and whether the bench's apps still match.
   site rollback NAME --to SNAPSHOT
-                      Put a snapshot back into the site: its database and files. The current state
-                      is snapshotted first (label before rollback), so a rollback can be undone.
+                      Put a snapshot back into the site: its database and the files it holds (a file
+                      added since stays). The current state is snapshotted first (label before
+                      rollback), so a rollback can be undone.
   site move NAME --to-bench PATH
                       Move a site to another registered bench on this machine: a backup with files,
                       the restore there, migrate, a check, then the drop here. A reviewed plan.
