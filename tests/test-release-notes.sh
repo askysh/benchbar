@@ -82,6 +82,44 @@ notes 9.3.0-rc.2
 assert_contains "$OUT" "- own section"; assert_not_contains "$OUT" "A waiting fragment."
 assert_contains "$OUT" "not signed with an Apple Developer ID"
 unset CHANGELOG_DIR
+
+# GitHub refuses a release body over 125000 characters (HTTP 422), so notes
+# that would be longer stop at a whole entry and link to the full list. The
+# limit is in bytes, which are never fewer than characters.
+big="$TMP_DIR/big"
+mkdir -p "$big"
+{
+  printf '# Changelog\n\n## Unreleased\n\n### Command line\n\n'
+  for i in $(seq 1 900); do
+    printf -- '- Entry %04d: a change that takes a long line to say, with `code` and a [link](https://example.com/%d), so that one line is about two hundred bytes long and many add up.\n' "$i" "$i"
+  done
+  printf '\n### Docs\n\n```bash\n- not a cut point inside a fence\n```\n\n- The last entry.\n'
+} >"$big/CHANGELOG.md"
+cp "$big/CHANGELOG.md" "$big/CHANGELOG-final.md"
+sed -i.bak 's/^## Unreleased$/## 9.4.0 - 2026-12-01/' "$big/CHANGELOG-final.md"
+mkdir -p "$big/frags"
+long() { set +e; OUT="$(CHANGELOG="$1" CHANGELOG_DIR="$big/frags" bash "$NOTES" "${@:2}" 2>&1)"; CODE=$?; set -e; }
+for case in "rc|$big/CHANGELOG.md|9.4.0-rc.1|--signed" "final|$big/CHANGELOG-final.md|9.4.0|--signed"; do
+  IFS='|' read -r kind file ver flag <<<"$case"
+  long "$file" "$ver" "$flag"
+  assert_eq "0" "$CODE" "($kind: $(printf '%s' "$OUT" | tail -n 3))"
+  bytes="$(LC_ALL=C; printf '%s' "$OUT" | wc -c | tr -d ' ')"
+  [[ "$bytes" -le 120000 ]] || fail "$kind: the notes are $bytes bytes, over the 120000 that keep them under GitHub's limit"
+  assert_contains "$OUT" "- Entry 0001:"
+  assert_not_contains "$OUT" "The last entry."
+  assert_contains "$OUT" "GitHub shows at most 125,000 characters of release notes"
+  assert_contains "$OUT" "https://github.com/askysh/benchbar/blob/v${ver}/CHANGELOG.md"
+  # the cut is at the start of an entry: the last entry shown is whole
+  last="$(printf '%s\n' "$OUT" | grep -- '^- Entry ' | tail -n 1)"
+  assert_contains "$last" "many add up." "(the last entry kept is whole)"
+  # and the footer is still there
+  assert_contains "$OUT" "Checksums are in \`SHA256SUMS\`."
+done
+long "$big/CHANGELOG.md" 9.4.0-rc.1
+assert_contains "$OUT" "https://github.com/askysh/benchbar/tree/v9.4.0-rc.1/changelog.d" "(a candidate's list is also in its fragments)"
+# notes that fit are not cut
+notes 9.1.0
+assert_not_contains "$OUT" "GitHub shows at most"
 # only the strict form is a version
 notes "1.2.3 --draft"; assert_eq "1" "$CODE"; assert_contains "$OUT" "is not a version"
 notes 9.1.0-beta.1; assert_eq "1" "$CODE"
