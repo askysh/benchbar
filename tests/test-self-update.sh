@@ -59,6 +59,25 @@ reset_calls
 run_fm self-update --yes; assert_eq "0" "$CODE" "$OUT"
 assert_contains "$OUT" "BenchBar is up to date (${VER})"
 assert_eq "" "$(installer_log)" "(no installer when up to date)"
+# a release candidate is newer than the latest release: the check says so, where it said
+# "BenchBar is up to date (0.8.3)" (rc.2 QA on a Mac); once its release is out it is offered
+cand="$TMP_DIR/cand"
+mkdir -p "$cand"
+cp -R "$ROOT/benchbar" "$ROOT/lib" "$ROOT/templates" "$ROOT/config" "$cand/"
+sed_inplace 's/^FL_VERSION=".*"$/FL_VERSION="9.9.0-rc.1"/' "$cand/benchbar"
+chmod +x "$cand/benchbar"
+fm_saved="$FM"; FM="$cand/benchbar"
+release 9.8.0
+run_fm self-update --check
+assert_eq "0" "$CODE" "$OUT"
+assert_contains "$OUT" "BenchBar 9.9.0-rc.1 is a release candidate, newer than the latest release (9.8.0)"
+assert_contains "$OUT" "once 9.9.0 is out, benchbar self-update installs it"
+assert_not_contains "$OUT" "is up to date"
+release 9.9.0
+run_fm self-update --check
+assert_contains "$OUT" "BenchBar 9.9.0 is available"
+FM="$fm_saved"
+release "$VER"
 assert_calls_contain "^curl .*--max-time 10 .*/releases/latest"
 
 # ---- --check: this CLI (a git checkout: the repo itself) against 99.0.0
