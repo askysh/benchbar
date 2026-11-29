@@ -608,6 +608,35 @@ assert_eq "0" "$CODE" "$OUT"
 assert_contains "$OUT" "nothing for this installer to do"
 assert_calls_not_contain '^(git|curl|ditto) '
 assert_eq "$snap_before" "$(snapshot "$HOME")"
+# a release candidate: Homebrew installs only releases and this installer
+# puts nothing next to brew's copies, so the line of a candidate's notes
+# stops, says so and how to try the candidate, and changes nothing. It once
+# said "nothing for this installer to do" and exited 0 (rc.2 QA on a Mac).
+# The cask depends on the formula, so the cask is uninstalled first; the way
+# back ends with benchbar repair, which hands the helpers back to brew's CLI.
+for args in "--yes --version v0.9.0-rc.2" "--dry-run --version 0.9.0-rc.2" "--yes --app-only --version v0.9.0-rc.2" "--yes --no-app --version v0.9.0-rc.2"; do
+  reset_calls
+  # shellcheck disable=SC2086 # the arguments are words
+  run_install $args
+  assert_eq "1" "$CODE" "($args) $OUT"
+  assert_contains "$OUT" "v0.9.0-rc.2 is a release candidate, and Homebrew installed BenchBar on this Mac"
+  # whatever half is asked for, both of Homebrew's copies are named, the cask first
+  assert_contains "$OUT" "(brew uninstall --cask benchbar-app && brew uninstall benchbar; your benches"
+  assert_contains "$OUT" "--uninstall, then brew install askysh/tap/benchbar askysh/tap/benchbar-app, then benchbar repair"
+  assert_not_contains "$OUT" "nothing for this installer to do"
+  assert_calls_not_contain '^(git|curl|ditto|brew uninstall) '
+  assert_eq "$snap_before" "$(snapshot "$HOME")" "($args: nothing changed)"
+done
+
+# the cask alone (the formula removed with --ignore-dependencies): only the cask is named
+mv "$MOCK_BREW_PREFIX/opt/benchbar" "$TMP_DIR/opt-benchbar-aside"
+reset_calls
+run_install --yes --version v0.9.0-rc.2
+assert_eq "1" "$CODE" "$OUT"
+assert_contains "$OUT" "(brew uninstall --cask benchbar-app; your benches"
+assert_contains "$OUT" "then brew install askysh/tap/benchbar-app, then benchbar repair"
+assert_calls_not_contain '^(git|curl|ditto|brew uninstall) '
+mv "$TMP_DIR/opt-benchbar-aside" "$MOCK_BREW_PREFIX/opt/benchbar"
 
 # the formula alone: the CLI half is brew's, the app half still runs
 rm -rf "$MOCK_BREW_PREFIX/Caskroom"
@@ -622,6 +651,21 @@ assert_no_file "$CLI_HOME"
 assert_no_file "$HOME/.local/bin/benchbar"
 ! grep -q -F "# >>> benchbar-path >>>" "$HOME/.zshrc" || fail "no PATH block next to Homebrew's CLI"
 assert_calls_not_contain '^git '
+# a candidate with the formula alone is refused too, for every half: brew's
+# CLI would run the release, and an Intel Mac or one before macOS 14 gets no
+# app at all; only the formula is named
+snap_formula="$(snapshot "$HOME")"
+for args in "--yes --version v0.9.0-rc.2" "--dry-run --version v0.9.0-rc.2" "--yes --app-only --version v0.9.0-rc.2" "--yes --no-app --version v0.9.0-rc.2"; do
+  reset_calls
+  # shellcheck disable=SC2086 # the arguments are words
+  run_install $args
+  assert_eq "1" "$CODE" "($args) $OUT"
+  assert_contains "$OUT" "(brew uninstall benchbar; your benches"
+  assert_contains "$OUT" "then brew install askysh/tap/benchbar, then benchbar repair"
+  assert_not_contains "$OUT" "nothing for this installer to do"
+  assert_calls_not_contain '^(git|curl|ditto|brew uninstall) '
+  assert_eq "$snap_formula" "$(snapshot "$HOME")" "($args: nothing changed)"
+done
 
 # the one line installer's copy is still here: the repair line that hands
 # over to Homebrew's CLI, and the copy is neither pulled nor linked

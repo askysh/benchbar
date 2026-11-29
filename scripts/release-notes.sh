@@ -55,7 +55,7 @@ header() {
     printf '## Release candidate\n\n'
     printf 'This is a **pre-release** of BenchBar %s, for testing before the release. It is not offered as an update: Sparkle, the app'"'"'s update banner, `benchbar self-update`, the one line installers and Homebrew all stay on the last release. To try it, name the version:\n\n' "${VERSION%%-*}"
     printf '```bash\ncurl --proto '"'"'=https'"'"' --tlsv1.2 -fsSL https://raw.githubusercontent.com/askysh/benchbar/v%s/install.sh | bash -s -- --version v%s\n```\n\n' "$VERSION" "$VERSION"
-    printf 'On a Mac this line installs the app and the command line tool at this tag (add `--no-app` for the tool alone). Homebrew and `benchbar self-update` cannot install a candidate: they only see releases. On Windows, the notes below give the PowerShell line. To go back, run the normal installer without a version.\n\n'
+    printf 'On a Mac this line installs the app and the command line tool at this tag (add `--no-app` for the tool alone). Homebrew and `benchbar self-update` cannot install a candidate: they only see releases. If BenchBar on your Mac came from Homebrew, the line stops and says how to try the candidate and how to go back: remove Homebrew'"'"'s copies first, and your benches and settings stay. On Windows, the notes below give the PowerShell line. To go back, run the normal installer without a version, or, if you came from Homebrew, the way back the line gave.\n\n'
     printf '## Changes so far\n'
     return
   fi
