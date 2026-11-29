@@ -202,14 +202,26 @@ nonisolated enum URLRouter {
         return .share(target)
     }
 
-    /// The most of a link's own words a message repeats.
+    /// The most of a link's own words a message repeats, in Unicode scalars.
     static let quotedLimit = 60
 
-    /// A name the link gave, as a message shows it: cut after `quotedLimit` characters. Any page
-    /// can open a link, the message is a banner of the window, and a banner has no line limit:
-    /// a name of thousands of characters made the window as tall as the link liked.
+    /// A name the link gave, as a message shows it: on one line, and cut after `quotedLimit`
+    /// scalars. Any page can open a link and the message is a banner of the window, so the
+    /// link must not choose its height. Line ends, control and format characters become spaces
+    /// (a name of 58 newlines was 59 lines of banner), and the count is in scalars, not in
+    /// characters: one character can be an emoji sequence of any length, joined by U+200D.
     static func quoted(_ text: String) -> String {
-        text.count > quotedLimit ? String(text.prefix(quotedLimit)) + "…" : text
+        var line = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            switch scalar.properties.generalCategory {
+            case .control, .format, .lineSeparator, .paragraphSeparator, .surrogate, .privateUse, .unassigned:
+                line.append(" ")
+            default:
+                line.append(scalar)
+            }
+        }
+        guard line.count > quotedLimit else { return String(line) }
+        return String(String.UnicodeScalarView(line.prefix(quotedLimit))) + "…"
     }
 
     static func resolve(_ request: Request, benches: [Bench], selected: String?) -> Outcome {

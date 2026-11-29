@@ -13,9 +13,10 @@ struct WindowMinimumSizeTests {
     let snapshots: SnapshotTests
     let bench = "/Users/you/frappe-bench"
 
-    /// What one banner may add to the smallest window: the longest notice of the 0.9 update, at
-    /// the narrowest pane, adds about 250 points. A banner measured without a width adds thousands.
-    static let bannerAllowance: CGFloat = 260
+    /// What the notice of a link may add to the smallest window: its title, three lines of text
+    /// (`NoticeBanner.lineLimit`) and its padding are 99 points on macOS 27. A link must not
+    /// choose more: a fourth line is 13 more points, 58 lines are 750.
+    static let linkAllowance: CGFloat = 110
     /// The least room a window has on a display the app runs on. macOS 14 is the deployment
     /// target, and the 13 inch MacBook Air of 2018 to 2020 and the 13 inch MacBook Pro up to the
     /// M2 default to 1440 x 900: 876 points under the menu bar, and about 800 above a Dock of the
@@ -61,53 +62,94 @@ struct WindowMinimumSizeTests {
         #expect(plain.height < 600, "the smallest window without a banner is \(plain.height) points tall")
     }
 
-    /// Each notice of the update in turn, as Dismiss shows them.
-    @Test func aNoticeOfAnUpdateDoesNotMakeTheWindowTallerThanAScreen() async throws {
+    /// Each notice of the update in turn, as Dismiss shows them: the four the CLI has, with the
+    /// one for a host of rooms.
+    @Test func noNoticeOfAnUpdateMakesTheWindowTallerThanTheSmallestScreen() async throws {
         let plain = minimum(view(try await snapshots.windowStore(), router()))
         let store = try await storeWithNotices()
-        #expect(store.notices.count == 3)
+        #expect(store.notices.map(\.id) == ["listen-local", "unknown-flags", "pull-neutralise", "room-seats"])
         while let notice = store.notices.first {
             let size = minimum(view(store, router()))
-            #expect(size.height <= plain.height + Self.bannerAllowance,
-                    "with the notice \(notice.id) the smallest window is \(size.height) points tall, \(plain.height) without it")
+            #expect(size.height + Self.titleBar <= Self.smallestScreen,
+                    "with the notice \(notice.id) the smallest window is \(size.height + Self.titleBar) points tall on screen")
+            #expect(size.height > plain.height, "the notice \(notice.id) was not in the window that was measured")
             #expect(size.width == plain.width, "the notice \(notice.id) changes the smallest width: \(size.width), not \(plain.width)")
             store.dismissNotice(notice.id)
         }
     }
 
-    /// The other banners of the same place: a link that did nothing, and an update on offer.
-    @Test func theLinkNoticeAndTheUpdateBannerDoNotEither() async throws {
+    /// Names a link can give to make its message tall: a very long one, one of 58 line ends (60
+    /// characters, so a cut by characters keeps it whole), and 60 characters that are each an
+    /// emoji sequence of 40 people joined by U+200D.
+    static let hostileNames: [String] = [
+        String(repeating: "W", count: 4000),
+        "x" + String(repeating: "\n", count: 58) + "x",
+        String(repeating: Array(repeating: "\u{1F468}", count: 40).joined(separator: "\u{200D}"), count: 60),
+    ]
+
+    struct NotExplained: Error {}
+
+    /// The message the app shows for a link to a bench of that name.
+    func message(forBench name: String) throws -> String {
+        var link = try #require(URLComponents(string: "benchbar://up"))
+        link.queryItems = [URLQueryItem(name: "bench", value: name)]
+        let benches = [URLRouter.Bench(path: bench, name: "frappe-bench", sites: [])]
+        guard case .explain(let text, _) = URLRouter.route(try #require(link.url), benches: benches, selected: nil) else {
+            throw NotExplained()
+        }
+        return text
+    }
+
+    /// A link cannot choose the height of the window: not by the length of a name, not by line
+    /// ends, not by joined emoji. And a text that reaches the banner some other way has three
+    /// lines at most.
+    @Test func aLinkCannotChooseTheHeightOfTheWindow() async throws {
         let store = try await snapshots.windowStore()
         let plain = minimum(view(store, router()))
+        #expect(Self.hostileNames[1].count == 60 && Self.hostileNames[2].count == 60)
+        var texts = try Self.hostileNames.map { try message(forBench: $0) }
+        texts.append(String(repeating: "A line of a text that the router did not make.\n", count: 58))
+        texts.append(String(repeating: "No bench named frappe-bench-of-another-team is known to BenchBar, so the link did nothing. ", count: 40))
+        for text in texts {
+            let router = router()
+            router.notice = text
+            let size = minimum(view(store, router))
+            #expect(size.height > plain.height, "the notice of the link was not in the window that was measured")
+            #expect(size.height <= plain.height + Self.linkAllowance,
+                    "a link notice of \(text.count) characters makes the smallest window \(size.height) points tall, \(plain.height) without it")
+            #expect(size.width == plain.width)
+        }
+    }
 
-        let withLink = router()
-        withLink.notice = String(repeating: "No bench named frappe-bench-of-another-team is known to BenchBar, so the link did nothing. ", count: 6)
-        let link = minimum(view(store, withLink))
-        #expect(link.height <= plain.height + Self.bannerAllowance, "with a link notice the smallest window is \(link.height) points tall")
-
-        let update = minimum(view(store, router(), about: AboutModel(store: store, offer: try offer())))
-        #expect(update.height <= plain.height + Self.bannerAllowance, "with the update banner the smallest window is \(update.height) points tall")
+    /// The update banner with the most it says: Sparkle's sentence and the note for a copy that
+    /// Homebrew installed.
+    @Test func theUpdateBannerFitsWithItsLongestText() async throws {
+        let store = try await snapshots.windowStore()
+        let plain = minimum(view(store, router()))
+        let offer = try offer()
+        #expect(offer.plan.notes.count == 1 && offer.plan.channel == .sparkle)
+        let size = minimum(view(store, router(), about: AboutModel(store: store, offer: offer)))
+        #expect(size.height > plain.height, "the update banner was not in the window that was measured")
+        #expect(size.height + Self.titleBar <= Self.smallestScreen,
+                "with the update banner the smallest window is \(size.height + Self.titleBar) points tall on screen")
     }
 
     /// Every set of banners that can be asked for leaves a window that fits the smallest screen:
     /// one shows at a time (`WindowBanner.shown`). The first notice alone needs 739 points on
-    /// screen; with the update banner it was 837 and with all three about 920. The link notice
-    /// is the longest a link can make: the router cuts the name the link gave.
+    /// screen; with the update banner it was 837 and with all three about 920.
     @Test func anyBannersAskedForFitTheSmallestScreen() async throws {
-        let name = String(repeating: "W", count: 4000)
-        let request = URLRouter.Request(route: .up, bench: name, site: nil)
-        guard case .explain(let link, _) = URLRouter.resolve(request, benches: [.init(path: bench, name: "frappe-bench", sites: [])], selected: nil) else {
-            Issue.record("a link to a bench that is not there was not explained"); return
-        }
+        let links = try Self.hostileNames.map { try message(forBench: $0) }
         for bits in 0..<8 {
             let (update, notice, hasLink) = (bits & 1 != 0, bits & 2 != 0, bits & 4 != 0)
-            let store = notice ? try await storeWithNotices() : try await snapshots.windowStore()
-            let router = router()
-            if hasLink { router.notice = link }
-            let about = update ? AboutModel(store: store, offer: try offer()) : AboutModel(store: store)
-            let size = minimum(view(store, router, about: about))
-            #expect(size.height + Self.titleBar <= Self.smallestScreen,
-                    "with update \(update), notice \(notice), link \(hasLink) the smallest window is \(size.height + Self.titleBar) points tall")
+            for link in hasLink ? links : [""] {
+                let store = notice ? try await storeWithNotices() : try await snapshots.windowStore()
+                let router = router()
+                if hasLink { router.notice = link }
+                let about = update ? AboutModel(store: store, offer: try offer()) : AboutModel(store: store)
+                let size = minimum(view(store, router, about: about))
+                #expect(size.height + Self.titleBar <= Self.smallestScreen,
+                        "with update \(update), notice \(notice), link \(hasLink) the smallest window is \(size.height + Self.titleBar) points tall")
+            }
         }
     }
 
@@ -123,9 +165,11 @@ struct WindowMinimumSizeTests {
         #expect(WindowBanner.shown(update: true, notice: true, link: true) == .link)
     }
 
+    /// An update on offer to a copy with Sparkle that Homebrew installed: the banner's longest text.
     func offer() throws -> UpdateOffer {
         let defaults = try #require(UserDefaults(suiteName: "window-minimum-\(UUID().uuidString)"))
-        let offer = UpdateOffer(settings: snapshots.base.settings, currentVersion: "0.8.3", defaults: defaults, sparkle: false)
+        let offer = UpdateOffer(settings: snapshots.base.settings, currentVersion: "0.8.3", defaults: defaults, sparkle: true)
+        offer.environment = { UpdatePlan.Environment(home: "/Users/you", appBundlePath: "/Applications/BenchBar.app", exists: { _ in true }) }
         offer.record(.available(version: "0.9.0", page: try #require(URL(string: "https://github.com/askysh/benchbar/releases/tag/v0.9.0"))))
         #expect(offer.showsBanner)
         return offer

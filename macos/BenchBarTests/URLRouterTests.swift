@@ -106,6 +106,21 @@ struct URLRouterTests {
         #expect(whole.contains("\"\(sixty)\""))
     }
 
+    /// The name is on one line and counted in scalars: line ends, control and format characters
+    /// become spaces, and one character that is a long emoji sequence does not pass whole.
+    @Test func aMessageKeepsANameFromTheLinkOnOneShortLine() {
+        let lines = URLRouter.quoted("a\nb\r\nc\u{2028}d\u{2029}e\u{0B}f\u{85}g\u{200D}h\u{202E}i\tj")
+        #expect(lines == "a b  c d e f g h i j")
+        let family = Array(repeating: "\u{1F468}", count: 40).joined(separator: "\u{200D}")
+        #expect(family.count == 1, "the sequence is one character")
+        let joined = URLRouter.quoted(String(repeating: family, count: 60))
+        #expect(joined.unicodeScalars.count == URLRouter.quotedLimit + 1)
+        #expect(!joined.unicodeScalars.contains("\u{200D}"))
+        guard case .explain(let text, _) = route("benchbar://up?bench=x%0A%0A%0Ax") else { Issue.record("a bench of line ends ran"); return }
+        #expect(text.contains("\"x   x\""))
+        #expect(!text.contains("\n"))
+    }
+
     @Test func emptyQueryValuesCountAsMissing() {
         #expect(route("benchbar://open?bench=&site=", selected: main.path) == .run(.open, bench: main.path, site: nil))
     }

@@ -378,11 +378,15 @@ nonisolated enum WindowBanner: CaseIterable, Sendable {
 
 /// A message for the whole window, for now only from a benchbar:// link.
 struct NoticeBanner: View {
+    static let lineLimit = 3
+
     let text: String
     let dismiss: () -> Void
 
     var body: some View {
-        PaneBanner(symbol: "link", tint: .orange, title: String(localized: "A BenchBar link did nothing"), detail: text, dismiss: dismiss)
+        // the text can hold words of the link: three lines at most, whatever they are
+        PaneBanner(symbol: "link", tint: .orange, title: String(localized: "A BenchBar link did nothing"), detail: text,
+                   detailLineLimit: Self.lineLimit, dismiss: dismiss)
     }
 }
 

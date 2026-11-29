@@ -1,4 +1,4 @@
 ### Mac app
 
 - The BenchBar window fits the screen while a banner shows at its top: the notice of a link that did nothing, a notice of an update or an update on offer. Until now such a banner set the least height of the window to its text at a word a line. In 0.8 that was about 1340 points with an update on offer, taller than a laptop's screen, and in the release candidates of 0.9.0 it was 8510 points with the first notice of the update, with Add Bench, Settings and About far below the screen. One banner now shows at a time: the notice of a link first, then the notices of an update one by one, then the update on offer, each when the one before it is dismissed (#443).
-- The message of a `benchbar://` link that did nothing repeats at most 60 characters of a bench or site name the link gave, so a link with a very long name cannot make the window taller than the screen (#443).
+- The message of a `benchbar://` link that did nothing shows a bench or site name the link gave on one line and cut to at most 60 characters, and the message has three lines at most. A link with a very long name, or one full of line ends, cannot make the window taller than the screen (#443).
