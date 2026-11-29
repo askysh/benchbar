@@ -198,7 +198,12 @@ func buildSelfUpdateReport(sys *System) selfUpdateReport {
 		}
 		r.Notes = append(r.Notes, fmt.Sprintf("this benchbar.exe is not the installed copy in %s, so self-update does not update it", where))
 	}
-	if !releaseRE.MatchString(version) {
+	// a candidate is checked as a development build (it is offered nothing),
+	// but it is a published build and its tester needs to know how to leave it
+	switch {
+	case candidateRE.MatchString(version):
+		r.Notes = append(r.Notes, fmt.Sprintf("this benchbar.exe is the release candidate %s: self-update offers a candidate no update, so install the release with the one line installer once it is published", version))
+	case !releaseRE.MatchString(version):
 		r.Notes = append(r.Notes, "this benchbar.exe is a development build, not a release")
 	}
 	if cliDistro != "" {

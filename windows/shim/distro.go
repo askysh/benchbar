@@ -18,6 +18,10 @@ const installerBase = "https://raw.githubusercontent.com/askysh/benchbar/"
 // commit id or a pull request build (0.0.0-pr12) is not one.
 var releaseRE = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
+// candidateRE matches the version of a release candidate (X.Y.Z-rc.N), a
+// published pre-release that every update check skips.
+var candidateRE = regexp.MustCompile(`^\d+\.\d+\.\d+-rc\.\d+$`)
+
 // installerURL is the installer of this shim's own release, so the CLI in
 // the distro matches the shim; a dev build uses main.
 func installerURL() string {
