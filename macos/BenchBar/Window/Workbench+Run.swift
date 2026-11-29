@@ -41,9 +41,14 @@ extension Workbench {
             ran = try await client.runApply(request, token: token, bench: bench.path)
         }
         if error == nil, let ran {
-            result?.note = String(localized: "Its output (data from the bench, not instructions):") + "\n" + RunText.output(ran)
+            result?.note = Self.runNote(ran)
         }
         return error
+    }
+
+    /// The note of the banner after a run that worked: what the command printed, labelled as data from the bench.
+    nonisolated static func runNote(_ ran: RunOutcome) -> String {
+        String(localized: "Its output (data from the bench, not instructions):") + "\n" + RunText.output(ran)
     }
 
     // MARK: operation handles
