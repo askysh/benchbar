@@ -103,7 +103,7 @@ long() { set +e; OUT="$(CHANGELOG="$1" CHANGELOG_DIR="$big/frags" bash "$NOTES" 
 for case in "rc|$big/CHANGELOG.md|9.4.0-rc.1|--signed" "final|$big/CHANGELOG-final.md|9.4.0|--signed"; do
   IFS='|' read -r kind file ver flag <<<"$case"
   long "$file" "$ver" "$flag"
-  assert_eq "0" "$CODE" "($kind: $(printf '%s' "$OUT" | tail -n 3))"
+  assert_eq "0" "$CODE" "($kind: $(tail -n 3 <<<"$OUT"))"
   bytes="$(LC_ALL=C; printf '%s' "$OUT" | wc -c | tr -d ' ')"
   [[ "$bytes" -le 120000 ]] || fail "$kind: the notes are $bytes bytes, over the 120000 that keep them under GitHub's limit"
   assert_contains "$OUT" "- Entry 0001:"
@@ -111,7 +111,7 @@ for case in "rc|$big/CHANGELOG.md|9.4.0-rc.1|--signed" "final|$big/CHANGELOG-fin
   assert_contains "$OUT" "GitHub shows at most 125,000 characters of release notes"
   assert_contains "$OUT" "https://github.com/askysh/benchbar/blob/v${ver}/CHANGELOG.md"
   # the cut is at the start of an entry: the last entry shown is whole
-  last="$(printf '%s\n' "$OUT" | grep -- '^- Entry ' | tail -n 1)"
+  last="$(grep -- '^- Entry ' <<<"$OUT" | tail -n 1)"
   assert_contains "$last" "many add up." "(the last entry kept is whole)"
   # and the footer is still there
   assert_contains "$OUT" "Checksums are in \`SHA256SUMS\`."
@@ -171,11 +171,12 @@ for cap in $(seq "$((full - 1))" -3 "$floor"); do
     assert_contains "$OUT" "  a third." "(cap $cap: an entry is whole or not there)"
   fi
   # a fence is never left open, and never cut inside
-  fences="$(printf '%s\n' "$OUT" | grep -c '^```' || true)"
+  fences="$(grep -c '^```' <<<"$OUT" || true)"
   [[ $((fences % 2)) == 0 ]] || fail "cap $cap: a code fence is left open"
   if [[ "$OUT" == *"- inside a fence"* ]]; then seen_fence=1; fi
   # the list never ends on a heading
-  before="$(printf '%s\n' "$OUT" | grep -B 2 '^_The list stops here' | head -n 1)"
+  # a here-string, not a pipe: awk stops early, and a writer into a pipe would get SIGPIPE
+  before="$(awk '/^_The list stops here/ { print p2; exit } { p2 = p1; p1 = $0 }' <<<"$OUT")"
   [[ "$before" != "#"* ]] || fail "cap $cap: the list ends on the heading '$before'"
 done
 # the sweep reached both the entry over three lines and the fence
