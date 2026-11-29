@@ -71,7 +71,7 @@ assert_contains "$OUT" "askysh/benchbar/v9.2.0-rc.1/install.sh | bash -s -- --ve
 assert_contains "$OUT" "- not yet"
 assert_contains "$OUT" "Homebrew and \`benchbar self-update\` cannot install a candidate"
 assert_contains "$OUT" "(add \`--no-app\` for the tool alone)"
-assert_contains "$OUT" "If the BenchBar app on your Mac came from Homebrew, the line stops and says how to try the candidate and how to go back"
+assert_contains "$OUT" "If BenchBar on your Mac came from Homebrew, the line stops and says how to try the candidate and how to go back"
 assert_contains "$OUT" "A waiting fragment."
 assert_contains "$OUT" "Signed with a Developer ID and notarized"
 assert_not_contains "$OUT" "## Update"

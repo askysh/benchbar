@@ -389,22 +389,21 @@ brew_detect() {
 # install.sh, so they skip it too. Exits 0 when no half is left.
 brew_guard() {
   local cli=0 app=0
-  [[ -n "$BREW_CLI" && "$DO_CLI" == "1" ]] && cli=1
-  [[ -n "$BREW_APP" && "$DO_APP" == "1" ]] && app=1
-  [[ "$cli" == "1" || "$app" == "1" ]] || return 0
   # a release candidate: Homebrew installs only releases, and this installer
-  # puts nothing next to brew's copies. With the formula alone the candidate's
-  # app still goes in (brew's CLI hands off to the app's); when Homebrew holds
-  # the app, or the CLI with --no-app, nothing of the candidate would be
-  # installed, so it stops and says how to try one
-  if [[ "$PIN" == *-rc.* ]] && { [[ "$app" == "1" ]] || [[ "$cli" == "1" && "$DO_APP" == "0" ]]; }; then
+  # puts nothing next to brew's copies (with brew's CLI the release would run,
+  # whatever half this line installs), so any Homebrew half stops it, before
+  # --app-only, --no-app or the Mac's own limits narrow what it would do
+  if [[ "$PIN" == *-rc.* && ( -n "$BREW_CLI" || -n "$BREW_APP" ) ]]; then
     local un="" back=""
     # the cask depends on the formula: the cask goes first
-    [[ "$app" == "1" ]] && un="brew uninstall --cask benchbar-app" && back="askysh/tap/benchbar-app"
-    [[ "$cli" == "1" ]] && un="${un:+${un} && }brew uninstall benchbar" && back="askysh/tap/benchbar${back:+ ${back}}"
+    [[ -n "$BREW_APP" ]] && un="brew uninstall --cask benchbar-app" && back="askysh/tap/benchbar-app"
+    [[ -n "$BREW_CLI" ]] && un="${un:+${un} && }brew uninstall benchbar" && back="askysh/tap/benchbar${back:+ ${back}}"
     die "${PIN} is a release candidate, and Homebrew installed BenchBar on this Mac. Homebrew installs only releases, and this installer puts nothing next to Homebrew's copies. Nothing was changed." \
       "to try the candidate, remove Homebrew's copies first (${un}; your benches, sites and settings stay), then run this line again. To go back afterwards: run this line with --uninstall, then brew install ${back}, then benchbar repair"
   fi
+  [[ -n "$BREW_CLI" && "$DO_CLI" == "1" ]] && cli=1
+  [[ -n "$BREW_APP" && "$DO_APP" == "1" ]] && app=1
+  [[ "$cli" == "1" || "$app" == "1" ]] || return 0
   step "Homebrew"
   if [[ "$cli" == "1" ]]; then
     DO_CLI=0
