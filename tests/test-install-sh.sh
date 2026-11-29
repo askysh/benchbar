@@ -628,6 +628,16 @@ for args in "--yes --version v0.9.0-rc.2" "--dry-run --version 0.9.0-rc.2" "--ye
   assert_eq "$snap_before" "$(snapshot "$HOME")" "($args: nothing changed)"
 done
 
+# the cask alone (the formula removed with --ignore-dependencies): only the cask is named
+mv "$MOCK_BREW_PREFIX/opt/benchbar" "$TMP_DIR/opt-benchbar-aside"
+reset_calls
+run_install --yes --version v0.9.0-rc.2
+assert_eq "1" "$CODE" "$OUT"
+assert_contains "$OUT" "(brew uninstall --cask benchbar-app; your benches"
+assert_contains "$OUT" "then brew install askysh/tap/benchbar-app, then benchbar repair"
+assert_calls_not_contain '^(git|curl|ditto|brew uninstall) '
+mv "$TMP_DIR/opt-benchbar-aside" "$MOCK_BREW_PREFIX/opt/benchbar"
+
 # the formula alone: the CLI half is brew's, the app half still runs
 rm -rf "$MOCK_BREW_PREFIX/Caskroom"
 reset_calls
@@ -644,14 +654,17 @@ assert_calls_not_contain '^git '
 # a candidate with the formula alone is refused too, for every half: brew's
 # CLI would run the release, and an Intel Mac or one before macOS 14 gets no
 # app at all; only the formula is named
-for args in "--dry-run --version v0.9.0-rc.2" "--yes --app-only --version v0.9.0-rc.2" "--yes --no-app --version v0.9.0-rc.2"; do
+snap_formula="$(snapshot "$HOME")"
+for args in "--yes --version v0.9.0-rc.2" "--dry-run --version v0.9.0-rc.2" "--yes --app-only --version v0.9.0-rc.2" "--yes --no-app --version v0.9.0-rc.2"; do
   reset_calls
   # shellcheck disable=SC2086 # the arguments are words
   run_install $args
   assert_eq "1" "$CODE" "($args) $OUT"
   assert_contains "$OUT" "(brew uninstall benchbar; your benches"
   assert_contains "$OUT" "then brew install askysh/tap/benchbar, then benchbar repair"
+  assert_not_contains "$OUT" "nothing for this installer to do"
   assert_calls_not_contain '^(git|curl|ditto|brew uninstall) '
+  assert_eq "$snap_formula" "$(snapshot "$HOME")" "($args: nothing changed)"
 done
 
 # the one line installer's copy is still here: the repair line that hands

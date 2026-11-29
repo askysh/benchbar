@@ -180,9 +180,9 @@ A release candidate (for example `v0.9.0-rc.1`) is installed only when you
 name it with `--version`: the latest release is never a release candidate,
 and Homebrew and `benchbar self-update` cannot install one. When Homebrew
 installed BenchBar on your Mac (the formula, the app or both), the line of a
-candidate stops and changes nothing: remove Homebrew's copies first (`brew
-uninstall --cask benchbar-app && brew uninstall benchbar`, the cask first;
-your benches, sites and settings stay), then run it. To go back, run the line
+candidate stops and changes nothing: remove Homebrew's copies first, the
+cask first (with both: `brew uninstall --cask benchbar-app && brew uninstall
+benchbar`; your benches, sites and settings stay), then run it. To go back, run the line
 with `--uninstall`, then `brew install askysh/tap/benchbar
 askysh/tap/benchbar-app`, then `benchbar repair`. The message names only the
 copies Homebrew has.
