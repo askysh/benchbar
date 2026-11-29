@@ -237,7 +237,8 @@ struct WindowMinimumSizeTests {
             let height = outcomeHeight(narrow, store: store)
             for fill: Character in ["W", "漢", "9", "\u{1F468}"] {
                 let wide = outcomeHeight(result(of: try ran(fill: fill, exit: exit)), store: store)
-                #expect(wide == height, "with lines of \(fill) the banner is \(wide) points tall, \(height) with lines of i: a line wrapped")
+                // a point of room: a font the system falls back to for a character can make its line a fraction taller
+                #expect(abs(wide - height) <= 1, "with lines of \(fill) the banner is \(wide) points tall, \(height) with lines of i: a line wrapped")
             }
             var none = narrow
             none.output = nil

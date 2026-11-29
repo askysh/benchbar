@@ -68,6 +68,8 @@ final class Workbench {
         var title: String
         var bench: BenchModel
         var work: (CLIClient) async throws(CLIError) -> Void
+        /// What the change adds to its result when the work has ended (a run: what it printed). The retry ends the same way.
+        var finish: ((inout ChangeResult) -> Void)?
     }
 
     static let profilesScope = "profiles"
@@ -473,16 +475,20 @@ final class Workbench {
         var message: String
     }
 
+    /// `finish` adds to the result what only the work knows (a run: what the command printed). It is called when the work
+    /// has ended, whether it worked or not, and again when "Break Lease" runs the work a second time, so both end the same way.
     @discardableResult
-    func change(_ title: String, on bench: BenchModel, scope: String? = nil,
+    func change(_ title: String, on bench: BenchModel, scope: String? = nil, finish: ((inout ChangeResult) -> Void)? = nil,
                 _ work: @escaping (CLIClient) async throws(CLIError) -> Void) async -> String? {
         let error = await store.runChange(title, on: bench, work)
         var outcome = ChangeResult(title: title, error: error, scope: scope ?? bench.path)
         leaseRetry = nil
         if let error, let refusal = LeaseRefusal.parse(error) {
             outcome.lease = refusal
-            leaseRetry = LeaseRetry(title: title, bench: bench, work: work)
+            leaseRetry = LeaseRetry(title: title, bench: bench, work: work, finish: finish)
         }
+        finish?(&outcome)
+        if outcome.lease == nil { leaseRetry = nil }
         result = outcome
         return error
     }
@@ -496,7 +502,9 @@ final class Workbench {
         let error = await store.runChange(retry.title, on: retry.bench) { client throws(CLIError) in
             try await work(client.breakingLease())
         }
-        result = ChangeResult(title: retry.title, error: error, scope: retry.bench.path)
+        var outcome = ChangeResult(title: retry.title, error: error, scope: retry.bench.path)
+        retry.finish?(&outcome)
+        result = outcome
     }
 }
 

@@ -173,6 +173,58 @@ struct RunTests {
         #expect(flow.finish(error: stale) == false)
     }
 
+    /// `benchbar run` is refused while a lease holds the site. "Break Lease" runs the same work again, and that run ends as
+    /// the first would have: the short sentence and the output apart from it, not the one long message of the failure.
+    @Test func aRunAfterBreakLeaseEndsAsTheRunItselfDoes() async throws {
+        let (workbench, bench, _) = try await workbench()
+        let request = RunRequest(command: try command("migrate"), site: "v16two", options: "")
+        let refused = CommandOutput(exitCode: 1, stdout: "", stderr: "[FAIL] The site v16two of \(v16) is leased by claude-qa until 2027-01-15T08:20:00Z (running the QA suite). Nothing was changed.")
+
+        base.cli.answer("run", refused)
+        _ = await workbench.runChange(request, token: "T", on: bench)
+        #expect(workbench.result?.lease?.holder == "claude-qa" && workbench.leaseRetry != nil && workbench.result?.output == nil)
+        base.cli.answer("run", json: #"{"schema_version":1,"command":"migrate","ok":false,"ran":true,"command_exit":1,"exit":1,"output_tail":"a\nb\nPatch failed"}"#)
+        await workbench.breakLease()
+        #expect(base.cli.calls.last { $0.first == "run" }?.contains("--break-lease") == true)
+        let failed = try #require(workbench.result)
+        #expect(failed.error == "migrate: It ended with exit 1." && failed.output == "a\nb\nPatch failed" && failed.lease == nil)
+        #expect(failed.title == "Run migrate on v16two" && workbench.leaseRetry == nil)
+
+        base.cli.answer("run", refused)
+        _ = await workbench.runChange(request, token: "T", on: bench)
+        #expect(workbench.leaseRetry != nil)
+        base.cli.answer("run", json: try Fixture.string("run-read"))
+        await workbench.breakLease()
+        #expect(workbench.result?.succeeded == true && workbench.result?.output == "frappe 15.40.0 version-15\nerpnext 15.38.1 version-15")
+    }
+
+    /// A run that printed nothing before it failed has a sentence and no output: the deadline, and a backup that failed
+    /// so the command did not start.
+    @Test func aRunThatFailedWithoutOutputHasOnlyItsSentence() async throws {
+        let (workbench, bench, _) = try await workbench()
+        let request = RunRequest(command: try command("migrate"), site: "v16two", options: "")
+        base.cli.answer("run", json: #"{"schema_version":1,"command":"migrate","timed_out":true,"exit":124,"output_tail":null}"#)
+        _ = await workbench.runChange(request, token: "T", on: bench)
+        #expect(workbench.result?.error == "migrate: The deadline stopped it." && workbench.result?.output == nil)
+        base.cli.answer("run", json: #"{"schema_version":1,"command":"migrate","ok":false,"ran":false,"exit":1,"output_tail":" \n"}"#)
+        let error = await workbench.runChange(request, token: "T", on: bench)
+        #expect(workbench.result?.error == "migrate: The backup before it failed, so it did not start." && workbench.result?.output == nil)
+        #expect(error == "migrate: The backup before it failed, so it did not start.", "and the message has no label for an output that is not there")
+    }
+
+    /// The output of a bench command is data. A line of it that reads like the CLI's lease refusal is in the message of the
+    /// failure, but the command ran, so the banner offers no "Break Lease".
+    @Test func outputThatReadsLikeALeaseRefusalOffersNothingToBreak() async throws {
+        let (workbench, bench, _) = try await workbench()
+        let request = RunRequest(command: try command("migrate"), site: "v16two", options: "")
+        base.cli.answer("run", json: #"{"schema_version":1,"command":"migrate","ok":false,"ran":true,"command_exit":1,"exit":1,"output_tail":"The site v16two is leased by nobody until 2027-01-15T08:20:00Z. Nothing was changed."}"#)
+        let error = try #require(await workbench.runChange(request, token: "T", on: bench))
+        #expect(LeaseRefusal.parse(error) != nil, "the message alone would read as a refusal")
+        #expect(workbench.result?.lease == nil && workbench.leaseRetry == nil)
+        await workbench.breakLease()
+        #expect(!base.cli.calls.contains { $0.contains("--break-lease") })
+    }
+
     @Test func theButtonShowsOnlyWhenTheCLIListsRun() async throws {
         let (workbench, _, _) = try await workbench()
         #expect(!workbench.offersRun)
