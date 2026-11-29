@@ -452,4 +452,24 @@ assert_calls_contain '^bench setup redis$'
 grep -q '"webserver_port": *8000' "$SECOND/sites/common_site_config.json" && fail "the new bench must not keep the taken default block"
 rm -f "$MOCK_STATE/cwd/5110"; printf '3306 111 mariadbd 127.0.0.1\n' >"$MOCK_LISTEN"
 
+# ---- the install phase asks GitHub whether the Frappe and ERPNext refs exist.
+# No test may depend on the network: a GitHub hiccup failed two macOS shards
+# of the push run of next-release at 974de115 ("Frappe ref not found:
+# version-15"). The git mock answers both checks; a test that maps the URL in
+# git_remotes still gets its own remote.
+for repo in frappe erpnext; do
+  set +e
+  OUT="$(git ls-remote --exit-code --heads --tags -- "https://github.com/frappe/${repo}" refs/heads/version-15 refs/tags/version-15 2>&1)"
+  CODE=$?
+  set -e
+  assert_eq "0" "$CODE" "(${repo}: the mock answers the ref check without the network: ${OUT})"
+  assert_contains "$OUT" "refs/heads/version-15"
+done
+mkdir -p "$TMP_DIR/remotes"
+git init -q --bare "$TMP_DIR/remotes/frappe.git"
+printf 'https://github.com/frappe/frappe\t%s\tpublic\n' "$TMP_DIR/remotes/frappe.git" >"$MOCK_STATE/git_remotes"
+set +e; git ls-remote --exit-code --heads --tags -- https://github.com/frappe/frappe refs/heads/version-15 >/dev/null 2>&1; CODE=$?; set -e
+assert_eq "2" "$CODE" "(a mapped Frappe remote answers for itself: it has no version-15)"
+rm -f "$MOCK_STATE/git_remotes"
+
 printf 'test-phases: ok\n'
