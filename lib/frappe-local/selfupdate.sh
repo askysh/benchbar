@@ -273,7 +273,7 @@ fl_cmd_self_update() {
       while IFS= read -r line; do [[ -z "$line" ]] || fl_note "$line"; done <<<"$SU_NOTES"
     fi
     return 0
-  elif [[ "$available" != "true" && "${FL_VERSION:-}" == *-rc.* ]]; then
+  elif [[ "$available" != "true" && "${FL_VERSION:-}" == *-rc.* ]] && fl_version_lt "$latest" "$FL_VERSION"; then
     # a candidate is newer than the latest release, not "up to date" with it; its release is offered once out
     fl_ok "BenchBar ${FL_VERSION} is a release candidate, newer than the latest release (${latest})"
     fl_info "update checks skip a candidate: once ${FL_VERSION%%-*} is out, benchbar self-update installs it"
