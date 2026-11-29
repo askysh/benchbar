@@ -913,7 +913,7 @@ jobs:
           }
           $block = @(
             '<!-- windows -->'
-            '### Windows'
+            '## Install on Windows'
             ''
             'Install for the current user (needs WSL 2 with Ubuntu 24.04):'
             ''
