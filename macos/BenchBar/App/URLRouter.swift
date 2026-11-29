@@ -202,6 +202,16 @@ nonisolated enum URLRouter {
         return .share(target)
     }
 
+    /// The most of a link's own words a message repeats.
+    static let quotedLimit = 60
+
+    /// A name the link gave, as a message shows it: cut after `quotedLimit` characters. Any page
+    /// can open a link, the message is a banner of the window, and a banner has no line limit:
+    /// a name of thousands of characters made the window as tall as the link liked.
+    static func quoted(_ text: String) -> String {
+        text.count > quotedLimit ? String(text.prefix(quotedLimit)) + "…" : text
+    }
+
     static func resolve(_ request: Request, benches: [Bench], selected: String?) -> Outcome {
         let bench: Bench
         switch pickBench(request.bench, benches: benches, selected: selected) {
@@ -214,15 +224,15 @@ nonisolated enum URLRouter {
                 ? .explain("BenchBar knows no bench yet, so the link has nothing to act on.", .noBench)
                 : .explain("More than one bench: add ?bench=NAME to the link to say which one.", .needsBench)
         case .notFound(let query):
-            return .explain("No bench named \"\(query)\". The link uses the names and paths from benchbar list.", .benchNotFound)
+            return .explain("No bench named \"\(quoted(query))\". The link uses the names and paths from benchbar list.", .benchNotFound)
         case .ambiguous(let query):
-            return .explain("More than one bench is named \"\(query)\": use its full path in ?bench= instead.", .benchAmbiguous)
+            return .explain("More than one bench is named \"\(quoted(query))\": use its full path in ?bench= instead.", .benchAmbiguous)
         }
 
         var site: String?
         if request.route.takesSite, let wanted = request.site {
             guard let match = bench.sites.first(where: { $0.caseInsensitiveCompare(wanted) == .orderedSame }) else {
-                return .explain("\(bench.name) has no site named \"\(wanted)\".", .siteNotFound)
+                return .explain("\(bench.name) has no site named \"\(quoted(wanted))\".", .siteNotFound)
             }
             site = match
         }

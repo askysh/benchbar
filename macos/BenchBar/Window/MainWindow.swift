@@ -174,16 +174,16 @@ struct MainWindowView: View {
                     let shown = WindowBanner.shown(update: about.offer?.showsBanner == true, notice: !store.notices.isEmpty,
                                                    link: router.notice != nil)
                     VStack(spacing: 0) {
-                        if shown.contains(.update), let offer = about.offer {
-                            UpdateBanner(offer: offer).padding([.horizontal, .top], WindowMetrics.paneInset)
+                        if shown == .link, let notice = router.notice {
+                            NoticeBanner(text: notice) { router.notice = nil }
+                                .padding([.horizontal, .top], WindowMetrics.paneInset)
                         }
-                        if shown.contains(.notice), let first = store.notices.first {
+                        if shown == .notice, let first = store.notices.first {
                             DefaultsNoticeBanner(notice: first, more: store.notices.count - 1) { store.dismissNotice(first.id) }
                                 .padding([.horizontal, .top], WindowMetrics.paneInset)
                         }
-                        if shown.contains(.link), let notice = router.notice {
-                            NoticeBanner(text: notice) { router.notice = nil }
-                                .padding([.horizontal, .top], WindowMetrics.paneInset)
+                        if shown == .update, let offer = about.offer {
+                            UpdateBanner(offer: offer).padding([.horizontal, .top], WindowMetrics.paneInset)
                         }
                     }
                     // the same floor as the pane under it: the window asks its view for its
@@ -358,26 +358,25 @@ struct SidebarFooter: View {
     }
 }
 
-/// A message for the whole window, for now only from a benchbar:// link.
-/// The banners above the panes of the window. Each one adds its height to the least the window
-/// can be, so at most two show at once: the three together made a window that a display of 900
-/// points could not hold. The update banner is the one that waits. It is not an answer to what
-/// the person just did, the update is also in the menu and on About, and it shows again as soon
-/// as one of the other two is dismissed.
+/// The banner above the panes of the window: one at a time. A banner adds its height to the
+/// least the window can be, and a 13 inch display of 1440 x 900 with the Dock on screen has
+/// about 800 points for a window. The longest notice alone needs 739; with a second banner the
+/// lower edge of the window, with Add Bench, Settings and About, went behind the Dock.
+///
+/// The order: the notice of a link first, since it answers what the person just did; then the
+/// notices of an update, one by one; then an update on offer, which is also in the menu and on
+/// About. Each one shows when the one before it is dismissed.
 nonisolated enum WindowBanner: CaseIterable, Sendable {
-    case update, notice, link
+    case link, notice, update
 
-    static let most = 2
-
-    static func shown(update: Bool, notice: Bool, link: Bool) -> Set<WindowBanner> {
-        var shown: Set<WindowBanner> = []
-        if notice { shown.insert(.notice) }
-        if link { shown.insert(.link) }
-        if update, shown.count < most { shown.insert(.update) }
-        return shown
+    static func shown(update: Bool, notice: Bool, link: Bool) -> WindowBanner? {
+        if link { return .link }
+        if notice { return .notice }
+        return update ? .update : nil
     }
 }
 
+/// A message for the whole window, for now only from a benchbar:// link.
 struct NoticeBanner: View {
     let text: String
     let dismiss: () -> Void

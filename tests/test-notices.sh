@@ -249,7 +249,7 @@ assert [n["id"] for n in fixture["notices"]] == [n["id"] for n in live["notices"
 # and the words: the app measures its window with these texts (WindowMinimumSizeTests), so a
 # notice that grows in the CLI must grow in the fixture too
 for f, l in zip(fixture["notices"], live["notices"]):
-    assert (f["title"], f["text"]) == (l["title"], l["text"]), "the fixture has an older text of the notice " + l["id"]
+    assert (f["title"], f["text"], f["switch_back"]) == (l["title"], l["text"], l["switch_back"]), "the fixture has an older text of the notice " + l["id"]
 assert "notices" in live
 ' "$ROOT/macos/BenchBarTests/Fixtures/status-notices.json" || fail "status --json notices[] and the app fixture disagree"
 
