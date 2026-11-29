@@ -99,7 +99,9 @@ On `next-release`, then into `main`:
    version, until the changelog has the section and until no fragment is
    left, so a gap shows on the pull request of step 5 and not after the
    merge. The workflow uses the changelog section as the release notes
-   (`scripts/release-notes.sh`).
+   (`scripts/release-notes.sh`). Notes over 120000 bytes stop at a whole
+   entry with a line that links to the full list at the tag: GitHub takes
+   at most 125000 characters, and the Windows block needs the rest.
 3. Write the section of this release in `docs/whats-new.md`: change
    `## X.Y.Z (coming)` to `## X.Y.Z (date)`, check its platform tags and
    upgrade notes against the folded `CHANGELOG.md` section, and add a
