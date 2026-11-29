@@ -130,6 +130,7 @@ assert_not_contains "$OUT" "GitHub shows at most"
 # has none of its entries
 small="$TMP_DIR/small"
 mkdir -p "$small/frags"
+# shellcheck disable=SC2016 # the backticks are Markdown, not a command
 {
   printf '# Changelog\n\n## 9.5.0 - 2026-12-02\n\n### Command line\n\n'
   printf -- '- First entry.\n'
@@ -138,7 +139,11 @@ mkdir -p "$small/frags"
   printf '### Docs\n\n- Docs entry.\n\n### Backups\n\n'
   for i in $(seq 1 15); do printf -- '- Filler entry %02d, with enough words to take up some room.\n' "$i"; done
 } >"$small/CHANGELOG.md"
-sized() { set +e; OUT="$(RELEASE_NOTES_MAX="$1" CHANGELOG="$small/CHANGELOG.md" CHANGELOG_DIR="$small/frags" bash "$NOTES" 9.5.0 2>&1)"; CODE=$?; set -e; }
+# the whole output, with its last newline, which $(...) would drop: the cap counts it
+sized() {
+  OUT="$(RELEASE_NOTES_MAX="$1" CHANGELOG="$small/CHANGELOG.md" CHANGELOG_DIR="$small/frags" bash "$NOTES" 9.5.0 2>&1; printf 'x%d' "$?")"
+  CODE="${OUT##*x}"; OUT="${OUT%x*}"
+}
 nbytes() { (LC_ALL=C; printf '%s' "$1" | wc -c | tr -d ' '); }
 sized 10000000
 assert_eq "0" "$CODE" "$OUT"
