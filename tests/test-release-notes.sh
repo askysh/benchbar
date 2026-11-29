@@ -88,6 +88,7 @@ unset CHANGELOG_DIR
 # limit is in bytes, which are never fewer than characters.
 big="$TMP_DIR/big"
 mkdir -p "$big"
+# shellcheck disable=SC2016 # the backticks are Markdown, not a command
 {
   printf '# Changelog\n\n## Unreleased\n\n### Command line\n\n'
   for i in $(seq 1 900); do

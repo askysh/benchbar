@@ -791,6 +791,7 @@ Measured on five PR runs (September 2026): 11 to 14 minutes wall clock, all of i
 - `install.sh --yes` on a Mac whose CLI checkout already exists is an update: it adopts or installs no bench and never starts the Homebrew installer (the one step that asks for a password). An interactive run still offers both.
 - A CLI that is not `~/.local/share/benchbar` gets `--app-only`: a git checkout is the developer's own branch, and a pull the installer did not start could fail on local changes or move them. The same rule is in `lib/frappe-local/selfupdate.sh` and the app's `UpdatePlan`, tested on both sides.
 - The release notes are built by `scripts/release-notes.sh` (tested) instead of inline workflow shell, with an Update section first: 0.5.x apps open the release page from Check for Updates, so the copy paste command has to be at the top of that page.
+- Release notes longer than 120000 bytes stop at the start of a whole entry and link to `CHANGELOG.md` (and, for a candidate built from fragments, `changelog.d`) at the tag: GitHub refuses a release body over 125000 characters with HTTP 422, which failed the draft step of 0.9.0-rc.1 after the build and signing (#433). Bytes are counted because they are never fewer than characters, and the margin covers the note itself.
 
 ## 0.6.0: dependency freshness
 
