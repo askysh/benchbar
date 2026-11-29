@@ -93,6 +93,15 @@ BenchBar does not stop it on its own, because it cannot tell whether you
 or another program started it: `benchbar repair` in a terminal offers to,
 and asks first.
 
+A BenchBar agent of a bench folder that is gone (its runner file is
+missing) was a warning in 0.8 and is a failure in 0.9: **Agents without a
+runner**, and `benchbar doctor` exits 1 until it is fixed. `benchbar
+repair` stops that agent and moves its plist to
+`~/Library/LaunchAgents-disabled`, from any bench, because the bench it
+belonged to cannot run repair any more. So the plan of `repair` or
+`service` for one bench can name another bench's agent; nothing is
+deleted.
+
 ## From the one line installer to Homebrew
 
 Your benches keep running through the move: their agents and runners
