@@ -255,7 +255,10 @@ Every bench has a page:
   `run --dry-run --json` first (the exact command line, whether a backup
   comes first, the deadline) and run exactly that plan by its own token
   when you confirm; a bench that changed in between asks you to review
-  the plan again.
+  the plan again. When it has run, the banner above the tabs shows the
+  last five lines of its output that are not empty, each on one line and
+  cut at 80 characters; all of it is in the run's log (**History**,
+  **Show Log**).
 - **The end of a bench's life** (each entry shows when `benchbar` lists
   its command). The ⋯ menu has **Tidy Up…**, **Remove Service…**,
   **Forget Bench…** and **Remove Bench…**. **Tidy Up…** marks the bench

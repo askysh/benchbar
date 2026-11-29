@@ -266,9 +266,23 @@ nonisolated enum RunText {
         return outcome.outputTruncated ? String(localized: "(the start is in the run's log)") + "\n" + body : body
     }
 
-    /// The last few lines of the output, for the banner of a change that failed.
-    static func lastLines(_ outcome: RunOutcome, count: Int = 8) -> String {
-        outcome.outputTail.split(separator: "\n").suffix(count).joined(separator: "\n")
+    /// Whether the command printed anything.
+    static func hasOutput(_ outcome: RunOutcome) -> Bool { !outcome.outputTail.allSatisfy(\.isWhitespace) }
+
+    /// The end of the output for a banner, which is a few lines high: the last `lines` lines that are not
+    /// empty, each cut after `width` characters, under a line that says where the rest is when anything was
+    /// left out. The CLI's tail is up to 60 lines of 500 characters, and a banner that showed all of it took
+    /// the whole page.
+    static func tail(_ outcome: RunOutcome, lines: Int = 5, width: Int = 80) -> String {
+        let all = outcome.outputTail.split(whereSeparator: \.isNewline).filter { !$0.allSatisfy(\.isWhitespace) }
+        guard !all.isEmpty else { return String(localized: "(no output)") }
+        var cut = outcome.outputTruncated || all.count > lines
+        let shown = all.suffix(lines).map { line -> String in
+            guard line.count > width else { return String(line) }
+            cut = true
+            return String(line.prefix(width)) + "…"
+        }
+        return ((cut ? [String(localized: "(the rest is in the run's log: History, Show Log)")] : []) + shown).joined(separator: "\n")
     }
 
     /// The facts of the plan, in the order the sheet shows them.

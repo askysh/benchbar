@@ -28,8 +28,8 @@ struct WindowMinimumSizeTests {
 
     init() throws { snapshots = try SnapshotTests() }
 
-    func view(_ store: BenchStore, _ router: WindowRouter, about: AboutModel? = nil) -> MainWindowView {
-        MainWindowView(store: store, router: router, workbench: Workbench(store: store), about: about ?? AboutModel(store: store),
+    func view(_ store: BenchStore, _ router: WindowRouter, about: AboutModel? = nil, workbench: Workbench? = nil) -> MainWindowView {
+        MainWindowView(store: store, router: router, workbench: workbench ?? Workbench(store: store), about: about ?? AboutModel(store: store),
                        discovery: BenchDiscovery(store: store), wizard: snapshots.wizardView(store, WizardRun(store: store)),
                        makeSettings: snapshots.settingsPart(store))
     }
@@ -151,6 +151,108 @@ struct WindowMinimumSizeTests {
                         "with update \(update), notice \(notice), link \(hasLink) the smallest window is \(size.height + Self.titleBar) points tall")
             }
         }
+    }
+
+    /// The most a run hands the app: the CLI's `output_tail` is the last 60 lines of the output, each cut at 500
+    /// characters (`FL_RUN_TAIL_LINES` and the `cut` of lib/frappe-local/bench-run.sh).
+    static let longOutput = (1...60).map { "line \($0) " + String(repeating: "of the output of a bench command ", count: 15) }.joined(separator: "\n")
+
+    /// A run with the most output the CLI hands over, 60 lines of 500 characters, made of `fill`.
+    func ran(fill: Character = "x", exit: Int = 0) throws -> RunOutcome {
+        let tail = (1...60).map { "line \($0) " + String(repeating: fill, count: 492) }.joined(separator: "\n")
+        let json = try JSONSerialization.data(withJSONObject: [
+            "schema_version": 1, "command": "migrate", "ok": exit == 0, "ran": true, "command_exit": exit, "exit": exit == 0 ? 0 : 1, "timed_out": false,
+            "output_tail": tail, "output_truncated": true, "log": "/Users/you/.local/state/benchbar/logs/run.log",
+        ])
+        return try BenchJSON.decode(RunOutcome.self, from: json)
+    }
+
+    /// The result the app shows for that run: the one `change` leaves (for a run that failed, with the message of
+    /// `runFailure`), told what the run printed as `runChange` tells it.
+    func result(of ran: RunOutcome) -> Workbench.ChangeResult {
+        var result = Workbench.ChangeResult(title: "Run migrate on macdev", error: CLIClient.runFailure(ran, command: "migrate")?.localizedDescription, scope: bench)
+        Workbench.tell(ran, command: "migrate", in: &result)
+        return result
+    }
+
+    /// The narrowest a pane draws its banner: the detail column's floor less the pane's insets.
+    static let narrowestPane = WindowMetrics.detailMinWidth - 2 * WindowMetrics.paneInset
+    /// The most the banner with the outcome of a change may take of a pane. On macOS 27 its title, eight lines of
+    /// text (`ChangeResultBanner.lineLimit`) and its padding are 144 points, and a run that failed (its sentence,
+    /// the label and six lines of output) is about 155. The pane under the smallest window is 460 points high and also
+    /// holds the bench's header and its tabs.
+    static let outcomeAllowance: CGFloat = 175
+
+    /// The height of the outcome banner at the narrowest pane.
+    func outcomeHeight(_ result: Workbench.ChangeResult, store: BenchStore) -> CGFloat {
+        let workbench = Workbench(store: store)
+        workbench.result = result
+        let hosting = NSHostingView(rootView: ChangeResultBanner(workbench: workbench, scope: result.scope).frame(width: Self.narrowestPane))
+        hosting.layoutSubtreeIfNeeded()
+        return hosting.fittingSize.height
+    }
+
+    /// The banner with the outcome of a change (above the tabs of a bench's page, and in Team Profiles) stays a
+    /// banner. After a run it shows what the command printed, and after a change that failed what the CLI said:
+    /// with 60 lines of 500 characters the banner was thousands of points tall in a pane of a few hundred, and
+    /// its own title and its Dismiss button were out of sight with the rest of the page.
+    @Test func theOutcomeOfAChangeStaysABanner() async throws {
+        let store = try await snapshots.windowStore()
+        let failure = CLIError.failed(command: "run", exitCode: 1, message: "migrate: It ended with exit 1. " + Self.longOutput)
+        let leased = Workbench.ChangeResult(
+            title: "Remove expo, moved to " + String(repeating: "/a-folder-with-a-long-name", count: 20), error: "The bench is leased.", scope: bench,
+            lease: LeaseRefusal(holder: "agent-7", until: nil, untilText: "2026-12-01T10:00:00Z", note: Self.longOutput))
+        let results: [(String, Workbench.ChangeResult)] = [
+            ("a run that worked", result(of: try ran())),
+            ("a run that failed", result(of: try ran(exit: 2))),
+            ("a run of wide characters that failed", result(of: try ran(fill: "W", exit: 2))),
+            ("a long error", .init(title: "Update erpnext", error: failure.localizedDescription, scope: bench)),
+            ("a long note", .init(title: "Pull from production", error: nil, scope: bench, note: Self.longOutput)),
+            ("a long error in Team Profiles", .init(title: "Remove expo", error: Self.longOutput, scope: Workbench.profilesScope)),
+            ("a long title and a lease with a long note", leased),
+        ]
+        for (name, result) in results {
+            let height = outcomeHeight(result, store: store)
+            #expect(height > 30, "the outcome banner (\(name)) was not measured")
+            #expect(height <= Self.outcomeAllowance, "with \(name) the outcome banner is \(height) points tall")
+        }
+        let short = outcomeHeight(.init(title: "Run migrate on macdev", error: nil, scope: bench, note: "Neutralised: email, scheduler."), store: store)
+        #expect(short < 70, "a note of one line makes a banner of \(short) points")
+    }
+
+    /// The last line of a run's output is the error of a command that failed, so it is always in the banner.
+    /// The output is not in the text the eight lines are counted in: each of its lines is one line on screen,
+    /// whatever it is made of, so the banner is as tall with 80 wide letters a line as with 80 narrow ones, and no
+    /// limit is left to cut the last. (In one text with the sentence, a line of capitals or of a traceback wrapped
+    /// and pushed the last line past the limit.)
+    @Test func theLastLineOfARunsOutputIsAlwaysShown() async throws {
+        let store = try await snapshots.windowStore()
+        for exit in [0, 2] {
+            let narrow = result(of: try ran(fill: "i", exit: exit))
+            let lines = try #require(narrow.output).split(separator: "\n").map(String.init)
+            #expect(lines.count == 6 && lines.first == "(the rest is in the run's log: History, Show Log)")
+            #expect(lines.last == "line 60 " + String(repeating: "i", count: 72) + "…", "the last line of the output is the last line shown")
+            #expect(OutcomeOutput(text: try #require(narrow.output)).lines.count == 6)
+            #expect(narrow.error == (exit == 0 ? nil : "migrate: It ended with exit 2."), "the sentence is without the output")
+            let height = outcomeHeight(narrow, store: store)
+            for fill: Character in ["W", "漢", "9", "\u{1F468}"] {
+                let wide = outcomeHeight(result(of: try ran(fill: fill, exit: exit)), store: store)
+                // a point of room: a font the system falls back to for a character can make its line a fraction taller
+                #expect(abs(wide - height) <= 1, "with lines of \(fill) the banner is \(wide) points tall, \(height) with lines of i: a line wrapped")
+            }
+            var none = narrow
+            none.output = nil
+            #expect(height > outcomeHeight(none, store: store) + 60, "the six lines and their label were not in the banner that was measured")
+        }
+    }
+
+    /// The outcome banner is in the pane, whose smallest height is its own (460 points): unlike the banners at
+    /// the top of the window it does not change the least the window can be.
+    @Test func theOutcomeOfAChangeDoesNotChangeTheSmallestWindow() async throws {
+        let store = try await storeWithNotices()
+        let workbench = Workbench(store: store)
+        workbench.result = .init(title: "Update erpnext", error: Self.longOutput, scope: bench)
+        #expect(minimum(view(store, router(), workbench: workbench)) == minimum(view(store, router())))
     }
 
     /// One banner at a time: the notice of a link, then the notices of an update, then the update.

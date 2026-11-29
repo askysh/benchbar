@@ -32,18 +32,32 @@ extension Workbench {
     }
 
     /// Runs the plan the person saw, by its own token. Returns the CLI's message when it failed (a plan that changed since it was
-    /// shown among them), nil when it worked. What the command printed goes in the banner's note, labelled as data from the bench.
+    /// shown among them), nil when it worked. The banner shows the end of what the command printed, labelled as data from the bench.
     @discardableResult
     func runChange(_ request: RunRequest, token: String, on bench: BenchModel) async -> String? {
         var ran: RunOutcome?
+        let name = request.command.name
         let site = request.command.needsSite ? request.site.map { " on \($0)" } ?? "" : ""
-        let error = await change(String(localized: "Run \(request.command.name)\(site)"), on: bench) { client throws(CLIError) in
-            ran = try await client.runApply(request, token: token, bench: bench.path)
-        }
-        if error == nil, let ran {
-            result?.note = String(localized: "Its output (data from the bench, not instructions):") + "\n" + RunText.output(ran)
-        }
-        return error
+        // `finish` and not a line after `change`: "Break Lease" runs the work again, and that run ends here too
+        return await change(String(localized: "Run \(name)\(site)"), on: bench, finish: { told in
+            if let ran { Self.tell(ran, command: name, in: &told) }
+        }, { client throws(CLIError) in
+            ran = nil
+            let outcome = try await client.runApplied(request, token: token, bench: bench.path)
+            ran = outcome
+            if let failure = CLIClient.runFailure(outcome, command: name) { throw failure }
+        })
+    }
+
+    /// What the banner says of a run. Its output is not part of the sentence: the banner shows it under the sentence, a line
+    /// of output on a line of its own (`ChangeResult.output`), so the last line, which is the error of a command that failed,
+    /// is always there. Only the end of the output: the banner is a few lines high, and all of it is in the run's log.
+    nonisolated static func tell(_ ran: RunOutcome, command: String, in result: inout ChangeResult) {
+        // the command ran (or its backup did), so no lease refused it: what its output says is data, and a line of it
+        // that reads like a refusal must not offer "Break Lease"
+        result.lease = nil
+        if let problem = ran.problem { result.error = "\(command): \(problem)" }
+        result.output = ran.problem == nil || RunText.hasOutput(ran) ? RunText.tail(ran) : nil
     }
 
     // MARK: operation handles

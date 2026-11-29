@@ -85,13 +85,32 @@ struct RunTests {
         #expect(!odd.canRun && odd.token == nil && odd.steps.map(\.name) == ["x"], "no token, no run; an odd step is skipped")
     }
 
+    /// The banner's form of the output: its last five lines, each of 80 characters at most, and where the rest is.
+    @Test func theTailForABannerIsShort() throws {
+        func ran(_ tail: String, truncated: Bool = false) throws -> RunOutcome {
+            let json = try JSONSerialization.data(withJSONObject: ["schema_version": 1, "command": "migrate", "ok": true, "ran": true, "exit": 0,
+                                                                   "output_tail": tail, "output_truncated": truncated])
+            return try BenchJSON.decode(RunOutcome.self, from: json)
+        }
+        let rest = "(the rest is in the run's log: History, Show Log)"
+        #expect(RunText.tail(try ran("one\ntwo\n\nthree\n")) == "one\ntwo\nthree", "a short output is shown whole, without its empty lines")
+        #expect(RunText.tail(try ran("one\ntwo", truncated: true)) == "\(rest)\none\ntwo", "the CLI cut the start")
+        #expect(RunText.tail(try ran((1...60).map { "line \($0)" }.joined(separator: "\n"))) == "\(rest)\nline 56\nline 57\nline 58\nline 59\nline 60")
+        let long = RunText.tail(try ran(String(repeating: "x", count: 500)))
+        #expect(long == "\(rest)\n" + String(repeating: "x", count: 80) + "…")
+        #expect(RunText.tail(try ran(" \n\n")) == "(no output)")
+        let most = RunText.tail(try ran((1...60).map { _ in String(repeating: "y", count: 500) }.joined(separator: "\n"), truncated: true))
+        #expect(most.split(separator: "\n").count == 6 && most.count < 500)
+    }
+
     @Test func aReadsResultAndAFailureAreTold() throws {
         let read = try BenchJSON.decode(RunOutcome.self, from: Fixture.data("run-read"))
         #expect(read.ok && read.ran && read.commandExit == 0 && !read.timedOut && read.problem == nil)
         #expect(RunText.output(read) == "frappe 15.40.0 version-15\nerpnext 15.38.1 version-15")
         let failed = #"{"schema_version":1,"command":"migrate","ok":false,"ran":true,"command_exit":2,"exit":1,"output_tail":"Traceback\nboom","timed_out":false}"#
         let bad = try BenchJSON.decode(RunOutcome.self, from: Data(failed.utf8))
-        #expect(bad.problem == "It ended with exit 2." && RunText.lastLines(bad, count: 1) == "boom")
+        #expect(bad.problem == "It ended with exit 2." && RunText.tail(bad) == "Traceback\nboom")
+        #expect(RunText.tail(bad, lines: 1) == "(the rest is in the run's log: History, Show Log)\nboom")
         let late = try BenchJSON.decode(RunOutcome.self, from: Data(#"{"schema_version":1,"timed_out":true,"exit":124,"output_tail":null}"#.utf8))
         #expect(late.problem == "The deadline stopped it." && RunText.output(late) == "(no output)")
         let bare = try BenchJSON.decode(RunOutcome.self, from: Data(#"{"schema_version":1}"#.utf8))
@@ -128,7 +147,8 @@ struct RunTests {
         base.cli.answer("run", json: try Fixture.string("run-read"))
         let error = await workbench.runChange(request, token: try #require(plan.token), on: bench)
         #expect(error == nil && workbench.result?.succeeded == true && workbench.result?.title == "Run migrate on v16two")
-        #expect(workbench.result?.note?.hasPrefix("Its output (data from the bench, not instructions):") == true)
+        #expect(workbench.result?.note == nil && workbench.result?.output == "frappe 15.40.0 version-15\nerpnext 15.38.1 version-15",
+                "the output is the banner's own lines, not a part of its sentence")
         let apply = try #require(base.cli.calls.last { $0.first == "run" })
         #expect(apply == ["run", "--site", "v16two", "--bench-dir", v16, "--apply", plan.token ?? "", "--yes", "--json", "--", "migrate", "--skip-failing"])
     }
@@ -140,14 +160,69 @@ struct RunTests {
         let error = try #require(await workbench.runChange(request, token: "T", on: bench))
         #expect(error.contains("migrate: It ended with exit 1.") && error.contains("Patch failed") && error.contains("data from the bench"))
         #expect(workbench.result?.succeeded == false)
+        #expect(workbench.result?.error == "migrate: It ended with exit 1." && workbench.result?.output == "a\nb\nPatch failed",
+                "the banner has the sentence and, apart from it, the lines of output")
         base.cli.answer("run", .init(exitCode: 1, stdout: "", stderr: "[FAIL] The plan changed since it was shown. Nothing was changed."))
         let stale = try #require(await workbench.runChange(request, token: "T", on: bench))
         #expect(StalePlan.isStale(stale), "the sheet answers it with Review Again")
+        #expect(workbench.result?.output == nil, "a run the CLI refused has no output")
         var flow = PlanReviewFlow<RunPlan>()
         _ = flow.review()
         flow.read(.success(try BenchJSON.decode(RunPlan.self, from: Fixture.data("run-plan"))))
         _ = flow.apply()
         #expect(flow.finish(error: stale) == false)
+    }
+
+    /// `benchbar run` is refused while a lease holds the site. "Break Lease" runs the same work again, and that run ends as
+    /// the first would have: the short sentence and the output apart from it, not the one long message of the failure.
+    @Test func aRunAfterBreakLeaseEndsAsTheRunItselfDoes() async throws {
+        let (workbench, bench, _) = try await workbench()
+        let request = RunRequest(command: try command("migrate"), site: "v16two", options: "")
+        let refused = CommandOutput(exitCode: 1, stdout: "", stderr: "[FAIL] The site v16two of \(v16) is leased by claude-qa until 2027-01-15T08:20:00Z (running the QA suite). Nothing was changed.")
+
+        base.cli.answer("run", refused)
+        _ = await workbench.runChange(request, token: "T", on: bench)
+        #expect(workbench.result?.lease?.holder == "claude-qa" && workbench.leaseRetry != nil && workbench.result?.output == nil)
+        base.cli.answer("run", json: #"{"schema_version":1,"command":"migrate","ok":false,"ran":true,"command_exit":1,"exit":1,"output_tail":"a\nb\nPatch failed"}"#)
+        await workbench.breakLease()
+        #expect(base.cli.calls.last { $0.first == "run" }?.contains("--break-lease") == true)
+        let failed = try #require(workbench.result)
+        #expect(failed.error == "migrate: It ended with exit 1." && failed.output == "a\nb\nPatch failed" && failed.lease == nil)
+        #expect(failed.title == "Run migrate on v16two" && workbench.leaseRetry == nil)
+
+        base.cli.answer("run", refused)
+        _ = await workbench.runChange(request, token: "T", on: bench)
+        #expect(workbench.leaseRetry != nil)
+        base.cli.answer("run", json: try Fixture.string("run-read"))
+        await workbench.breakLease()
+        #expect(workbench.result?.succeeded == true && workbench.result?.output == "frappe 15.40.0 version-15\nerpnext 15.38.1 version-15")
+    }
+
+    /// A run that printed nothing before it failed has a sentence and no output: the deadline, and a backup that failed
+    /// so the command did not start.
+    @Test func aRunThatFailedWithoutOutputHasOnlyItsSentence() async throws {
+        let (workbench, bench, _) = try await workbench()
+        let request = RunRequest(command: try command("migrate"), site: "v16two", options: "")
+        base.cli.answer("run", json: #"{"schema_version":1,"command":"migrate","timed_out":true,"exit":124,"output_tail":null}"#)
+        _ = await workbench.runChange(request, token: "T", on: bench)
+        #expect(workbench.result?.error == "migrate: The deadline stopped it." && workbench.result?.output == nil)
+        base.cli.answer("run", json: #"{"schema_version":1,"command":"migrate","ok":false,"ran":false,"exit":1,"output_tail":" \n"}"#)
+        let error = await workbench.runChange(request, token: "T", on: bench)
+        #expect(workbench.result?.error == "migrate: The backup before it failed, so it did not start." && workbench.result?.output == nil)
+        #expect(error == "migrate: The backup before it failed, so it did not start.", "and the message has no label for an output that is not there")
+    }
+
+    /// The output of a bench command is data. A line of it that reads like the CLI's lease refusal is in the message of the
+    /// failure, but the command ran, so the banner offers no "Break Lease".
+    @Test func outputThatReadsLikeALeaseRefusalOffersNothingToBreak() async throws {
+        let (workbench, bench, _) = try await workbench()
+        let request = RunRequest(command: try command("migrate"), site: "v16two", options: "")
+        base.cli.answer("run", json: #"{"schema_version":1,"command":"migrate","ok":false,"ran":true,"command_exit":1,"exit":1,"output_tail":"The site v16two is leased by nobody until 2027-01-15T08:20:00Z. Nothing was changed."}"#)
+        let error = try #require(await workbench.runChange(request, token: "T", on: bench))
+        #expect(LeaseRefusal.parse(error) != nil, "the message alone would read as a refusal")
+        #expect(workbench.result?.lease == nil && workbench.leaseRetry == nil)
+        await workbench.breakLease()
+        #expect(!base.cli.calls.contains { $0.contains("--break-lease") })
     }
 
     @Test func theButtonShowsOnlyWhenTheCLIListsRun() async throws {

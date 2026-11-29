@@ -31,6 +31,8 @@ nonisolated enum WindowMetrics {
     static let cornerRadius: CGFloat = 8
     /// Inside a banner.
     static let bannerPadding: CGFloat = 10
+    /// The most lines of a banner's title.
+    static let bannerTitleLines = 3
     /// A sheet's content scrolls past this height; title and footer stay.
     static let sheetMaxContentHeight: CGFloat = 520
     /// The widest a grouped Form draws its sections (measured on macOS 27),
@@ -323,7 +325,8 @@ struct PaneBanner<Actions: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: WindowMetrics.rowSpacing) {
             Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: WindowMetrics.lineSpacing + 2) {
-                Text(title).font(.callout.weight(.medium))
+                // a title can name a path ("moved to ..."): three lines, then it is cut
+                Text(title).font(.callout.weight(.medium)).lineLimit(WindowMetrics.bannerTitleLines)
                 if let detail, !detail.isEmpty {
                     Text(detail).font(.caption).foregroundStyle(.secondary)
                         .textSelection(.enabled)

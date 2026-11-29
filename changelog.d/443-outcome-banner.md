@@ -1,0 +1,3 @@
+### Mac app
+
+- The banner with the outcome of a change keeps to a few lines: eight of its text and three of its title. After **Run Bench Command** it shows the last five lines of the output that are not empty, each on one line and cut at 80 characters, and says where the rest is (History, Show Log), so the last line of a command that failed, its error, is always there. It showed all the output the CLI hands over, up to 60 long lines, and with that much the banner took the whole page of the bench and put its own title and its Dismiss button out of sight. A long error of a change that failed did the same (#443).
