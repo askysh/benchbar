@@ -312,7 +312,9 @@ Puts a snapshot back into the site. It is [site restore](#site-restore) with
 a snapshot as its source: the same plan, token and checks. The first step
 takes a snapshot of the current state, labelled `before rollback` (the result
 names it, and `--to latest` right after the rollback goes back); then the
-snapshot's database and files are restored into the same site. `bench
+snapshot's database and files are restored into the same site. A file the
+site gained after the snapshot stays where it is (it is in the `before
+rollback` snapshot); nothing in the site is deleted. `bench
 migrate` runs only when the bench's apps differ from the snapshot's, which
 the plan says (a rollback across an app change is allowed and warned);
 `--no-migrate` stops before it. `--to` takes the name from `site snapshots`,

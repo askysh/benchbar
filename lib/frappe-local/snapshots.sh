@@ -165,6 +165,8 @@ fl_snap_mfield() {
   local v
   v="$(sed -n -E "s/^ \"$2\": \"(.*)\",?\$/\\1/p" "$1" 2>/dev/null | awk 'NR==1')"
   if [[ -z "$v" ]]; then v="$(sed -n -E "s/^ \"$2\": ([^\",]*),?\$/\\1/p" "$1" 2>/dev/null | awk 'NR==1')"; fi
+  # a JSON null (rollback_of of a snapshot that no rollback made) is no value, not the word null
+  if [[ "$v" == "null" ]] && ! grep -q "^ \"$2\": \"null\"" "$1" 2>/dev/null; then v=""; fi
   printf '%s' "$v"
 }
 
