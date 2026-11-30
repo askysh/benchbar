@@ -6,7 +6,7 @@ as issues.
 
 ## Released
 
-The latest release is 0.8.3. This page does not repeat what shipped. Each release is described in
+The latest release is 0.9.0. This page does not repeat what shipped. Each release is described in
 [What's new](https://benchbar.akashmishra.com/whats-new/) for users and in
 the [CHANGELOG](CHANGELOG.md) for contributors. The
 [Features](https://benchbar.akashmishra.com/features/) page lists every
@@ -18,7 +18,7 @@ feature with the version it came in.
 fixed, plus the agent plan that was waiting for it. The list of issues is
 the [0.9.0 milestone](https://github.com/askysh/benchbar/milestone/1).
 
-**Delivered on `next-release`** (it ships with 0.9.0):
+**Delivered in 0.9.0:**
 
 - The bench web server and socketio listen on 127.0.0.1, and `benchbar
   listen all` switches back.
