@@ -10,7 +10,7 @@ change, written for contributors, is the
 The [Features](features.md) page lists every feature with the version it
 came in.
 
-## 0.9.0 (coming)
+## 0.9.0 (2026-11-30)
 
 0.9.0 is a hardening release. It changes four defaults, so read the
 upgrade notes first. It also makes installs and commands faster, fixes
@@ -27,6 +27,11 @@ banner, and `benchbar notices` lists it again. `benchbar notices --dismiss ID`
 or `--all` hides them. A fresh install shows none of them. The fourth, about
 the seats of a room, shows only if you have the Rooms Lab on or set up
 sharing before. See [notices](reference/cli/other.md#notices).
+
+On a Mac with BenchBar 0.8.x, while the update to 0.9.0 is on offer, the
+BenchBar window can open taller than the screen: the banner of the update
+sets its height. Update, or close the banner, and it is back to normal; 0.9.0
+shows one banner at a time and keeps the window on the screen.
 
 ### After the update
 
@@ -106,7 +111,7 @@ privileged one included, with no action from you.
 ### Safer defaults
 
 - **macOS, Linux, Windows.** The bench binds to 127.0.0.1 (see above).
-  A room on your Wi-Fi now listens on this Mac's Wi-Fi address only, not
+  A room on your Wi-Fi now listens on this computer's Wi-Fi address only, not
   on every interface.
 - **All.** `benchbar mariadb-password`, `open --as --print-url` and the
   generated Administrator password of `benchbar_site_add` stay away from

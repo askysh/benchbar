@@ -531,10 +531,6 @@ bar menu show **Update to X…**, and the BenchBar window shows a banner
 with the choices below. Sparkle's own check shows its own window
 instead.
 
-The window shows one banner at a time. The message of a link that did
-nothing comes first, then the notices of an update one by one, then the
-update on offer; each shows when you dismiss the one before it.
-
 - **Update Now**: Sparkle downloads the new version and restarts
   BenchBar. The app carries its command line tool, so the CLI is updated
   with it; nothing runs in Terminal. Your benches keep running. A build
@@ -547,13 +543,18 @@ update on offer; each shows when you dismiss the one before it.
 The close button on the banner hides it until the next version; the
 menu item stays. See [Updating](upgrade.md#update-the-app-and-the-cli).
 
-After an update that changes a default (0.9.0 changes three: the bench
-listens on this computer only, an unknown option is an error, and `pull`
-neutralises the copy), the BenchBar window also shows a banner for each
-one, one at a time: what changed, the command that switches it back and
-**Learn More**, which opens [What's new](whats-new.md). **Dismiss** runs
-`benchbar notices --dismiss ID`, so the notice is gone in the terminal list
-too. A fresh install shows none.
+After an update that changes a default (0.9.0 changes three for everyone:
+the bench listens on this computer only, an unknown option is an error, and
+`pull` neutralises the copy; a fourth, about the seats of a room, shows only
+with the Rooms Lab on or sharing set up), the BenchBar window also shows a
+banner for each one, one at a time: what changed, the command that switches
+it back and **Learn More**, which opens [What's new](whats-new.md).
+**Dismiss** runs `benchbar notices --dismiss ID`, so the notice is gone in
+the terminal list too. A fresh install shows none.
+
+The window shows one banner at a time. The message of a link that did
+nothing comes first, then the notices of an update one by one, then the
+update on offer; each shows when you dismiss the one before it.
 
 ## The command line tool inside the app
 
