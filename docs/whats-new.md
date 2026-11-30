@@ -30,8 +30,9 @@ sharing before. See [notices](reference/cli/other.md#notices).
 
 On a Mac with BenchBar 0.8.x, while the update to 0.9.0 is on offer, the
 BenchBar window can open taller than the screen: the banner of the update
-sets its height. Update, or close the banner, and it is back to normal; 0.9.0
-shows one banner at a time and keeps the window on the screen.
+sets its height. Update, or close the banner, and the window can be made
+smaller again (drag its edge, or close and open it); 0.9.0 shows one banner
+at a time and keeps the window on the screen.
 
 ### After the update
 
