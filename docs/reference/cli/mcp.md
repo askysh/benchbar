@@ -81,7 +81,14 @@ How an agent should use them is in
   bench has not changed since the plan. When the client declares the MCP
   `elicitation` capability, the apply also asks the person, from inside
   the call, with the plan in the message, and runs only on a yes
-  (`BENCHBAR_MCP_ELICIT_TIMEOUT`, 600 seconds, then it refuses). The
+  (`BENCHBAR_MCP_ELICIT_TIMEOUT`, 600 seconds, then it refuses). Only a
+  decline is reported as the person's answer. A cancel that comes back
+  within a second (`BENCHBAR_MCP_ELICIT_FAST`) is reported as a client
+  that could not show the question. Some clients declare elicitation and
+  cancel every request at once. For such a client, set
+  `BENCHBAR_MCP_ELICIT=off` in the server's environment, for example
+  `claude mcp add benchbar -e BENCHBAR_MCP_ELICIT=off -- benchbar mcp`.
+  The apply then has the gates of a client that cannot ask. The
   question holds the whole plan; a plan over 20000 characters is cut
   with a note that says how much was cut and that the plan tool's result
   has the rest. A plan record older than a day is not accepted, whatever
