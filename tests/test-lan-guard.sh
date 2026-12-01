@@ -97,6 +97,18 @@ for p in "$TMP_DIR" "$HOME" "${TMPDIR:-/tmp}" /tmp/ /var/folders /private/var; d
   assert_not_contains "$script" "$p" "(the root script names no user path)"
 done
 assert_eq "installed True" "$(jstat '" ".join(str(x) for x in (d["state"], d["active"]))')"
+# #453: pf refuses a last rule without a newline, so the anchor ends in one, and pf parses it before it is moved in
+[[ -z "$(tail -c 1 "$FL_LANGUARD_ANCHOR")" ]] || fail "the anchor must end in a newline"
+assert_calls_contain "^pfctl -n -f ${FL_LANGUARD_ANCHOR}.benchbar.new\$"
+
+# #453: an anchor that 0.9.0 wrote without its last newline is outdated, and install writes it again
+printf '%s' "$(cat "$FL_LANGUARD_ANCHOR")" >"$TMP_DIR/anchor.nonl"; cp "$TMP_DIR/anchor.nonl" "$FL_LANGUARD_ANCHOR"
+assert_eq outdated "$(jstat 'd["state"]')"
+reset_calls; rm -f "$MOCK_STATE/osa_reasons"
+lg_gui install --yes
+assert_eq 0 "$CODE" "$OUT"; assert_not_contains "$OUT" "unchanged"
+[[ -z "$(tail -c 1 "$FL_LANGUARD_ANCHOR")" ]] || fail "install must write the newline again"
+assert_eq "installed True" "$(jstat '" ".join(str(x) for x in (d["state"], d["active"]))')"
 
 # ---------------------------------------------------------------- matching: unchanged, no sudo
 reset_calls; rm -f "$MOCK_STATE/osa_reasons"
@@ -143,6 +155,17 @@ assert_eq "installed True" "$(jstat '" ".join(str(x) for x in (d["state"], d["ac
 printf '8097\n18097\n' >"$MOCK_STATE/lan_reachable_ports"; reset_calls
 lg_gui install --yes
 assert_eq 1 "$CODE" "$OUT"; assert_contains "$OUT" "still answer"
+# #453: when pf refuses the anchor, the failure names pf's error, not the notices every pfctl -f prints
+# nor the pf marks the step repeats for the record
+for run in lg_gui lg_tty; do
+  reset_calls; : >"$MOCK_STATE/pfctl_load_fails"
+  "$run" install --yes
+  rm -f "$MOCK_STATE/pfctl_load_fails"
+  assert_eq 1 "$CODE" "$OUT ($run)"
+  assert_contains "$OUT" "com.benchbar.lan:7: syntax error" "($run)"
+  assert_not_contains "$OUT" "ALTQ" "($run)"; assert_not_contains "$OUT" "Use of -f option" "($run)"
+  assert_not_contains "$OUT" "benchbar-pf-was-enabled" "($run)"
+done
 printf '18097\n' >"$MOCK_STATE/lan_reachable_ports"
 # the probe could not run (the control port does not answer): active is unknown, never false
 : >"$MOCK_STATE/lan_reachable_ports"
