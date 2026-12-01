@@ -787,6 +787,39 @@
       "required": ["scope", "holder"],
       "x-doc": ["`benchbar status --json`"]
     },
+    "approval": {
+      "type": "object",
+      "description": "An approval request of benchbar mcp: an agent's apply that a person has to approve in BenchBar, because the MCP client cannot ask them. Never the plan token.",
+      "properties": {
+        "id": {"type": "string"},
+        "code": {"type": "string"},
+        "tool": {"type": "string"},
+        "arguments": {"type": "object"},
+        "plan_tool": {"type": "string"},
+        "plan": {"type": "string", "description": "the plan the person is shown; absent in the answer of approve and reject"},
+        "bench": {"type": ["string", "null"]},
+        "client": {"type": ["string", "null"]},
+        "created": {"type": "number"},
+        "expires": {"type": "number"},
+        "expires_in": {"type": "integer"},
+        "state": {"type": "string", "enum": ["pending", "approved", "rejected", "expired", "used"]},
+        "decided_at": {"type": ["number", "null"]},
+        "decided_by": {"type": ["string", "null"], "enum": ["app", "tray", "terminal", null]}
+      },
+      "required": ["id", "code", "tool", "state", "created", "expires"],
+      "x-doc": ["`benchbar approvals --json`"]
+    },
+    "approvalsList": {
+      "type": "object",
+      "description": "benchbar approvals --json: the requests that wait for a person.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "approvals": {"type": "array", "items": {"$ref": "#/$defs/approval"}}
+      },
+      "required": ["schema_version", "approvals"],
+      "x-doc": ["`benchbar approvals --json`"]
+    },
     "ready": {
       "type": "object",
       "description": "Whether the bench can serve, and the parts that say so. workers and stale are null unless the deep parts were asked.",

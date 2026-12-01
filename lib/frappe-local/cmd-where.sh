@@ -73,21 +73,34 @@ cmd_where() {
 # folder, so the server sees the same Python everywhere.
 # BENCHBAR_MCP_CLI: tests only, a fake CLI stands in (a timeout, a hang).
 cmd_mcp() {
-  local py candidates=() found="" ver minor
+  local py
+  if fl_mcp_python_v py; then
+    BENCHBAR="${BENCHBAR_MCP_CLI:-$FL_SELF}" BENCHBAR_VERSION="$FL_VERSION" exec "$py" -I "${SCRIPT_DIR}/lib/frappe-local/mcp.py" ${ARGS[@]+"${ARGS[@]}"}
+  fi
+  fl_die "python3 3.9 or newer is needed for benchbar mcp; found: ${FL_MCP_PY_FOUND:-no python3}." "$(fl_is_linux && printf 'Install it: sudo apt-get install python3' || printf 'Install the Xcode Command Line Tools: xcode-select --install')"
+}
+
+# fl_mcp_python_v VAR: the python3 that runs mcp.py (the server, and the code of benchbar approvals), chosen as
+# the comment above cmd_mcp says. Returns 1 when there is none, with the candidates in FL_MCP_PY_FOUND.
+FL_MCP_PY_FOUND=""
+fl_mcp_python_v() {
+  local __var="$1" cand candidates=() found="" ver minor
   if command -v python3 >/dev/null 2>&1; then candidates+=("$(command -v python3)"); fi
   if ! fl_is_linux && xcode-select -p >/dev/null 2>&1 && [[ -x /usr/bin/python3 ]]; then candidates+=(/usr/bin/python3); fi
   for minor in 10 9; do
-    for py in ${candidates[@]+"${candidates[@]}"}; do
-      if "$py" -I -c "import sys; sys.exit(0 if sys.version_info >= (3, ${minor}) else 1)" >/dev/null 2>&1; then
-        BENCHBAR="${BENCHBAR_MCP_CLI:-$FL_SELF}" BENCHBAR_VERSION="$FL_VERSION" exec "$py" -I "${SCRIPT_DIR}/lib/frappe-local/mcp.py" ${ARGS[@]+"${ARGS[@]}"}
+    for cand in ${candidates[@]+"${candidates[@]}"}; do
+      if "$cand" -I -c "import sys; sys.exit(0 if sys.version_info >= (3, ${minor}) else 1)" >/dev/null 2>&1; then
+        printf -v "$__var" '%s' "$cand"
+        return 0
       fi
     done
   done
-  for py in ${candidates[@]+"${candidates[@]}"}; do
-    ver="$("$py" -I -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])' 2>/dev/null || true)"
-    found="${found:+${found}, }${py} (${ver:-not runnable})"
+  for cand in ${candidates[@]+"${candidates[@]}"}; do
+    ver="$("$cand" -I -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])' 2>/dev/null || true)"
+    found="${found:+${found}, }${cand} (${ver:-not runnable})"
   done
-  fl_die "python3 3.9 or newer is needed for benchbar mcp; found: ${found:-no python3}." "$(fl_is_linux && printf 'Install it: sudo apt-get install python3' || printf 'Install the Xcode Command Line Tools: xcode-select --install')"
+  FL_MCP_PY_FOUND="$found"
+  return 1
 }
 
 cmd_status() {

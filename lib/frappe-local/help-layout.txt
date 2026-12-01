@@ -124,6 +124,12 @@ help~leases~lease renew
 help~leases~lease release
 help~leases~lease list
 text~leases~
+sec~approvals~Approvals for agents
+text~approvals~Approvals for agents (the person's answer to an MCP apply the client cannot ask about)
+help~approvals~approvals
+help~approvals~approve~approve CODE
+help~approvals~reject~reject CODE
+text~approvals~
 sec~notices~Defaults that changed
 text~notices~Defaults that changed
 help~notices~notices

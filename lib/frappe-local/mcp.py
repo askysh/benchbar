@@ -29,6 +29,8 @@ state folder (benchbar mcp --calls prints it).
 """
 
 import collections
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -1579,6 +1581,14 @@ ELICIT_FAST = env_number("BENCHBAR_MCP_ELICIT_FAST", "1", float)
 # BENCHBAR_MCP_ELICIT=off: never ask through the client, for a client that declares elicitation and cannot
 # show it. Set by the person in the server's configuration; the gates are then those of a client that cannot ask.
 ELICIT_OFF = os.environ.get("BENCHBAR_MCP_ELICIT", "").strip().lower() in ("off", "0", "no", "false")
+# BENCHBAR_MCP_APPROVAL: layered (the default) goes on to an approval outside the client when the client cannot ask
+# the person, or answered that it could not (client_cancelled, error); client keeps the behaviour of 0.9.0: the
+# client's question when it can ask, else the client's own approval of the tool is the only gate (headless use)
+APPROVAL_MODE = "client" if os.environ.get("BENCHBAR_MCP_APPROVAL", "").strip().lower() == "client" else "layered"
+# how long a request outside the client stays open, and how long one call waits for the person's answer (Codex
+# stops a tool call at 60 s: the wait is shorter, and the agent calls the tool again after the answer)
+APPROVAL_TTL = env_number("BENCHBAR_MCP_APPROVAL_TTL", "600", float)
+APPROVAL_WAIT = env_number("BENCHBAR_MCP_APPROVAL_WAIT", "45", float)
 
 
 def tool_timeout(name):
@@ -1823,6 +1833,305 @@ def plan_refusal(name, token):
     return None, record
 
 
+# ---- approvals outside the client (layer 3): the person answers in BenchBar, not in the client
+
+APPROVAL_DIR = "mcp-approvals"
+APPROVAL_KEEP = 24 * 3600
+# 32 characters, none of them 0, O, 1 or I: a code is read from a chat and typed or compared by a person
+APPROVAL_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+APPROVAL_CODE_LEN = 6
+# how often a waiting call tells the client that it still waits
+APPROVAL_PROGRESS_EVERY = 5.0
+
+
+def approvals_folder(create=True):
+    """<state>/mcp-approvals (0700, next to mcp-plans), or None when the state folder is not known."""
+    folder = state_dir()
+    if not folder:
+        return None
+    path = os.path.join(folder, APPROVAL_DIR)
+    return private_dir(path) if create else path
+
+
+@contextlib.contextmanager
+def approvals_lock(folder):
+    """One writer at a time: the server that makes or uses a request and the CLI that decides it."""
+    fd = os.open(os.path.join(folder, ".lock"), os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)  # closing the descriptor drops the lock
+
+
+def approval_key(name, arguments, token):
+    """A request is for one tool, the exact arguments (without the token) and one plan token: a call with other
+    arguments or another token is another request."""
+    shown = dict((k, v) for k, v in arguments.items() if k != "token")
+    blob = json.dumps([name, shown, token], sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def approval_files(folder):
+    try:
+        names = sorted(os.listdir(folder))
+    except OSError:
+        return []
+    return [os.path.join(folder, n) for n in names if n.endswith(".json") and not n.startswith(".")]
+
+
+def approval_read(path):
+    try:
+        with open(path) as f:
+            rec = json.load(f)
+    except (OSError, ValueError):
+        return None
+    ok = (isinstance(rec, dict) and isinstance(rec.get("id"), str) and isinstance(rec.get("code"), str)
+          and isinstance(rec.get("created"), (int, float)) and isinstance(rec.get("expires"), (int, float))
+          and rec.get("state") in ("pending", "approved", "rejected", "expired", "used"))
+    return rec if ok else None
+
+
+def approval_write(folder, rec):
+    path = os.path.join(folder, "%s.json" % rec["id"])
+    tmp = os.path.join(folder, ".%s.%d.tmp" % (rec["id"], os.getpid()))
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(rec, f, sort_keys=True)
+    os.replace(tmp, path)
+
+
+def approval_settle(folder, rec, now):
+    """A request nobody answered by its end is expired (written, so that a reader sees the same)."""
+    if rec["state"] == "pending" and now >= rec["expires"]:
+        rec["state"] = "expired"
+        approval_write(folder, rec)
+    return rec
+
+
+def approval_prune(folder, now):
+    for path in approval_files(folder):
+        rec = approval_read(path)
+        if rec is None or now - rec["created"] > APPROVAL_KEEP:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
+def approval_code(taken):
+    while True:
+        code = "".join(secrets.choice(APPROVAL_ALPHABET) for _ in range(APPROVAL_CODE_LEN))
+        if code not in taken:
+            return code
+
+
+def plan_shown(name, record):
+    """The plan as the person is shown it: the plan record's summary, cut at PLAN_SHOWN_MAX with a note."""
+    plan = record.get("summary") if record and isinstance(record.get("summary"), str) else "(none kept)"
+    if len(plan) > PLAN_SHOWN_MAX:
+        plan = ("%s\n[CUT: this shows the first %d of %d characters of the plan. The whole plan is the result of %s "
+                "with the same arguments; do not approve what you have not read.]" % (plan[:PLAN_SHOWN_MAX], PLAN_SHOWN_MAX, len(plan), PLAN_OF[name]))
+    return plan
+
+
+def approval_find_or_make(folder, name, arguments, record, call):
+    """The request for this tool, these arguments and this token, made once: a second call finds the first.
+    A used request is not found (the next apply is a new request). Returns the record."""
+    key = approval_key(name, arguments, arguments.get("token"))
+    with approvals_lock(folder):
+        now = time.time()
+        approval_prune(folder, now)
+        taken = set()
+        for path in approval_files(folder):
+            rec = approval_read(path)
+            if rec is None:
+                continue
+            taken.add(rec["code"])
+            if rec.get("key") == key and rec["state"] != "used":
+                return approval_settle(folder, rec, now)
+        rec = {"schema_version": 1, "id": secrets.token_hex(8), "code": approval_code(taken), "key": key, "tool": name,
+               "arguments": redact_arguments(arguments, limit=None), "plan": plan_shown(name, record), "plan_tool": PLAN_OF[name],
+               "bench": arguments.get("bench") if isinstance(arguments.get("bench"), str) else None,
+               "client": (getattr(call, "client", None) or CALLER), "created": now, "expires": now + APPROVAL_TTL,
+               "state": "pending", "decided_at": None, "decided_by": None}
+        approval_write(folder, rec)
+        return rec
+
+
+def approval_reload(folder, rec):
+    """The record as it is on disk now (the person may have answered), or the one we hold when it cannot be read."""
+    now = time.time()
+    fresh = approval_read(os.path.join(folder, "%s.json" % rec["id"]))
+    return approval_settle(folder, fresh, now) if fresh is not None else rec
+
+
+def approval_use(folder, rec):
+    """An approved request is used once, by the apply that runs. False when it is no longer approved."""
+    with approvals_lock(folder):
+        fresh = approval_read(os.path.join(folder, "%s.json" % rec["id"]))
+        if fresh is None or fresh["state"] != "approved":
+            return False
+        fresh["state"] = "used"
+        approval_write(folder, fresh)
+        return True
+
+
+def approval_public(rec, now, plan=True):
+    """A request as `benchbar approvals --json` and the pending result show it (never the key)."""
+    out = dict((k, rec.get(k)) for k in ("id", "code", "tool", "arguments", "plan_tool", "bench", "client", "created", "expires",
+                                         "state", "decided_at", "decided_by"))
+    if plan:
+        out["plan"] = rec.get("plan")
+    out["expires_in"] = max(0, int(rec["expires"] - now))
+    return out
+
+
+def approve_outside(call, name, arguments, record):
+    """Layer 3: the person answers in BenchBar (the app, the tray or `benchbar approve CODE`), and the apply runs
+    only on their yes. None to go on, else the result that refuses or says that the answer is still to come."""
+    folder = approvals_folder()
+    if folder is None:
+        return failed_result("%s needs the person's approval outside the client, and this server cannot keep a request "
+                             "(benchbar's state folder is not known). Nothing was changed. Show the plan to the person in the chat; "
+                             "with their OK they can apply it with the CLI (the plan's command with --dry-run --json, then --apply "
+                             "TOKEN --yes)." % name, 1)
+    try:
+        rec = approval_find_or_make(folder, name, arguments, record, call)
+        deadline = time.time() + APPROVAL_WAIT
+        sent = 0
+        notify_at = 0.0
+        while rec["state"] == "pending" and time.time() < deadline:
+            if call is not None and call.cancelled:
+                raise Cancelled()  # the request stays pending until it ends
+            notify = getattr(call, "notify", None) if call is not None else None
+            if notify is not None and time.time() >= notify_at:
+                sent += 1
+                notify_at = time.time() + APPROVAL_PROGRESS_EVERY
+                notify(sent, "Waiting for approval in BenchBar: code %s" % rec["code"])
+            time.sleep(POLL)
+            rec = approval_reload(folder, rec)
+        if rec["state"] == "pending":
+            rec = approval_reload(folder, rec)
+        if rec["state"] == "approved":
+            if not approval_use(folder, rec):
+                rec = approval_reload(folder, rec)
+            else:
+                outside_note(call, "approved")
+                return None
+    except OSError as e:
+        traceback.print_exc(file=sys.stderr)
+        return failed_result("%s could not keep or read its approval request (%s). Nothing was changed." % (name, e.__class__.__name__), 1)
+    outside_note(call, rec["state"])
+    return approval_result(name, rec)
+
+
+def outside_note(call, state):
+    if call is not None:
+        call.approval = "%soutside_%s" % ("%s>" % call.approval if call.approval else "", state)
+
+
+def approval_result(name, rec):
+    now = time.time()
+    state = rec["state"]
+    code = rec["code"]
+    if state == "rejected":
+        return failed_result("The person rejected %s in BenchBar. Nothing was changed. Ask them what they want changed in the plan." % name, 1)
+    if state == "expired":
+        return failed_result("The approval request %s for %s ran out before the person answered it. Nothing was changed. Make the plan "
+                             "again with %s, show it to the person, and call %s with the new token." % (code, name, PLAN_OF[name], name), 1)
+    if state == "used":
+        return failed_result("The approval request %s for %s was used by another call. Nothing was changed. Make the plan again "
+                             "with %s." % (code, name, PLAN_OF[name]), 1)
+    text = ("The person has not answered yet. The approval request is %s (code %s, open for %d more seconds). They can approve it in the "
+            "BenchBar app (Mac), in the tray (Windows) or with `benchbar approve %s` in a terminal. Tell them the code. When they have "
+            "answered, call %s again with the same arguments: the same request is found, and nothing is asked twice. Nothing was "
+            "changed. Do not approve it yourself." % (rec["id"], code, max(0, int(rec["expires"] - now)), code, name))
+    result = failed_result(text, 1)
+    result["structuredContent"]["approval"] = {"state": "pending", "code": code, "id": rec["id"],
+                                               "expires": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(rec["expires"]))}
+    return result
+
+
+# ---- the CLI side of the same records: benchbar approvals, approve and reject run these (lib/frappe-local/approvals.sh)
+
+def normal_code(text):
+    return re.sub(r"[\s-]", "", text or "").upper()
+
+
+def approvals_cli(argv):
+    """python3 mcp.py --approvals list [--human] | show CODE | decide CODE approved|rejected BY. The state folder
+    is FL_STATE_DIR. Exit 0 done; 2 no such request; 3 it was answered already; 4 it ran out; 1 anything else.
+    A refusal is a line on stdout (the caller reads both, and an exit code that is not 0 says which it is)."""
+    folder = approvals_folder(create=False)
+    sub = argv[0] if argv else ""
+    version = os.environ.get("BENCHBAR_VERSION", "0")
+    now = time.time()
+    if folder is None:
+        sys.stdout.write("benchbar's state folder is not known\n")
+        return 1
+    if sub == "list":
+        recs = []
+        if os.path.isdir(folder):
+            for path in approval_files(folder):
+                rec = approval_read(path)
+                if rec is not None and rec["state"] == "pending" and now < rec["expires"]:
+                    recs.append(rec)
+        recs.sort(key=lambda r: r["created"])
+        if "--human" in argv:
+            if not recs:
+                print("no approval requests are waiting")
+                return 0
+            print("%-8s %-28s %-24s %s" % ("Code", "Tool", "Client", "Open for"))
+            for r in recs:
+                print("%-8s %-28s %-24s %ds" % (r["code"], r["tool"], (r.get("client") or "-")[:24], max(0, int(r["expires"] - now))))
+            print("\nRead and answer one: benchbar approve CODE, or benchbar reject CODE (a person's decision, in a terminal).")
+            return 0
+        print(json.dumps({"schema_version": 1, "cli_version": version, "approvals": [approval_public(r, now) for r in recs]}, separators=(",", ":")))
+        return 0
+    if sub in ("show", "decide") and len(argv) >= 2:
+        code = normal_code(argv[1])
+        found = None
+        if not os.path.isdir(folder):
+            sys.stdout.write("No approval request has the code %s. benchbar approvals lists the ones that wait.\n" % code)
+            return 2
+        with approvals_lock(folder):
+            for path in approval_files(folder):
+                rec = approval_read(path)
+                if rec is not None and rec["code"] == code and (found is None or rec["created"] > found["created"]):
+                    found = rec
+            if found is None:
+                sys.stdout.write("No approval request has the code %s. benchbar approvals lists the ones that wait.\n" % code)
+                return 2
+            found = approval_settle(folder, found, now)
+            if found["state"] == "expired":
+                sys.stdout.write("The approval request %s ran out. The agent has to make its plan again.\n" % code)
+                return 4
+            if found["state"] != "pending":
+                sys.stdout.write("The approval request %s was answered already (%s).\n" % (code, found["state"]))
+                return 3
+            if sub == "show":
+                print("An agent (%s) asks to run %s." % (found.get("client") or "unknown client", found["tool"]))
+                print("Request %s, code %s, open for %d more seconds." % (found["id"], found["code"], max(0, int(found["expires"] - now))))
+                if found.get("bench"):
+                    print("Bench: %s" % found["bench"])
+                print("Arguments: %s" % json.dumps(found.get("arguments"), sort_keys=True))
+                print("The plan it was shown by %s:" % found.get("plan_tool"))
+                print(found.get("plan"))
+                return 0
+            if len(argv) != 4 or argv[2] not in ("approved", "rejected"):
+                sys.stdout.write("usage: --approvals decide CODE approved|rejected BY\n")
+                return 1
+            found["state"] = argv[2]
+            found["decided_at"] = now
+            found["decided_by"] = argv[3] if argv[3] in ("app", "tray", "terminal") else "terminal"
+            approval_write(folder, found)
+        print(json.dumps({"schema_version": 1, "cli_version": version, "approval": approval_public(found, now, plan=False)}, separators=(",", ":")))
+        return 0
+    sys.stdout.write("usage: --approvals list [--human] | show CODE | decide CODE approved|rejected BY\n")
+    return 1
+
+
 # ---- MCP-5: what an agent ran, in the state folder
 
 AUDIT_FILE = "mcp-calls.jsonl"
@@ -2030,6 +2339,8 @@ def run_cli_raw(argv, timeout=180, call=None, extra_env=None, on_line=None):
     if not env.get("BENCHBAR_CALLER"):
         env["BENCHBAR_CALLER"] = CALLER
     env["BENCHBAR_CALLER_KIND"] = "mcp"
+    # the person's own mark (benchbar approve): a server started with it set must not pass it to the CLI it runs
+    env.pop("BENCHBAR_APPROVER", None)
     # who is asking, for benchbar history (the CLI checks both against a short pattern before it keeps them)
     env.pop("BENCHBAR_MCP_TOOL", None)
     env.pop("BENCHBAR_MCP_CLIENT", None)
@@ -2357,22 +2668,23 @@ def note_outcome(call, outcome):
 
 
 def ask_person(call, name, arguments, record):
-    """When the client can ask (it declared elicitation): put the plan in front of the person from inside the
-    apply, and run it only on their yes. None to go on; a refusal result otherwise. A client that cannot ask
-    is not asked: the plan's age and the client's own approval of the tool are the gates then."""
+    """The person's yes before an apply runs, in layers. 1: the client can ask (it declared elicitation): put the
+    plan in front of the person from inside the apply, and run it only on their yes; a decline or a slow cancel
+    refuses, as the person's answer. 2: the client cannot ask, or answered that it could not (client_cancelled, error):
+    3, an approval outside the client (approve_outside). With BENCHBAR_MCP_APPROVAL=client there is no layer 3: a
+    client that cannot ask is not asked, and the plan's age and the client's own approval of the tool are the gates.
+    None to go on; a refusal result otherwise."""
     ask = getattr(call, "elicit", None) if call is not None else None
     if ask is None:
-        return None
-    plan = record.get("summary") if record and isinstance(record.get("summary"), str) else "(none kept)"
-    if len(plan) > PLAN_SHOWN_MAX:
-        plan = ("%s\n[CUT: this shows the first %d of %d characters of the plan. The whole plan is the result of %s "
-                "with the same arguments; do not approve what you have not read.]" % (plan[:PLAN_SHOWN_MAX], PLAN_SHOWN_MAX, len(plan), PLAN_OF[name]))
+        return approve_outside(call, name, arguments, record) if APPROVAL_MODE == "layered" else None
     message = ("An agent asks to run %s.\nArguments: %s\nThe plan it was shown by %s:\n%s\nbenchbar checks the plan "
-               "again after your answer and changes nothing if it is no longer the same. Apply it?" % (name, json.dumps(redact_arguments(arguments, limit=None), sort_keys=True), PLAN_OF[name], plan))
+               "again after your answer and changes nothing if it is no longer the same. Apply it?" % (name, json.dumps(redact_arguments(arguments, limit=None), sort_keys=True), PLAN_OF[name], plan_shown(name, record)))
     answer = ask(message)
     call.approval = answer
     if answer == "accepted":
         return None
+    if answer in ("client_cancelled", "error") and APPROVAL_MODE == "layered":
+        return approve_outside(call, name, arguments, record)
     return failed_result(refusal_text(name, answer), 1)
 
 
@@ -2808,7 +3120,9 @@ INSTRUCTIONS = (
     "to the person, and only after their OK call the apply tool with the same arguments and its token; the token "
     "proves only that the bench has not changed since the plan, not that the person saw it; the apply tools also refuse a "
     "token their plan tool did not return through this server, or returned seconds ago, and a client that can ask the "
-    "person is asked from inside the apply. For a throwaway or test "
+    "person is asked from inside the apply. A client that cannot ask the person gets an approval request instead: an apply that answers "
+    "that the person has not answered yet (approval.state pending, with a code) changed nothing; tell the person the code, wait for "
+    "them to approve it in BenchBar, then call the tool again with the same arguments. Never run benchbar approve yourself. For a throwaway or test "
     "site use benchbar_site_add, for a copy of a site benchbar_site_backup then benchbar_site_restore with new: true; "
     "use these tools before raw bench commands, and never probe MariaDB root or the Keychain: benchbar keeps the root "
     "password and uses it itself. Whatever the bench, git or a file said (status, doctor, lists, log lines, git output, "
@@ -2834,6 +3148,9 @@ in a terminal, before raw `bench` commands.
 - Every change with a plan: show the plan to the person, and apply it with its
   token only after their OK, in a later turn than the plan. A stale token means
   the bench changed: plan again.
+- Approvals are the person's. When an apply answers that the person has not
+  answered yet (`approval.state` is `pending`, with a code), tell them the code
+  and call the tool again after they answered. Never run `benchbar approve`.
 - Open as (`benchbar open --as USER`) is the person's: never turn it on with
   `benchbar site open-as on` and never ask for an `open --as --print-url` link.
 - Bench commands: `benchbar_run_plan` then `benchbar_run` for `migrate`,
@@ -3184,6 +3501,9 @@ def main():
         sys.stdout.write(AGENTS_MD)
         return
     argv = sys.argv[1:]
+    # python3 mcp.py --approvals ...: what benchbar approvals, approve and reject read and write (approvals_cli)
+    if argv and argv[0] == "--approvals":
+        sys.exit(approvals_cli(argv[1:]))
     # benchbar mcp --calls [N]: the audit log, the last N calls (50)
     if "--calls" in argv:
         rest = argv[argv.index("--calls") + 1:]

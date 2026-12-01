@@ -75,6 +75,7 @@ assert_contains "$(cat "$LIVE/service.jsonl")" '"event":"done"'
 
 live status status.json status --json --bench-dir "$BENCH"
 live list list.json list --json
+live approvalsList approvals.json approvals --json
 live doctor doctor.json doctor --json --bench-dir "$BENCH"
 live doctorPrerequisites prerequisites.json doctor --prerequisites --json
 live logs logs.json logs --json -n5 --bench-dir "$BENCH"
