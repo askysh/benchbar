@@ -369,9 +369,13 @@ six character code. The apply runs only after you approve that request.
    makes the plan again. A request is open for 10 minutes.
 
 If you answer while the agent still waits (up to 45 seconds), its call
-goes on by itself. The BenchBar app and the Windows tray will show the same
-requests in a notification and a sheet with the whole plan. Until then,
-use the terminal.
+goes on by itself.
+
+On a Mac, the BenchBar app shows the same requests: a notification with the
+code, and a window with the tool, the bench, the arguments, the whole plan and
+the time left, where you choose **Approve** or **Reject**
+(see [Approval requests from agents](../app.md#approval-requests-from-agents)).
+The Windows tray will show them later. Until then, use the terminal.
 
 The code is not a secret: it only lets you match the request in BenchBar with
 the one the agent names. An agent that has a shell and a pseudo terminal

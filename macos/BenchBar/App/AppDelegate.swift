@@ -12,6 +12,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var logWindows: LogWindowController!
     private let launchAtLogin = LaunchAtLogin()
     private var notifier: Notifier!
+    /// Approval requests of `benchbar mcp` that wait for the person, and the windows that show them.
+    private var approvals: ApprovalStore!
+    private var approvalWindows: ApprovalWindowController!
     private let library = RunnerLibrary()
     private var updater: Updater?
     private var about: AboutModel!
@@ -55,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.store.appBecameActive()
+                self?.approvals.appBecameActive()
                 Labs.shared.refreshIfStale()
             }
         }
@@ -77,6 +81,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         notifier.onOpen = { [weak self] path in self?.showPopover(for: path) }
         notifier.start()
+
+        approvals = ApprovalStore(client: { [weak self] in self?.store.cliClient })
+        approvalWindows = ApprovalWindowController { [weak self] request, choice in
+            guard let self else { return .failed(String(localized: "BenchBar is closing.")) }
+            return await approvals.answer(request, choice)
+        }
+        approvals.onNew = { [weak self] request in self?.approvalArrived(request) }
+        approvals.onGone = { [weak self] request, reason in self?.approvalLeft(request, reason) }
+        notifier.onOpenApproval = { [weak self] code in self?.openApproval(code: code) }
 
         updateOffer = UpdateOffer(settings: settings)
 
@@ -187,6 +200,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         Task {
             await store.start()
+            // the folder of the requests is watched from here, and read only when a record file is there
+            approvals.start()
             // the lab's flip restores a share that was on at the last quit (lanRoomsChanged)
             await Labs.shared.refresh()
             benchesLoaded = true
@@ -226,7 +241,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func makeStatusMenu() -> NSMenu {
-        AppMenus.statusMenu(target: self, actions: menuActions, updateVersion: updateOffer?.version, updaterItem: updater?.menuItem())
+        AppMenus.statusMenu(target: self, actions: menuActions, updateVersion: updateOffer?.version, updaterItem: updater?.menuItem(),
+                            approvalRequests: approvals?.pending.count ?? 0, reviewApprovals: #selector(reviewApprovalsAction))
     }
 
     /// The selectors the menus send to this object (`AppMenus`).
@@ -238,6 +254,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                          openMenuBarSettings: #selector(openMenuBarSettingsAction),
                          showShortcuts: #selector(showShortcutsAction), showWalkthrough: #selector(showWalkthroughAction),
                          openWhatsNew: #selector(openWhatsNewAction), reportBug: #selector(reportBugAction))
+    }
+
+    // MARK: approval requests
+
+    /// A request is new: a notification with the code, and when no notification can be shown (switched off
+    /// in Settings, refused in System Settings) the sheet itself, because a request that waits for the
+    /// person must not wait silently.
+    private func approvalArrived(_ request: ApprovalRequest) {
+        Task {
+            if await notifier.post(request) != .sent { approvalWindows.show(request) }
+        }
+    }
+
+    /// A request ran out or was answered elsewhere: its notice goes, and its sheet ends with a short line.
+    private func approvalLeft(_ request: ApprovalRequest, _ reason: ApprovalGone) {
+        approvalWindows.gone(request, reason)
+        Task { await notifier.withdraw(request) }
+    }
+
+    /// A click on a notification of a request, or one of its buttons.
+    private func openApproval(code: String) {
+        guard let request = approvals.pending.first(where: { $0.code == code }) else { return }
+        approvalWindows.show(request)
+    }
+
+    @objc private func reviewApprovalsAction() {
+        approvals.pending.forEach(approvalWindows.show)
     }
 
     // MARK: commands

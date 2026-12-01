@@ -152,6 +152,32 @@ still says it belongs to that user, so switching back is quick. Quitting
 BenchBar forgets them. Nothing about a session is written to disk or logged by
 BenchBar; the browser keeps the sign-in link in its history.
 
+## Approval requests from agents
+
+A coding agent that uses [`benchbar mcp`](reference/cli/mcp.md) needs your yes before an apply tool
+changes a bench. When its client cannot ask you itself, BenchBar asks (see
+[Approving from BenchBar](guides/agents.md#approving-from-benchbar)):
+
+- A notification reads "An agent asks to run benchbar_app_add on main-v16-bench", with the six
+  character code that the agent names in its chat. Click it, or one of its two buttons,
+  **Review and Approve** and **Review and Reject**. The buttons only open the window: nothing is
+  answered from a banner.
+- The window shows the code, the tool, the bench, the arguments, the whole plan and the time left.
+  Everything in it came from the agent and its client, and BenchBar shows it as text.
+  **Approve** lets the agent apply that plan once. **Reject** tells it that nothing was changed.
+  Return does not approve: **Approve** is not the default button.
+- **Not Now** closes the window and leaves the request open for the rest of its 10 minutes. The
+  menu bar item's right click menu has **Review N approval requests…** while any wait.
+- A request that runs out, or that you answer in a terminal, ends its window with a short line.
+- When notifications are off, or refused in System Settings, the window opens by itself, so a
+  request never waits unseen.
+
+The app answers through `benchbar approve CODE` and `benchbar reject CODE`, which it runs as
+the BenchBar app (the CLI checks it, as it does for `lan-guard`). The app never writes the request
+itself. At rest it starts no process: it watches the folder `~/.local/state/benchbar/mcp-approvals`
+and reads `benchbar approvals --json` only when a request file is there. While a request waits it
+reads again every 10 seconds, and stops with the last request.
+
 ## Links for Raycast and Shortcuts
 
 `benchbar://up`, `down`, `restart`, `open`, `logs`, `window`, `doctor`,

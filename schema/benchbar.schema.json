@@ -794,7 +794,7 @@
         "id": {"type": "string"},
         "code": {"type": "string"},
         "tool": {"type": "string"},
-        "arguments": {"type": "object"},
+        "arguments": {"type": "object", "x-open": true, "description": "the arguments of the tool call, as the agent sent them (redacted); they differ per tool"},
         "plan_tool": {"type": "string"},
         "plan": {"type": "string", "description": "the plan the person is shown; absent in the answer of approve and reject"},
         "bench": {"type": ["string", "null"]},
