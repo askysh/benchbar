@@ -128,6 +128,8 @@ fl_remember_bench() {
   fl_remember_default "$FL_BENCH_DIR" || code=1
   fl_bstate_set SITE_NAME "$FL_SITE"
   fl_bstate_set PROFILE "$FL_PROFILE"
+  # install's choice of autostart (--autostart, the answer, or the default of the RAM); other callers set none
+  [[ "${INSTALL_AUTOSTART_SET:-0}" != "1" ]] || fl_bstate_set AUTOSTART "$INSTALL_AUTOSTART"
   # the team profile it follows (PROFILE is its base); a built in --profile clears it
   if [[ -n "$FL_TEAM_PROFILE" || -n "$OPT_PROFILE" ]]; then fl_bstate_set TEAM_PROFILE "$FL_TEAM_PROFILE"; fi
   # a bench set up before 0.4 has no MariaDB formula stored: the running
@@ -165,6 +167,72 @@ fl_install_port_plan() {
   fi
 }
 
+# fl_install_autostart_decide: whether the new bench starts when you log in (issue 306). Sets
+# INSTALL_AUTOSTART (on or off, what the bench has after this run), INSTALL_AUTOSTART_SOURCE
+# (flag, asked, default or kept), INSTALL_AUTOSTART_SET (1 when this run writes it) and
+# INSTALL_RAM_BYTES. In order: --autostart; a bench that exists keeps its setting; a person at a
+# terminal is asked (never in a dry run, under --yes, BENCHBAR_NONINTERACTIVE or a stream); else
+# the default of the RAM, off on 8 GB or less (fl_autostart_default_v).
+fl_install_autostart_decide() {
+  local default
+  INSTALL_RAM_BYTES=""; fl_ram_total_bytes_v INSTALL_RAM_BYTES
+  INSTALL_AUTOSTART_SET=0
+  if [[ -n "$OPT_AUTOSTART" ]]; then
+    INSTALL_AUTOSTART="$OPT_AUTOSTART"; INSTALL_AUTOSTART_SOURCE=flag; INSTALL_AUTOSTART_SET=1
+    return 0
+  fi
+  if [[ -f "$FL_BENCH_DIR/sites/common_site_config.json" ]]; then
+    INSTALL_AUTOSTART=on; fl_autostart_enabled || INSTALL_AUTOSTART=off
+    INSTALL_AUTOSTART_SOURCE=kept
+    return 0
+  fi
+  fl_autostart_default_v default "$INSTALL_RAM_BYTES"
+  INSTALL_AUTOSTART="$default"; INSTALL_AUTOSTART_SOURCE=default; INSTALL_AUTOSTART_SET=1
+  if [[ "$FL_ASSUME_YES" != "1" && "$FL_DRY_RUN" != "1" && "$FL_JSONL" != "1" && -t 0 ]] && ! fl_noninteractive; then
+    if fl_ram_is_low "$INSTALL_RAM_BYTES"; then
+      fl_info "This Mac has $(fl_install_ram_text) of RAM. A bench that starts at login uses about 1 GB of it all day, even when you do not use it."
+    fi
+    if fl_confirm_default "Start this bench when you log in?" "$default"; then INSTALL_AUTOSTART=on; else INSTALL_AUTOSTART=off; fi
+    INSTALL_AUTOSTART_SOURCE=asked
+  fi
+}
+
+# fl_install_ram_text: the memory of this machine in words ("8 GB"), "unknown" when it cannot be read
+fl_install_ram_text() {
+  local t
+  [[ -n "${INSTALL_RAM_BYTES:-}" ]] || { printf 'unknown'; return 0; }
+  fl_gb_text_v t "$INSTALL_RAM_BYTES"
+  printf '%s' "$t"
+}
+
+# fl_install_autostart_print: the plan's line about the choice, with the way to change it
+fl_install_autostart_print() {
+  local why other=on
+  [[ "$INSTALL_AUTOSTART" == "on" ]] && other=off
+  case "$INSTALL_AUTOSTART_SOURCE" in
+    flag) why="--autostart ${INSTALL_AUTOSTART}" ;;
+    asked) why="your answer" ;;
+    kept) why="as this bench has it now" ;;
+    *) if [[ -n "$INSTALL_RAM_BYTES" ]]; then why="this Mac has $(fl_install_ram_text) of RAM"; else why="the default"; fi ;;
+  esac
+  fl_info "Start at login: ${INSTALL_AUTOSTART} (${why}); change it any time with: ${FL_SELF} autostart ${other}"
+}
+
+# fl_install_login_box: what starts at login after this install, what it costs, how to stop it
+# (issue 308). A person who reads only the summary learns what runs when they did not start it.
+fl_install_login_box() {
+  local bench_line db_line
+  if fl_autostart_enabled; then bench_line="the bench   yes   change it: benchbar autostart off"
+  else bench_line="the bench   no    change it: benchbar autostart on"; fi
+  if fl_is_linux; then db_line="MariaDB     yes   change it: sudo systemctl disable mariadb"
+  else db_line="MariaDB     yes   change it: brew services stop ${FL_MARIADB_FORMULA:-mariadb@10.11}"; fi
+  fl_box "Starts at login" \
+    "$bench_line" \
+    "$db_line" \
+    "A running bench, its Redis and MariaDB use about 1 to 1.5 GB of RAM." \
+    "Stop the bench now: benchdown"
+}
+
 # fl_install_plan_json BUNDLE: the plan line of install --json
 fl_install_plan_json() {
   local pdf_run=0 hosts_run=0 pl_steps="" mode=terminal web_port team="null" label i=0 id sudo n token token_data
@@ -193,10 +261,10 @@ fl_install_plan_json() {
   # the token of the plan: its steps and the inputs that decide them (the bench, the site, the
   # profile, the bundle, the pins, the ports, the blockers); install --apply TOKEN --yes is refused
   # here, before any dialog or step, when the plan made now is another one
-  token_data="$(printf 'install\n'; printf '%s\n' "$FL_BENCH_DIR" "$FL_SITE" "$FL_PROFILE" "$FL_TEAM_PROFILE" "$1" "$INSTALL_PORT_OFFSET" "$web_port" "$pl_steps" "$blockers" "${OPT_FRAPPE_COMMIT:-}" "${OPT_ERPNEXT_COMMIT:-}" "${FL_MAKE_DEFAULT:-0}" "${OPT_SCRATCH:-0}" "${OPT_TTL:-}" "${OPT_REPAIR_BENCH:-0}" "${FL_SCHEDULER:-}")"
+  token_data="$(printf 'install\n'; printf '%s\n' "$FL_BENCH_DIR" "$FL_SITE" "$FL_PROFILE" "$FL_TEAM_PROFILE" "$1" "$INSTALL_PORT_OFFSET" "$web_port" "$pl_steps" "$blockers" "${OPT_FRAPPE_COMMIT:-}" "${OPT_ERPNEXT_COMMIT:-}" "${FL_MAKE_DEFAULT:-0}" "${OPT_SCRATCH:-0}" "${OPT_TTL:-}" "${OPT_REPAIR_BENCH:-0}" "${FL_SCHEDULER:-}" "$INSTALL_AUTOSTART")"
   fl_plan_apply_check "$token_data" "install" "benchbar install --dry-run --json --bench-dir ${FL_BENCH_DIR}"
   fl_plan_token_v token "$token_data"
-  fl_jsonl plan ",\"bench\":$(fl_json_str "$FL_BENCH_DIR"),\"site\":$(fl_json_str "$FL_SITE"),\"profile\":$(fl_json_str "$FL_PROFILE"),\"team_profile\":${team},\"bundle\":$(fl_json_str "$1"),\"port_offset\":$(fl_json_num "$INSTALL_PORT_OFFSET"),\"web_url\":$(fl_json_str "$FL_JSONL_URL"),\"dry_run\":$(fl_json_bool "$FL_DRY_RUN"),\"sudo_mode\":\"${mode}\",\"steps\":[${pl_steps}],\"blockers\":[${blockers}],\"warnings\":[${warnings}],\"token\":\"${token}\",\"log\":$(fl_json_str "${FL_LOG_FILE:-}")"
+  fl_jsonl plan ",\"bench\":$(fl_json_str "$FL_BENCH_DIR"),\"site\":$(fl_json_str "$FL_SITE"),\"profile\":$(fl_json_str "$FL_PROFILE"),\"team_profile\":${team},\"bundle\":$(fl_json_str "$1"),\"port_offset\":$(fl_json_num "$INSTALL_PORT_OFFSET"),\"web_url\":$(fl_json_str "$FL_JSONL_URL"),\"autostart\":$([[ "$INSTALL_AUTOSTART" == "on" ]] && printf true || printf false),\"autostart_source\":\"${INSTALL_AUTOSTART_SOURCE}\",\"ram_bytes\":$(fl_json_num "${INSTALL_RAM_BYTES:-}"),\"dry_run\":$(fl_json_bool "$FL_DRY_RUN"),\"sudo_mode\":\"${mode}\",\"steps\":[${pl_steps}],\"blockers\":[${blockers}],\"warnings\":[${warnings}],\"token\":\"${token}\",\"log\":$(fl_json_str "${FL_LOG_FILE:-}")"
   FL_JSONL_PLAN_SENT=1
   [[ "$FL_DRY_RUN" != "1" ]] || FL_JSONL_QUIET=1
   export FL_JSONL_QUIET
@@ -255,6 +323,8 @@ cmd_install() {
   fi
   # a password with a line break would be cut off on its pipe: refused before any work
   fl_secrets_single_line ADMIN_PASSWORD MARIADB_ROOT_PASSWORD
+  # --autostart takes on or off, checked before any prompt or step
+  case "$OPT_AUTOSTART" in ""|on|off) ;; *) fl_die "--autostart takes on or off, not '${OPT_AUTOSTART}'." "Example: benchbar install --autostart off" ;; esac
   # a malformed pin is refused before any prompt or step
   [[ -z "$OPT_FRAPPE_COMMIT" ]] || fl_validate_custom_commit "$OPT_FRAPPE_COMMIT"
   [[ -z "$OPT_ERPNEXT_COMMIT" ]] || fl_validate_custom_commit "$OPT_ERPNEXT_COMMIT"
@@ -295,6 +365,8 @@ cmd_install() {
   # once here (WSL; a few seconds at most), before the plan and its port block
   fl_install_preflight_load
   fl_install_port_plan
+  # whether the bench starts at login (asks a person at a terminal; the plan below shows the answer)
+  fl_install_autostart_decide
   # a port another program holds, no systemd, a bench on the Windows file system
   # or no way to github.com and apt stop the run here, before sudo and step 1
   FL_INSTALL_BLOCKERS="$(fl_install_port_blockers; fl_install_env_blockers)"
@@ -303,6 +375,7 @@ cmd_install() {
   fl_steps_ids system_deps bench_site service
   fl_install_plan_json "${bundle:-minimal}"
   fl_steps_print_plan
+  fl_install_autostart_print
   fl_install_warnings_print
   fl_install_blockers_die
   fl_install_sudo_upfront
@@ -433,7 +506,7 @@ cmd_install() {
   # come back afterwards for the one Summary at the end
   fl_steps_push
   if FL_ENGINE_NO_SUMMARY=1 FL_PLAN_CHECKS="port_block" FL_ENGINE_PARENT=service FL_ENGINE_QUIET_ACTIONS="hosts_entry wkhtmltopdf_install" \
-     fl_repair_engine "Background service" system service; then
+     FL_ENGINE_SKIP_ACTIONS="autostart_off" fl_repair_engine "Background service" system service; then
     fl_steps_pop
     fl_pm_remember
     fl_step_end "done"
@@ -446,6 +519,6 @@ cmd_install() {
     code=1
   fi
   fl_steps_summary
-  if [[ "$code" == "0" ]]; then fl_next_steps_box; else fl_install_fix_box; fi
+  if [[ "$code" == "0" ]]; then fl_install_login_box; fl_next_steps_box; else fl_install_fix_box; fi
   return "$code"
 }

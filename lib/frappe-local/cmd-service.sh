@@ -39,7 +39,7 @@ cmd_service() {
     [[ -n "${FL_SERVICE_APPLY_TOKEN:-}" ]] || fl_bstate_set SCHEDULER "$FL_SCHEDULER"
     fl_render_all
   fi
-  if FL_PLAN_CHECKS="port_block" FL_ENGINE_PLAN_HOOK=fl_adopt_plan_json fl_repair_engine "Background service" service; then
+  if FL_PLAN_CHECKS="port_block" FL_ENGINE_PLAN_HOOK=fl_adopt_plan_json FL_ENGINE_SKIP_ACTIONS="autostart_off" fl_repair_engine "Background service" service; then
     fl_pm_remember
     [[ -z "$FL_SCHEDULER" || -z "${FL_SERVICE_APPLY_TOKEN:-}" ]] || fl_bstate_set SCHEDULER "$FL_SCHEDULER"
     if [[ -n "$FL_SCHEDULER" && "${FL_DRY_RUN:-0}" != "1" ]] && fl_bench_is_running; then

@@ -11,6 +11,13 @@ if [[ "${1:-}" == "-axo" && "${2:-}" == "pid=,ppid=,%cpu=,rss=" && -f "${MOCK_ST
   cat "$MOCK_STATE/pstable"
   exit 0
 fi
+# "ps -axo pid=,ppid=,rss=,comm=" (the memory the bench, MariaDB and Redis use) answers from
+# $MOCK_STATE/pscomm, one "PID PPID RSS_KB COMM" line per process, and is an empty table when a
+# test wrote none: never the processes of the machine that runs the suite.
+if [[ "${1:-}" == "-axo" && "${2:-}" == "pid=,ppid=,rss=,comm=" ]]; then
+  [[ -f "${MOCK_STATE:-/nonexistent}/pscomm" ]] && cat "$MOCK_STATE/pscomm"
+  exit 0
+fi
 if [[ "${1:-}" == "-o" && "${2:-}" == "command="&& "${3:-}" == "-p" && -f "${MOCK_STATE:-/nonexistent}/ps/${4:-x}" ]]; then
   cat "${MOCK_STATE}/ps/$4"
   exit 0

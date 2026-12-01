@@ -184,6 +184,9 @@ use_linux() {
   export FL_PLATFORM=linux MOCK_UNAME=Linux
   export FL_PROC_VERSION="$MOCK_STATE/proc_version" FL_PROC_DIR="$MOCK_STATE/proc" FL_OS_RELEASE="$MOCK_STATE/os-release"
   mkdir -p "$FL_PROC_DIR"
+  # the memory size the CLI reads (a test of its own sets FL_MEMINFO again): 16 GB, never this machine's
+  export FL_MEMINFO="$MOCK_STATE/meminfo"
+  printf 'MemTotal:       16777216 kB\n' >"$FL_MEMINFO"
   printf 'Linux version 6.6.0-microsoft-standard-WSL2 (root@build) (gcc) #1 SMP\n' >"$FL_PROC_VERSION"
   printf 'NAME="Ubuntu"\nID=ubuntu\nID_LIKE=debian\nVERSION_ID="24.04"\n' >"$FL_OS_RELEASE"
   # wslinfo: the mock's networking mode (MOCK_WSL_NETMODE, mirrored unless a test says nat), never this machine's

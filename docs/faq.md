@@ -1,6 +1,6 @@
 ---
 title: "FAQ"
-description: "Short answers to common questions: Docker, existing benches, sudo, what uninstall removes, ports, reboots and where the logs are."
+description: "Short answers to common questions: Docker, existing benches, sudo, what uninstall removes, ports, reboots, a slow Mac and where the logs are."
 ---
 
 Each answer links to the page that has the detail.
@@ -35,6 +35,41 @@ removes BenchBar and keeps your benches. See [Uninstall](uninstall.md).
 A bench that was running comes back. It restarts after a crash and pauses
 with a notification when it keeps crashing. See
 [Benches and sites](guides/benches-and-sites.md).
+
+## My Mac is slow after installing BenchBar
+
+A bench that starts at login, with MariaDB and Redis, uses about 1 to 1.5 GB
+of RAM all day, also when you do not use it. On a Mac with 8 GB that is a
+large part of the memory, and the Mac gets slow, with `python` high in
+Activity Monitor. Check what runs:
+
+```bash
+benchbar status          # state, and the memory it uses now
+benchbar status --json   # the same, as "memory" (bytes)
+benchbar doctor          # warns "Low RAM at login" on 8 GB or less
+```
+
+To stop it:
+
+- **The bench.** `benchdown` stops it now. `benchbar autostart off` keeps it
+  from starting at login; `benchup` starts it when you want it. A new
+  install on a Mac with 8 GB of RAM or less already has autostart off. Turn
+  it on with `benchbar install --autostart on` or `benchbar autostart on`.
+- **MariaDB.** The install starts Homebrew's MariaDB at login, because
+  `benchup` and every site need it. `brew services stop mariadb@10.11`
+  stops it until you start a bench again; `benchup` starts what it needs.
+  Do this only when no other tool on the Mac uses that MariaDB.
+- **Memory pressure.** Quit a program you do not use and look at the
+  Memory Pressure graph in Activity Monitor: green is fine, yellow or red
+  means the Mac is swapping.
+- **`trustd` or `syspolicyd` at a high CPU** just after a large install is
+  usually the system checking the many new files once. It settles in a few
+  minutes and is not the bench.
+
+If you chose to keep the bench running at login, `benchbar doctor --ack
+low_ram_autostart` silences the warning. See the check in
+[Doctor checks](reference/doctor/service-checks.md#low_ram_autostart) and the
+[`autostart` command](reference/cli/other.md#autostart).
 
 ## Port 8000 is busy. What now?
 
