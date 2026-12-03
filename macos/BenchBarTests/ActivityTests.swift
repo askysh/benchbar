@@ -252,6 +252,38 @@ struct ActivityTests {
         #expect(workbench.result?.succeeded == true && workbench.leaseRetry == nil)
     }
 
+    /// The note of a rollback is added through `finish`, so the run "Break Lease" starts ends with it too, and the lists it
+    /// reloads are read again after that run.
+    @Test func aRollbackAfterBreakLeaseKeepsItsNoteAndReloadsItsLists() async throws {
+        let (workbench, bench, runner) = try await workbench()
+        base.cli.answer("site rollback", .init(exitCode: 1, stdout: "", stderr: leaseText))
+        base.cli.answer("site backups", json: try Fixture.string("site-backups"))
+        base.cli.answer("site snapshots", json: try Fixture.string("snapshots"))
+        _ = await workbench.rollBack("v16two", to: "20261120_160102-before-upgrade", noMigrate: true, token: "TOKEN", on: bench)
+        #expect(workbench.result?.lease?.holder == "claude-qa" && workbench.result?.note == nil && workbench.leaseRetry != nil)
+        base.cli.answer("site rollback", json: try Fixture.string("snapshot-rollback"))
+        let readsBefore = runner.calls.filter { $0.arguments.starts(with: ["site", "snapshots"]) || $0.arguments.starts(with: ["site", "backups"]) }.count
+        await workbench.breakLease()
+        let result = try #require(workbench.result)
+        #expect(result.succeeded && result.lease == nil && result.title == "Roll back v16two")
+        #expect(result.note?.contains("20260929_100003-before-rollback") == true, "the undo point is named after Break Lease too")
+        let readsAfter = runner.calls.filter { $0.arguments.starts(with: ["site", "snapshots"]) || $0.arguments.starts(with: ["site", "backups"]) }.count
+        #expect(readsAfter > readsBefore, "the snapshot and backup lists are read again after the run Break Lease started")
+    }
+
+    /// A change that has a scope keeps it when "Break Lease" runs it again: the banner shows where the change was started.
+    @Test func aChangeKeepsItsScopeThroughBreakLease() async throws {
+        let (workbench, bench, _) = try await workbench()
+        base.cli.answer("profile create", .init(exitCode: 1, stdout: "", stderr: leaseText))
+        await workbench.change("Create team profile acme", on: bench, scope: Workbench.profilesScope) { client throws(CLIError) in
+            try await client.createProfile("acme", fromBench: bench.path)
+        }
+        #expect(workbench.result?.scope == Workbench.profilesScope && workbench.leaseRetry != nil)
+        base.cli.answer("profile create", json: #"{"schema_version":1}"#)
+        await workbench.breakLease()
+        #expect(workbench.result?.succeeded == true && workbench.result?.scope == Workbench.profilesScope, "not the bench path")
+    }
+
     @Test func aFailureThatIsNoLeaseOffersNothingToBreak() async throws {
         let (workbench, bench, _) = try await workbench()
         base.cli.answer("site default", .init(exitCode: 1, stdout: "", stderr: "[FAIL] No site 'x'"))

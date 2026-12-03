@@ -442,3 +442,76 @@ fl_proc_measure_v() {
   done <<<"$FL_PS_SNAP"
   printf -v "$var" '%s' "$out"
 }
+
+# ------------------------------------------------------------- memory (low RAM Macs)
+
+# A Mac or a Linux machine with this much memory or less is a "low RAM" machine: a bench that
+# starts at login, with MariaDB, takes a large part of it for nothing (issues 306, 307, 308).
+FL_LOW_RAM_BYTES=8589934592
+
+# fl_ram_total_bytes_v VAR: the memory of this machine in bytes (sysctl hw.memsize on a Mac,
+# MemTotal of /proc/meminfo on Linux), empty when it cannot be read
+fl_ram_total_bytes_v() {
+  local __v="" __k __n __rest
+  if fl_is_linux; then
+    while read -r __k __n __rest; do
+      if [[ "$__k" == "MemTotal:" && "$__n" =~ ^[0-9]+$ ]]; then __v=$((__n * 1024)); break; fi
+    done <"${FL_MEMINFO:-/proc/meminfo}" 2>/dev/null || true
+  else
+    __v="$(sysctl -n hw.memsize 2>/dev/null || true)"
+    [[ "$__v" =~ ^[0-9]+$ ]] || __v=""
+  fi
+  printf -v "$1" '%s' "$__v"
+}
+
+# fl_ram_is_low BYTES: 0 when BYTES is a known size of 8 GB or less
+fl_ram_is_low() { [[ "$1" =~ ^[0-9]+$ && "$1" -le "$FL_LOW_RAM_BYTES" ]]; }
+
+# fl_autostart_default_v VAR [BYTES]: "off" on a low RAM machine, else "on" (also when the size is
+# unknown: the default of every release before this one). BYTES is read when it is not given.
+fl_autostart_default_v() {
+  local __b="${2-}"
+  [[ -n "$__b" ]] || fl_ram_total_bytes_v __b
+  if fl_ram_is_low "$__b"; then printf -v "$1" '%s' off; else printf -v "$1" '%s' on; fi
+}
+
+# fl_gb_text_v VAR BYTES: BYTES in GB (1024 MiB) rounded to the nearest half, "8 GB", "1.5 GB", "under 0.5 GB".
+# Coarse on purpose: doctor acknowledges a warning by its message, and a figure that moved with every
+# megabyte would end the acknowledgement at once.
+fl_gb_text_v() {
+  local halves=$(( ($2 * 2 + 536870912) / 1073741824 ))
+  if [[ "$halves" -le 0 ]]; then printf -v "$1" '%s' "under 0.5 GB"
+  elif [[ $((halves % 2)) -eq 0 ]]; then printf -v "$1" '%s' "$((halves / 2)) GB"
+  else printf -v "$1" '%s' "$((halves / 2)).5 GB"; fi
+}
+
+# fl_ram_use_v VAR ROOT_PID: what the processes use right now, "BENCH_KB MARIADB_KB REDIS_KB"
+# (resident memory, one ps): BENCH_KB is ROOT_PID (the bench's runner) and everything below it,
+# its own Redis and the workers included; MARIADB_KB every mariadbd or mysqld; REDIS_KB the
+# redis-server processes that are not part of the bench's tree (Homebrew's, another bench's).
+# ROOT_PID may be empty (a bench that does not run: BENCH_KB is 0). Empty when ps says nothing.
+fl_ram_use_v() {
+  local var="$1" root="${2:-}" snap table="" pid ppid rss comm name closure=" " ram_closure
+  local bench=0 db=0 redis=0
+  snap="$(ps -axo pid=,ppid=,rss=,comm= 2>/dev/null || true)"
+  if [[ -z "$snap" ]]; then printf -v "$var" '%s' ""; return 0; fi
+  if [[ "$root" =~ ^[0-9]+$ ]]; then
+    while read -r pid ppid _; do
+      [[ "$pid" =~ ^[0-9]+$ && "$ppid" =~ ^[0-9]+$ ]] && table="${table}${pid} ${ppid}"$'\n'
+    done <<<"$snap"
+    fl_proc_closure_v ram_closure "$table" "$root"
+    closure=" ${ram_closure//$'\n'/ } "
+  fi
+  while read -r pid ppid rss comm; do
+    [[ "$pid" =~ ^[0-9]+$ && "$rss" =~ ^[0-9]+$ ]] || continue
+    name="${comm##*/}"
+    if [[ "$closure" == *" ${pid} "* ]]; then bench=$((bench + rss))
+    else
+      case "$name" in
+        mariadbd|mysqld) db=$((db + rss)) ;;
+        redis-server) redis=$((redis + rss)) ;;
+      esac
+    fi
+  done <<<"$snap"
+  printf -v "$var" '%s' "${bench} ${db} ${redis}"
+}

@@ -11,6 +11,23 @@ if [[ "${1:-}" == -s && "${2:-}" == info ]]; then
   if [[ -f "${MOCK_STATE:-/nonexistent}/pf_enabled" ]]; then printf 'Status: Enabled for 0 days 00:01:00           Debug: Urgent\n'; else printf 'Status: Disabled\n'; fi
   exit 0
 fi
+# like the real pf, a rules file whose last line has no newline is a syntax error on that line (#453),
+# printed after the notices every "pfctl -f" prints
+prev=""
+for a in "$@"; do
+  if [[ "$prev" == -f && -s "$a" && -n "$(tail -c 1 "$a")" ]]; then
+    printf 'pfctl: Use of -f option, could result in flushing of rules\npresent in the main ruleset added by the system at startup.\nSee /etc/pf.conf for further details.\n\nNo ALTQ support in kernel\nALTQ related functions disabled\n' >&2
+    printf '%s:%s: syntax error\npfctl: Syntax error in config file: pf rules not loaded\n' "$a" "$(awk 'END { print NR }' "$a")" >&2
+    exit 1
+  fi
+  prev="$a"
+done
+# while $MOCK_STATE/pfctl_load_fails exists, loading ("-E") fails the same way, whatever the file holds
+if [[ "${1:-}" == -E && -f "${MOCK_STATE:-/nonexistent}/pfctl_load_fails" ]]; then
+  printf 'pfctl: Use of -f option, could result in flushing of rules\npresent in the main ruleset added by the system at startup.\nSee /etc/pf.conf for further details.\n\nNo ALTQ support in kernel\nALTQ related functions disabled\n' >&2
+  printf '/etc/pf.anchors/com.benchbar.lan:7: syntax error\npfctl: Syntax error in config file: pf rules not loaded\n' >&2
+  exit 1
+fi
 if [[ "${1:-}" == -E ]]; then
   printf 'pf enabled\nToken : %s\n' "$(cat "${MOCK_STATE:-/nonexistent}/pf_token" 2>/dev/null || printf 4242)" >&2
 fi

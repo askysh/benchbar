@@ -173,6 +173,31 @@ struct RunTests {
         #expect(flow.finish(error: stale) == false)
     }
 
+    /// Output is data. A command that prints the CLI's own words for a stale plan has ended with an error; the sheet closes and
+    /// the banner has the result, it does not go back to Review Again.
+    @Test func aRunWhoseOutputSaysThePlanIsStaleIsNotAStalePlan() async throws {
+        let (workbench, bench, _) = try await workbench()
+        let request = RunRequest(command: try command("migrate"), site: "v16two", options: "")
+        base.cli.answer("run", json: #"{"schema_version":1,"command":"migrate","ok":false,"ran":true,"command_exit":1,"exit":1,"output_tail":"plan token expired\nThe plan changed since it was shown"}"#)
+        let end = await workbench.applyRun(request, token: "T", on: bench)
+        let message = try #require(end.error)
+        #expect(StalePlan.isStale(message), "the message holds the output, and so reads like a stale plan")
+        #expect(end.refusal == nil, "the CLI refused nothing: the command ran")
+        #expect(workbench.result?.succeeded == false && workbench.result?.output?.contains("plan token expired") == true)
+        var flow = PlanReviewFlow<RunPlan>()
+        _ = flow.review()
+        flow.read(.success(try BenchJSON.decode(RunPlan.self, from: Fixture.data("run-plan"))))
+        _ = flow.apply()
+        let closes = flow.finish(error: end.refusal)
+        #expect(closes, "the sheet closes")
+        #expect(flow.stage != .stale(message))
+
+        // the CLI's own refusal is still answered with Review Again
+        base.cli.answer("run", .init(exitCode: 1, stdout: "", stderr: "[FAIL] The plan token expired: a token is good for about an hour. Nothing was changed."))
+        let refused = await workbench.applyRun(request, token: "T", on: bench)
+        #expect(refused.refusal != nil && refused.refusal.map(StalePlan.isStale) == true && refused.refusal == refused.error)
+    }
+
     /// `benchbar run` is refused while a lease holds the site. "Break Lease" runs the same work again, and that run ends as
     /// the first would have: the short sentence and the output apart from it, not the one long message of the failure.
     @Test func aRunAfterBreakLeaseEndsAsTheRunItselfDoes() async throws {

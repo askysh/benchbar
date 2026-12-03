@@ -11,7 +11,7 @@
 # Groups (used by "benchbar service" versus "benchbar repair"):
 #   system, bench, service, site
 
-FL_CHECK_ORDER="brew formula_dates python_leaves mariadb_bind mariadb_utf8 pdf_engine redis_6379 cleanmymac mole app_copies full_disk_access env_python env_setuptools bench_version toolchain_node toolchain_yarn toolchain_uv mariadb_version toolchain_pkgconfig socketio assets apps_txt app_branch_policy app_update_pending app_add_pending dependency_behind apps_behind lock_parse lock_drift profile_outdated logs kept_backups bench_path honcho honcho_setuptools procfile bench_listen runner agent runner_heartbeat fork_safety scheduler stop_flag helpers cli_link cli_duplicate legacy_agents dead_agents hosts port_clash share_scheduler orphans ping site_not_served"
+FL_CHECK_ORDER="brew formula_dates python_leaves mariadb_bind mariadb_utf8 pdf_engine redis_6379 cleanmymac mole app_copies full_disk_access env_python env_setuptools bench_version toolchain_node toolchain_yarn toolchain_uv mariadb_version toolchain_pkgconfig socketio assets apps_txt app_branch_policy app_update_pending app_add_pending dependency_behind apps_behind lock_parse lock_drift profile_outdated logs kept_backups bench_path honcho honcho_setuptools procfile bench_listen runner agent runner_heartbeat fork_safety scheduler stop_flag low_ram_autostart helpers cli_link cli_duplicate legacy_agents dead_agents hosts port_clash share_scheduler orphans ping site_not_served"
 FL_LOG_WARN_MB="${FL_LOG_WARN_MB:-50}"
 # doctor --quick leaves these out: they start brew, python, node, bench, git
 # or ask the site, which takes seconds each; the JSON names them (skipped_checks)
@@ -84,6 +84,7 @@ fl_check_label() {
     share_scheduler) printf 'Share scheduler pause' ;;
     port_block) printf 'Port block' ;;
     scheduler) printf 'Scheduler' ;;
+    low_ram_autostart) printf 'Low RAM at login' ;;
     full_disk_access) printf 'Full Disk Access' ;;
     toolchain_node) printf 'Node' ;;
     formula_dates) printf 'Formula lifecycle' ;;
@@ -1292,6 +1293,58 @@ chk_scheduler() {
   else
     chk__set ok "off, scheduled jobs do not run (on: benchbar service --with-schedule)"
   fi
+}
+
+# fl_login_mariadb_p: Homebrew's MariaDB service starts at login: its agent file is in
+# ~/Library/LaunchAgents (brew services start writes it, brew services stop removes it). A file
+# test, no brew. Linux: not looked at here (the apt service starts at boot on every machine).
+fl_login_mariadb_p() {
+  fl_is_linux && return 1
+  [[ -e "$HOME/Library/LaunchAgents/homebrew.mxcl.${FL_MARIADB_FORMULA:-mariadb@10.11}.plist" ]]
+}
+
+# low_ram_autostart (issue 307): a Mac or Linux machine with 8 GB of RAM or less where the bench
+# (its agent has RunAtLoad) or Homebrew's MariaDB starts at login. They use about 1 to 1.5 GB all
+# day, whether or not anybody works on the bench. A WARN, never a FAIL, and acknowledged like any
+# other. The RAM in the message is rounded to half a GB (an acknowledgement ends when the message
+# changes); benchbar status --json has the exact figures. The only program it starts is one ps,
+# and only when it warns, so doctor --quick keeps it.
+chk_low_ram_autostart() {
+  local total gb items="" verb bench_at_login=0 db_at_login=0 label f use root="" kb_bench kb_db kb_redis gbuse fix action="" formula
+  fl_ram_total_bytes_v total
+  if [[ -z "$total" ]]; then chk__set ok "the memory of this machine could not be read: nothing to compare"; return 0; fi
+  fl_gb_text_v gb "$total"
+  if ! fl_ram_is_low "$total"; then chk__set ok "${gb} of RAM: enough to let the bench start at login"; return 0; fi
+  fl_agent_label_v label
+  fl_agent_file_v f "$label"
+  if [[ -f "$f" ]] && fl_autostart_enabled; then bench_at_login=1; fi
+  if fl_login_mariadb_p; then db_at_login=1; fi
+  if [[ "$bench_at_login$db_at_login" == "00" ]]; then
+    chk__set ok "${gb} of RAM, and neither the bench nor MariaDB starts at login"
+    return 0
+  fi
+  [[ "$bench_at_login" != "1" ]] || items="the bench"
+  [[ "$db_at_login" != "1" ]] || items="${items}${items:+ and }MariaDB"
+  verb=starts; [[ "$bench_at_login$db_at_login" != "11" ]] || verb=start
+  # what they use now: the runner's tree (when it runs), MariaDB and a Redis nobody started with the bench
+  fl_state_json_read
+  if [[ "$SJ_PID" =~ ^[0-9]+$ ]] && fl_pid_alive "$SJ_PID"; then root="$SJ_PID"; fi
+  fl_ram_use_v use "$root"
+  if [[ -n "$use" ]]; then
+    read -r kb_bench kb_db kb_redis <<<"$use"
+    fl_gb_text_v gbuse "$(( (kb_bench + kb_db + kb_redis) * 1024 ))"
+    [[ "$gbuse" == under* ]] || gbuse="about ${gbuse}"
+    chk__set warn "${gb} of RAM, and ${items} ${verb} at login: they use ${gbuse} now, also when you do not use the bench"
+  else
+    chk__set warn "${gb} of RAM, and ${items} ${verb} at login: they use 1 GB or more, also when you do not use the bench"
+  fi
+  if [[ "$bench_at_login" == "1" ]]; then
+    fix="$(fl_fix_cmd "$FL_SELF" autostart off --bench-dir "$FL_BENCH_DIR")"; action=autostart_off
+  else
+    formula="${FL_MARIADB_FORMULA:-mariadb@10.11}"
+    fix="brew services stop ${formula}   (only if no other bench or tool needs it)"
+  fi
+  CHK_FIX="$fix"; CHK_ACTION="$action"
 }
 
 chk_full_disk_access() {

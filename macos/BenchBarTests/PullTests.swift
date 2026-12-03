@@ -83,6 +83,23 @@ struct PullTests {
         #expect(!note.contains("differed from the plan"))
     }
 
+    /// The notes of a pull are added through `finish`, so the run "Break Lease" starts ends with them too.
+    @Test func aPullAfterBreakLeaseKeepsItsNote() async throws {
+        let (workbench, bench) = try await workbench()
+        let lease = "[FAIL] The bench \(v16) is leased by claude-qa until 2027-01-15T08:20:00Z (running the QA suite). Nothing was changed.\n"
+        base.cli.answer("pull", CommandOutput(exitCode: 1, stdout: "", stderr: lease))
+        let request = PullRequest(source: .folder("/Users/you/dl"), name: "erpdl")
+        let reviewed = try #require(PullStream.plan(in: try Fixture.lines("pull-plan")))
+        _ = await workbench.pull(request, reviewed: reviewed, on: bench)
+        #expect(workbench.result?.lease?.holder == "claude-qa" && workbench.result?.note == nil && workbench.leaseRetry != nil)
+        base.cli.answer("pull", .ok(try Fixture.lines("pull-done")))
+        await workbench.breakLease()
+        let result = try #require(workbench.result)
+        #expect(result.succeeded && result.lease == nil && result.title == "Pull erpdl")
+        let note = try #require(result.note)
+        #expect(note.contains("Neutralised: 1 email accounts") && note.contains("Administrator") && note.contains("Add Hosts Lines"))
+    }
+
     @Test func aCLIWithoutATokenStillGetsTheAfterTheFactNote() async throws {
         let (workbench, bench) = try await workbench()
         base.cli.answer("pull", .ok(try Fixture.lines("pull-done")))

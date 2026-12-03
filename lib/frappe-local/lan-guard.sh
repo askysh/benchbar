@@ -109,7 +109,8 @@ fl_lg_as_root() {
     esac
     # the step may have enabled pf before it failed: that reference is kept, so that remove can give it back
     fl_lg_pf_record "$FL_ROOT_OUTPUT"
-    last="$(printf '%s\n' "$FL_ROOT_OUTPUT" | grep -v '^[[:space:]]*$' | tail -n 1 || true)"
+    # what the step said, without the pf marks it repeats on stderr for fl_lg_pf_record
+    last="$(printf '%s\n' "$FL_ROOT_OUTPUT" | grep -v -e '^[[:space:]]*$' -e 'benchbar-pf-' | awk '{ printf "%s%s", (NR > 1 ? "; " : ""), $0 }' || true)"
     fl_die "The root step failed${last:+: ${last}}." "Run: ${manual}"
   fi
   fl_sudo_begin "$reason" || fl_die "sudo was not available, so nothing was changed." "Run in a terminal: ${manual}"
@@ -140,9 +141,17 @@ fl_lg_install_script() {
 put() {
   new="$1.benchbar.new"
   /bin/rm -f "$new"
-  printf '%s' "$2" >"$new"
+  printf '%s\n' "$2" >"$new"
   /bin/chmod 0644 "$new"
   "$chown" root:wheel "$new"
+  # pf parses the anchor before it takes the place of a working one, as nft -c does on Linux
+  if [ "$1" = "$anchor" ]; then
+    pf_check="$("$pfctl" -n -f "$new" 2>&1)" || {
+      printf '%s\n' "$pf_check" | grep -v -e '^[[:space:]]*$' -e 'Use of -f option' -e 'present in the main ruleset' \
+        -e 'See /etc/pf.conf' -e 'ALTQ' >&2 || true
+      /bin/rm -f "$new"; exit 1
+    }
+  fi
   /bin/mv -f "$new" "$1"
 }
 /bin/mkdir -p "${anchor%/*}"
@@ -172,8 +181,14 @@ pf_marks() {
 trap pf_marks EXIT
 pf_was=0
 case "$("$pfctl" -s info 2>/dev/null || true)" in *"Status: Enabled"*) pf_was=1 ;; esac
-pf_out="$("$pfctl" -E -a "$pf_anchor" -f "$anchor" 2>&1)" || { printf '%s\n' "$pf_out" >&2; exit 1; }
-printf '%s\n' "$pf_out" >&2
+# pf_said: what pfctl printed, without the notices every "pfctl -f" prints on macOS (the -f flush warning
+# and ALTQ), which would hide the line that matters
+pf_said() {
+  printf '%s\n' "$pf_out" | grep -v -e '^[[:space:]]*$' -e 'Use of -f option' -e 'present in the main ruleset' \
+    -e 'See /etc/pf.conf' -e 'ALTQ' || true
+}
+pf_out="$("$pfctl" -E -a "$pf_anchor" -f "$anchor" 2>&1)" || { pf_said >&2; exit 1; }
+pf_said >&2
 printf 'benchbar-pf-was-enabled %s\n' "$pf_was"
 pf_token="$(printf '%s\n' "$pf_out" | sed -n 's/^[Tt]oken *: *\([0-9][0-9]*\).*$/\1/p' | awk 'NR==1')"
 if [ -n "$pf_token" ]; then printf 'benchbar-pf-token %s\n' "$pf_token"; fi

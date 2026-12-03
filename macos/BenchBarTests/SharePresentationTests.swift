@@ -8,6 +8,17 @@ struct SharePresentationTests {
     private let red = SharePreflight(ok: false, checks: [ShareCheck(id: "local_network", status: .fail, fixAction: .openLocalNetworkSettings)])
     private let green = SharePreflight(ok: true, checks: [ShareCheck(id: "pf_active", status: .ok)])
 
+    // #454: merges left the seat switch block four times in the Sharing tab, so the switch showed four times
+    @Test func theSharingTabHasOneSeatSwitchAndOneSeatModeLine() throws {
+        let tab = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("BenchBar/Window/SharingTab.swift")
+        let source = try String(contentsOf: tab, encoding: .utf8)
+        #expect(source.components(separatedBy: "Toggle(SharePresentation.assignSeatsToggle").count - 1 == 1)
+        #expect(source.components(separatedBy: "SharePresentation.awake").count - 1 == 1)
+        #expect(source.components(separatedBy: "SharePresentation.seatsNeedNewerCLI").count - 1 == 1)
+    }
+
     @Test func aShareThatIsStartingCountsAsLiveForTheLabOffQuestion() {
         #expect(ShareStatus(state: .starting).isLive)
         #expect(ShareStatus(state: .on).isLive)
