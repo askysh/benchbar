@@ -21,8 +21,14 @@ enum AppMenus {
 
     /// The small menu of a right click on the menu bar item. `updateVersion`: an update is on offer.
     /// `updaterItem`: Sparkle's item, else the About pane's check.
-    static func statusMenu(target: AnyObject, actions: Actions, updateVersion: String?, updaterItem: NSMenuItem?) -> NSMenu {
+    /// `approvalRequests`: how many requests of an agent wait for the person; the first item opens them.
+    static func statusMenu(target: AnyObject, actions: Actions, updateVersion: String?, updaterItem: NSMenuItem?,
+                           approvalRequests: Int = 0, reviewApprovals: Selector? = nil) -> NSMenu {
         let menu = NSMenu()
+        if approvalRequests > 0, let reviewApprovals {
+            menu.addItem(withTitle: Wording.approvalRequestsMenu(approvalRequests), action: reviewApprovals, keyEquivalent: "").target = target
+            menu.addItem(.separator())
+        }
         if let updateVersion {
             menu.addItem(withTitle: String(localized: "Update to \(updateVersion)…"), action: actions.update, keyEquivalent: "").target = target
             menu.addItem(.separator())

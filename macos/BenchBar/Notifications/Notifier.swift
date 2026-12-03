@@ -48,6 +48,9 @@ nonisolated struct OutgoingNotice: Equatable, Sendable {
     /// The bench a click opens in the popover.
     var bench: String
     var sound: Bool
+    /// An approval request's notice: its category (the banner's actions) and its code, which a click opens.
+    var category: String? = nil
+    var approval: String? = nil
 }
 
 /// The three things BenchBar needs from the notification center.
@@ -56,6 +59,12 @@ nonisolated protocol NotificationCentering: Sendable {
     /// Shows the system's question. Returns when the person has answered.
     func requestPermission() async
     func add(_ notice: OutgoingNotice) async throws
+    /// Takes notices off the screen and out of Notification Center (a request that is answered or ran out).
+    func remove(identifiers: [String]) async
+}
+
+nonisolated extension NotificationCentering {
+    func remove(identifiers: [String]) async {}
 }
 
 nonisolated struct SystemNotificationCenter: NotificationCentering {
@@ -78,8 +87,16 @@ nonisolated struct SystemNotificationCenter: NotificationCentering {
         content.body = notice.body
         content.threadIdentifier = notice.thread
         content.userInfo = [Notifier.benchKey: notice.bench]
+        if let category = notice.category { content.categoryIdentifier = category }
+        if let approval = notice.approval { content.userInfo[Notifier.approvalKey] = approval }
         if notice.sound { content.sound = .default }
         try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: notice.identifier, content: content, trigger: nil))
+    }
+
+    func remove(identifiers: [String]) async {
+        let center = UNUserNotificationCenter.current()
+        center.removeDeliveredNotifications(withIdentifiers: identifiers)
+        center.removePendingNotificationRequests(withIdentifiers: identifiers)
     }
 }
 
@@ -106,6 +123,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     nonisolated static let benchKey = "bench"
+    /// The code of the approval request a notice is about (`ApprovalNotice`).
+    nonisolated static let approvalKey = "approval"
 
     private(set) var permission: Permission = .notAsked
     /// The last send the system refused, for Settings; nil after a send that worked.
@@ -113,6 +132,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// Called with the bench path when the user clicks a notification.
     @ObservationIgnored var onOpen: ((String) -> Void)?
+    /// Called with the request's code when the user clicks an approval notification or one of its buttons.
+    /// Every one of them opens the sheet with the whole plan: nothing is answered from the banner.
+    @ObservationIgnored var onOpenApproval: ((String) -> Void)?
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let center: any NotificationCentering
 
@@ -126,7 +148,10 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     /// popover is open) and reads the permission. It asks for nothing.
     @discardableResult
     func start(registerDelegate: Bool = true) -> Task<Void, Never> {
-        if registerDelegate { UNUserNotificationCenter.current().delegate = self }
+        if registerDelegate {
+            UNUserNotificationCenter.current().delegate = self
+            UNUserNotificationCenter.current().setNotificationCategories([ApprovalNotice.systemCategory()])
+        }
         return Task { await refresh() }
     }
 
@@ -159,6 +184,17 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         let notice = OutgoingNotice(identifier: text.identifier, title: text.title, body: text.body, thread: text.thread,
                                     bench: bench.path, sound: alert != .recovered)
         Task { await deliver(notice) }
+    }
+
+    /// The notice of an approval request. The banner's buttons only open the sheet.
+    @discardableResult
+    func post(_ request: ApprovalRequest) async -> Delivery {
+        await deliver(ApprovalNotice.make(request))
+    }
+
+    /// Takes the notice of a request off the screen: it was answered, or it ran out.
+    func withdraw(_ request: ApprovalRequest) async {
+        await center.remove(identifiers: [ApprovalNotice.identifier(request)])
     }
 
     /// The one way out for every notice (bench alerts and room notices).
@@ -202,6 +238,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        if let code = response.notification.request.content.userInfo[Self.approvalKey] as? String {
+            guard response.actionIdentifier != UNNotificationDismissActionIdentifier else { return }
+            await MainActor.run { self.onOpenApproval?(code) }
+            return
+        }
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
               let path = response.notification.request.content.userInfo[Self.benchKey] as? String else { return }
         await MainActor.run { self.onOpen?(path) }

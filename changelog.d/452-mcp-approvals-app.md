@@ -1,0 +1,3 @@
+### Mac app
+
+- BenchBar asks you when an agent's apply needs your approval outside its client. A notification reads "An agent asks to run benchbar_app_add on main-v16-bench" and names the code. Its two buttons and a click open a window with the tool, the bench, the arguments, the whole plan and the time left, and there you choose Approve or Reject. Nothing is answered from the banner, and Return does not approve. A request that runs out, or that you answer in a terminal, ends its window with a short line. When notifications are off the window opens by itself. At rest the app starts no process for this: it watches the requests folder and reads `benchbar approvals --json` only while a request file is there (#452).
