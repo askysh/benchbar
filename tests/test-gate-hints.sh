@@ -50,6 +50,8 @@ profile remove|as install
 labs on|as install (labs is global, not a bench's)
 labs off|as install
 lan-guard|as install (the firewall rule is the computer's, not a bench's)
+approve|an answer to an approval request of benchbar mcp, on no bench: a person's decision, refused before the gate under --for-agent (approvals.sh)
+reject|as approve
 share join|a guest's share commands act on a room of another computer, on no bench (fl_share_guest_sub)
 share leave|as share join
 share forget|as share join"
