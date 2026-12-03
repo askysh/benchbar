@@ -452,6 +452,13 @@ Resolve & Start flow. Do not bypass conflicts by killing unrelated processes.
   So do not set `BENCHBAR_SUDO`, `BENCHBAR_NONINTERACTIVE=0` or
   `BENCHBAR_APP_PID` yourself to get past a refusal; the rule is yours to
   keep, and the command is the person's to run.
+- Approvals are the person's. When an apply tool answers that the person
+  has not answered yet (`approval.state` is `pending`, with a code), tell the
+  person the code and wait for them; call the tool again after they say they
+  answered. Never run `benchbar approve` or `benchbar reject` (they refuse
+  `--for-agent`, `mcp`, `BENCHBAR_NONINTERACTIVE` and a run without a
+  terminal), never set `BENCHBAR_APPROVER`, and never write into
+  `mcp-approvals/` in the state folder.
 - Open as is the person's choice. Never run `benchbar site open-as on`
   (it refuses an agent anyway, but a process of the same user can set
   the variables that tell the CLI a person is at the keyboard, so the rule is

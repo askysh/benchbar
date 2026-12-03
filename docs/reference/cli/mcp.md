@@ -88,16 +88,55 @@ How an agent should use them is in
   cancel every request at once. For such a client, set
   `BENCHBAR_MCP_ELICIT=off` in the server's environment, for example
   `claude mcp add benchbar -e BENCHBAR_MCP_ELICIT=off -- benchbar mcp`.
-  The apply then has the gates of a client that cannot ask. The
+  The apply then has the gates of a client that cannot ask: an approval
+  outside the client (next point). The
   question holds the whole plan; a plan over 20000 characters is cut
   with a note that says how much was cut and that the plan tool's result
   has the rest. A plan record older than a day is not accepted, whatever
-  the state folder still holds. With a client that cannot ask, the gate
-  is that client's own approval of the apply tool, which all four mark as
-  destructive. A client that accepts every elicitation by itself, with
-  no person looking at it, defeats this gate: the answer `accept` with
-  `approve: true` cannot be told from a person's. Use a client that shows
-  the question to a person, and keep the apply tools on "ask".
+  the state folder still holds. A client that accepts every elicitation
+  by itself, with no person looking at it, defeats the question: the
+  answer `accept` with `approve: true` cannot be told from a person's.
+  Use a client that shows the question to a person, and keep the apply
+  tools on "ask".
+- An approval outside the client. `BENCHBAR_MCP_APPROVAL` in the server's
+  environment chooses how an apply is approved. `layered` (the default)
+  asks through the client when it can (the point above). When the client
+  cannot ask, or answered that it could not (a cancel within a second, or
+  an error), the server writes an approval request to `mcp-approvals/` in
+  the state folder (0700; one 0600 JSON file per request) and the apply
+  runs only after a person approves that request in BenchBar. The call
+  waits for the answer up to `BENCHBAR_MCP_APPROVAL_WAIT` seconds (45, under
+  the 60 seconds that Codex gives a tool call), with a progress
+  notification when the client passed a `progressToken`. If nobody answered
+  in time, the result is an error with `exit` 1 and
+  `approval: {state: "pending", code, id, expires}` in `structuredContent`.
+  It says that the person has not answered yet. The agent tells the person
+  the code and calls the tool again with the same arguments after they
+  answered: the same request is found, and nothing is asked twice. A
+  request is for one tool, the exact arguments and one plan token, so other
+  arguments or another token make another request. It stays open for
+  `BENCHBAR_MCP_APPROVAL_TTL` seconds (600), is used once by the apply that
+  runs, and the files are removed after a day. A rejected request refuses
+  the call ("The person rejected the tool in BenchBar"); an expired one
+  refuses it and tells the agent to make the plan again. A decline, or a
+  cancel that took longer than a second, in the client's own question is
+  still a refusal and makes no request, because it can be the person. The
+  person answers with `benchbar approvals` (read only), `benchbar approve
+  CODE` and `benchbar reject CODE` in a terminal, on any platform. These
+  two are a person's decision, as `lan-guard` is: they refuse
+  `--for-agent`, `benchbar mcp`, `BENCHBAR_NONINTERACTIVE=1` and a run
+  without a terminal, and `--yes` never skips the question of `approve`.
+  The BenchBar app and the tray will answer the same way (an app run is
+  accepted with `BENCHBAR_APPROVER=app` and the app's process, as for
+  `lan-guard`). `BENCHBAR_MCP_APPROVAL=client` keeps the behaviour of
+  0.9.0 for headless use: the client's question when it can ask, else the
+  client's own approval of the apply tool (which all the apply tools mark as
+  destructive) is the only gate. Limits: an agent that owns a shell and a
+  pseudo terminal can type `benchbar approve` itself, because it is the
+  same user. The refusal stops an honest agent and an agent run without a
+  terminal, and AGENTS.md says that approvals are the person's. The code
+  only matches the request in BenchBar with the one in the chat. It is not
+  a secret.
 - The tools that change a bench act only on a bench benchbar knows:
   registered (`benchbar register`), remembered or with a service of its
   own (`adopted` in `benchbar_list`). A folder that only looks like a
@@ -338,5 +377,8 @@ JSON: `document` is one JSON line, `stream` is JSON lines ending in a `done` lin
 
 | Command | Environment variable | What it does |
 |---|---|---|
+| `mcp` | `BENCHBAR_MCP_APPROVAL` | layered (the default): an apply that the client cannot ask the person about waits for an approval in BenchBar (benchbar approve CODE). client: the behaviour of 0.9.0, no request; the client's own approval of the tool is the gate (headless use). |
+| `mcp` | `BENCHBAR_MCP_APPROVAL_WAIT` | Seconds one apply call waits for the person's answer to its approval request (default 45, under the 60 seconds of Codex). Then it answers that the person has not answered yet, and the agent calls again. |
+| `mcp` | `BENCHBAR_MCP_APPROVAL_TTL` | Seconds an approval request stays open (default 600). Then it is expired and the agent makes its plan again. |
 | `mcp` | `BENCHBAR_MCP_APPLY_DELAY` | Seconds a plan must have been returned before its apply is accepted (default 5; 0 turns the wait off). |
 <!-- /generated:cli-commands -->

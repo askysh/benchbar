@@ -310,8 +310,9 @@ add only repos you trust, and read the plan:
    check: the token must come from a plan it returned, at least 5 seconds
    ago, so a plan and its apply cannot run in one batch. And when your
    client supports MCP elicitation, the apply asks you itself, with the
-   plan in the question, and runs only on your yes. Without elicitation
-   the gate is your client's approval of the apply tool: keep it on
+   plan in the question, and runs only on your yes. Without elicitation,
+   you approve it in BenchBar (see [Approving from BenchBar](#approving-from-benchbar)).
+   Keep your client's approval of the apply tools on
    "ask" for `benchbar_app_add` and the other apply tools, and do not
    auto approve them. The same holds for elicitation: a client that
    answers every question by itself, with nobody looking, defeats the
@@ -338,6 +339,48 @@ bench benchbar does not know. A folder that only looks like a bench
 under `~` or `~/dev` is listed with `adopted: false` and is refused:
 register it first in a terminal with `benchbar register PATH`, or name it
 in your client's setup for that server (`benchbar mcp --allow-bench PATH`).
+
+## Approving from BenchBar
+
+Some clients cannot show the question that asks you to approve an apply:
+they do not support MCP elicitation, or they cancel it at once. For such a
+client, benchbar does not apply the plan on the strength of the client's own
+tool approval alone. It makes an approval request and gives the agent a
+six character code. The apply runs only after you approve that request.
+
+1. The agent calls an apply tool, for example `benchbar_app_add`. The
+   result says that you have not answered yet and names the code, for
+   example `K7P2QX`. Nothing was changed.
+2. Read the agent's plan in the chat, then answer in a terminal, on any
+   platform:
+
+   ```bash
+   benchbar approvals          # the requests that wait, with their codes
+   benchbar approve K7P2QX     # shows the tool, the arguments and the plan, then asks y/N
+   benchbar reject K7P2QX      # refuses it
+   ```
+
+   `approve` asks every time. `--yes` does not skip the question. An
+   agent cannot run these two commands: they refuse `--for-agent`, the MCP
+   server and a run without a terminal. Never let an agent run them for you.
+3. Tell the agent that you answered. It calls the same tool again with the
+   same arguments. The request is found, and an approved one runs the apply
+   once. A rejected or expired request refuses the call, and the agent
+   makes the plan again. A request is open for 10 minutes.
+
+If you answer while the agent still waits (up to 45 seconds), its call
+goes on by itself. The BenchBar app and the Windows tray will show the same
+requests in a notification and a sheet with the whole plan. Until then,
+use the terminal.
+
+The code is not a secret: it only lets you match the request in BenchBar with
+the one the agent names. An agent that has a shell and a pseudo terminal
+could type `benchbar approve` itself, because it runs as you. The refusal
+stops an honest agent, not a determined one. So keep the rule: approvals are
+yours. To keep the behaviour of 0.9.0 (no request; the client's own tool
+approval is the only gate, for headless use), set `BENCHBAR_MCP_APPROVAL=client`
+in the server's environment. The
+[MCP reference](../reference/cli/mcp.md) has the details.
 
 ## Long runs and op_id
 

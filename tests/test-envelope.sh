@@ -63,7 +63,7 @@ NO_JSON=" fg watch console db docs mcp help mariadb-password path site app lock 
 # $B is the bench, $NOBENCH a folder that is no bench; @TOKEN@ is the token of `ports plan` for the bench.
 # The rows run in this order, on one fixture bench: up before open and users, create before export and import.
 # The last field is for a row that cannot exit 0 for an agent: a person's decision (labs on, share setup, start,
-# code, invite, open-as and teardown, a guest's join, leave and forget, lan-guard remove and allow-node) is refused under --for-agent with exit 1
+# code, invite, open-as and teardown, a guest's join, leave and forget, lan-guard remove and allow-node, approve and reject) is refused under --for-agent with exit 1
 # (2 for labs on), and with nothing shared (a person has to start it) the commands of a room refuse with exit 1.
 # a lease needs a holder name under --for-agent (lease take refuses an agent without one)
 export BENCHBAR_CALLER=envelope-test
@@ -145,6 +145,9 @@ lan-guard install|lan-guard install --dry-run|lan-guard install
 lan-guard status|lan-guard status|-
 lan-guard remove|lan-guard remove|lan-guard remove|1
 lan-guard allow-node|lan-guard allow-node|lan-guard allow-node|1
+approvals|approvals|approvals --bogus
+approve|approve ABCDEF|approve|1
+reject|reject ABCDEF|reject|1
 share setup|share setup --dry-run|share setup --site nosuchsite|1
 share users|share users|share users --site nosuchsite
 share preflight|share preflight --static|-|1

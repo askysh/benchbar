@@ -193,6 +193,9 @@ note~mcp~It offers read tools, up, down, restart, and changes made from a review
 flag~mcp~--print-agents-md~~Print a snippet for a project's AGENTS.md or CLAUDE.md and exit.
 flag~mcp~--calls~[N]~Print the last N (default 50) lines of the audit log of MCP calls (mcp-calls.jsonl in the state folder) and exit.
 flag~mcp~--allow-bench~PATH~Let the changing tools act on this bench folder although benchbar does not know it (repeatable; the environment variable BENCHBAR_MCP_ALLOW_BENCH holds a : separated list). A person's choice, never a tool argument.
+env~mcp~BENCHBAR_MCP_APPROVAL~layered (the default): an apply that the client cannot ask the person about waits for an approval in BenchBar (benchbar approve CODE). client: the behaviour of 0.9.0, no request; the client's own approval of the tool is the gate (headless use).
+env~mcp~BENCHBAR_MCP_APPROVAL_WAIT~Seconds one apply call waits for the person's answer to its approval request (default 45, under the 60 seconds of Codex). Then it answers that the person has not answered yet, and the agent calls again.
+env~mcp~BENCHBAR_MCP_APPROVAL_TTL~Seconds an approval request stays open (default 600). Then it is expired and the agent makes its plan again.
 env~mcp~BENCHBAR_MCP_APPLY_DELAY~Seconds a plan must have been returned before its apply is accepted (default 5; 0 turns the wait off).
 cmd~op~benchbar op status|list|wait ...~The long runs: every run that changes things has an op_id (in its plan, step, progress and done lines) and a record that benchbar remembers (the newest 100).~no~no~no~no~none
 cmd~op status~benchbar op status [OP_ID] [--json]~One operation (its command, bench, site, state, last step, last progress, exit, log), or the ten newest.~no~no~no~no~document
@@ -520,6 +523,16 @@ flag~lease renew~--json~~JSON lines, ending in a done line with the lease.
 cmd~lease list~benchbar lease list [--bench PATH] [--json]~The active leases of every bench, or of one. The id is shown to the lease's holder only (BENCHBAR_CALLER); for anyone else it is null.~no~no~no~no~document
 flag~lease list~--bench~PATH~Only the leases of this bench.
 flag~lease list~--json~~One JSON document.
+cmd~approvals~benchbar approvals [--json]~The approval requests of benchbar mcp that wait for a person: a request is made when an MCP client cannot ask the person itself. Read only.~no~no~no~no~document
+note~approvals~Each has a code, the tool, the arguments, the plan, the client and the time left (10 minutes by default). The person answers it in the BenchBar app, in the tray or with benchbar approve CODE and benchbar reject CODE.
+flag~approvals~--json~~One document: approvals[], each with id, code, tool, arguments, plan_tool, plan, bench, client, created, expires, expires_in and state.
+cmd~approve~benchbar approve CODE [--json]~Approve an approval request: it shows the tool, the arguments and the plan, asks y/N, and lets the agent's next call of the tool apply that plan once.~yes~no~no~yes~stream
+note~approve~A person's decision, as lan-guard: refused under BENCHBAR_NONINTERACTIVE, --for-agent and mcp, and without a terminal (unless the BenchBar app or the tray made the run). An agent never runs it.
+flag~approve~--yes~~Accepted and ignored: approve always asks. The app has asked already, in its own sheet.
+flag~approve~--json~~JSON lines, ending in a done line with the request (state approved, decided_by).
+cmd~reject~benchbar reject CODE [--json]~Refuse an approval request: the agent's next call of the tool is told that the person rejected it and that nothing was changed.~yes~no~no~yes~stream
+note~reject~A person's decision, as approve: refused under BENCHBAR_NONINTERACTIVE, --for-agent and mcp, and without a terminal (unless the BenchBar app or the tray made the run). It asks nothing.
+flag~reject~--json~~JSON lines, ending in a done line with the request (state rejected, decided_by).
 cmd~notices~benchbar notices [--json] [--dismiss ID|--all]~The notices an update left: a default that changed, how to switch back and where it is explained. Each shows once in the terminal after the update and stays in status --json until dismissed.~no~no~no~no~document
 flag~notices~--json~~One JSON document: notices[] with id, title, text, switch_back, doc and since.
 flag~notices~--dismiss~ID~Hide one notice (also in the BenchBar app). An id that is already hidden is unchanged.
@@ -1011,6 +1024,7 @@ fl_json_mode_resolve() {
     # one document, like share code: a stream closes stdin, and the app and the tray send the room code there
     "share join") FL_JSON_MODE=doc ;;
     "lan-guard"|"lan-guard install"|"lan-guard remove"|"lan-guard allow-node") FL_JSON_MODE=stream ;;
+    approve|reject) FL_JSON_MODE=stream ;;
     "lan-guard status"|wait) FL_JSON_MODE=doc ;;
     "labs on"|"labs off") FL_JSON_MODE=stream ;;
     "lease take"|"lease release"|"lease renew") FL_JSON_MODE=stream ;;
@@ -1115,6 +1129,9 @@ fl_noninteractive_preflight() {
       # a room is somebody's site with real data, and the code is typed by the person it was given to
       fl_need "a person at a terminal" "joining and leaving a room is a person's decision; run benchbar share ${ARGS[0]} in a terminal"
       ;;
+    "approve "*|"reject "*)
+      # the answer to an approval request is the person's (approvals.sh): refused before anything is read
+      fl_need "a person at a terminal" "benchbar ${COMMAND} answers for the person; they run it in a terminal (benchbar approvals lists the requests)" ;;
     "lan-guard install"|"lan-guard remove"|"lan-guard allow-node")
       # sudo for the pf anchor or the firewall: a person's decision, refused before anything is asked (U3)
       fl_need "a person at a terminal" "benchbar lan-guard ${ARGS[0]} runs sudo; run it in a terminal"
