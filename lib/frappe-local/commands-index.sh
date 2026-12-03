@@ -135,7 +135,7 @@ FL_CMDX_lease__release='no~no~no~yes~stream'
 FL_CMDX_lease__renew='no~no~no~yes~stream'
 FL_CMDX_lease__list='no~no~no~no~document'
 FL_CMDX_notices='no~no~no~no~document'
-FL_CMDF_install=' --background --profile= --bundle= --port-offset= --make-default --repair-bench --allow-windows-fs --scratch --ttl= --allow-unsupported-distro --offline --frappe-commit= --erpnext-commit= --dry-run --apply= --yes --secrets-stdin --json'
+FL_CMDF_install=' --background --profile= --bundle= --port-offset= --make-default --repair-bench --allow-windows-fs --scratch --ttl= --autostart= --allow-unsupported-distro --offline --frappe-commit= --erpnext-commit= --dry-run --apply= --yes --secrets-stdin --json'
 FL_CMDF_adopt=' --port-offset= --make-default --allow-windows-fs --dry-run --yes --secrets-stdin --json'
 FL_CMDF_service=' --with-schedule --without-schedule --port-offset= --dry-run --apply='
 FL_CMDF_mariadb_password=' --yes'
@@ -225,5 +225,5 @@ FL_CMDF_lease__release=' --json'
 FL_CMDF_lease__renew=' --for= --json'
 FL_CMDF_lease__list=' --bench= --json'
 FL_CMDF_notices=' --json --dismiss= --all'
-FL_CMD_TABLE_BYTES=66371
+FL_CMD_TABLE_BYTES=66661
 FL_CMD_INDEXED=1

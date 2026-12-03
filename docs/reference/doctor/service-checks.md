@@ -137,6 +137,29 @@ Fix: `benchbar logs`, fix the cause, then `benchup`. For `broken`:
 doctor` names the process; free the port or run `benchbar ports setup`,
 then `benchup`.
 
+### low_ram_autostart
+
+A Mac or Linux machine with 8 GB of RAM or less where the bench starts at
+login (its agent has `RunAtLoad`, which is what `autostart on` means) or
+Homebrew's MariaDB service starts at login (its agent file is in
+`~/Library/LaunchAgents`). They use about 1 to 1.5 GB of RAM all day, also
+when nobody works on the bench. It is a warning, never a failure. With more
+than 8 GB of RAM the check is `ok`.
+
+The message says how much they use now, rounded to half a GB, from one `ps`
+(the bench's processes, `mariadbd` and a Redis that is not the bench's).
+`benchbar status --json` has the exact numbers in `memory`. The rounding is
+on purpose: [`doctor --ack`](../../guides/doctor-and-repair.md) lasts until
+the message changes, so a figure that moved with every megabyte would end it
+at once. `doctor --quick` keeps this check.
+
+Fix: `benchbar autostart off`. `repair` offers it as a question (the
+action `autostart_off`) and never turns it off under `--yes` or without a
+terminal. When only MariaDB starts at login the fix is
+`brew services stop mariadb@10.11`, which `repair` does not run, because
+another bench or tool may need it. To keep a setup you chose, run
+`benchbar doctor --ack low_ram_autostart`.
+
 ### helpers
 
 The `# >>> benchbar >>>` block in `~/.zshrc` (`$ZDOTDIR/.zshrc` when
