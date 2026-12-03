@@ -488,6 +488,15 @@ fl_op_wait_cmd() {
     sleep "$poll"
   done
   case "$eff" in done|failed|interrupted) fl_op_result_v result "$id" ;; esac
+  # a detached run finishes its record and then prints its done line (repair, #413): give that line a moment, so a
+  # reader of the output file right after op wait finds it
+  if [[ -z "$result" && ( "$eff" == "done" || "$eff" == "failed" ) && "$rec" == *'"background":true'* ]]; then
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25; do
+      sleep 0.2
+      fl_op_result_v result "$id"
+      [[ -z "$result" ]] || break
+    done
+  fi
   if [[ "$OPT_JSON" == "1" ]]; then
     fl_op_json_v doc "$rec" "$result" "$eff"
     [[ "$timed_out" != "1" ]] || doc="${doc%\}},\"timed_out\":true}"
@@ -542,6 +551,19 @@ fl_op_launch_wait() {
   while :; do
     fl_op_now_v rec st "$id"
     [[ "$st" == "starting" && "$i" -lt "$tries" ]] || break
+    # a gate the detached run meets before it takes the record over (the bench guess) ends it with a done line
+    # while the record still says "starting": that run was refused, not started (#413)
+    line=""; fl_op_result_v line "$id"
+    if [[ -n "$line" ]]; then
+      fl_op_field_v code "$line" exit
+      [[ "$code" =~ ^[0-9]+$ && "$code" != 0 ]] || code=1
+      # the attempt stays recorded, as one refused at the lock is: the record ends failed with that exit
+      FL_OP_ID="$id"; FL_OP_OWNER=""; FL_OP_BACKGROUND=1; FL_OP_ENDED=0
+      fl_op_write failed "$code"
+      FL_OP_ID=""; FL_OP_BACKGROUND=0
+      fl_op_now_v rec st "$id"
+      break
+    fi
     sleep 0.2
     i=$((i + 1))
   done
