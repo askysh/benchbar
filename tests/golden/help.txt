@@ -150,6 +150,14 @@ Leases (a bench or a site held for a while, so nothing restarts, migrates, drops
   lease list          The active leases of every bench, or of one. The id is shown to the lease's
                       holder only (BENCHBAR_CALLER); for anyone else it is null.
 
+Approvals for agents (the person's answer to an MCP apply the client cannot ask about)
+  approvals           The approval requests of benchbar mcp that wait for a person: a request is
+                      made when an MCP client cannot ask the person itself. Read only.
+  approve CODE        Approve an approval request: it shows the tool, the arguments and the plan,
+                      asks y/N, and lets the agent's next call of the tool apply that plan once.
+  reject CODE         Refuse an approval request: the agent's next call of the tool is told that the
+                      person rejected it and that nothing was changed.
+
 Defaults that changed
   notices             The notices an update left: a default that changed, how to switch back and
                       where it is explained. Each shows once in the terminal after the update and
@@ -366,6 +374,14 @@ Leases (a bench or a site held for a while, so nothing restarts, migrates, drops
   lease release ID    Let go of a lease. Unchanged when it is already gone.
   lease list          The active leases of every bench, or of one. The id is shown to the lease's
                       holder only (BENCHBAR_CALLER); for anyone else it is null.
+
+Approvals for agents (the person's answer to an MCP apply the client cannot ask about)
+  approvals           The approval requests of benchbar mcp that wait for a person: a request is
+                      made when an MCP client cannot ask the person itself. Read only.
+  approve CODE        Approve an approval request: it shows the tool, the arguments and the plan,
+                      asks y/N, and lets the agent's next call of the tool apply that plan once.
+  reject CODE         Refuse an approval request: the agent's next call of the tool is told that the
+                      person rejected it and that nothing was changed.
 
 Defaults that changed
   notices             The notices an update left: a default that changed, how to switch back and
@@ -584,6 +600,14 @@ Leases (a bench or a site held for a while, so nothing restarts, migrates, drops
   lease list          The active leases of every bench, or of one. The id is shown to the lease's
                       holder only (BENCHBAR_CALLER); for anyone else it is null.
 
+Approvals for agents (the person's answer to an MCP apply the client cannot ask about)
+  approvals           The approval requests of benchbar mcp that wait for a person: a request is
+                      made when an MCP client cannot ask the person itself. Read only.
+  approve CODE        Approve an approval request: it shows the tool, the arguments and the plan,
+                      asks y/N, and lets the agent's next call of the tool apply that plan once.
+  reject CODE         Refuse an approval request: the agent's next call of the tool is told that the
+                      person rejected it and that nothing was changed.
+
 Defaults that changed
   notices             The notices an update left: a default that changed, how to switch back and
                       where it is explained. Each shows once in the terminal after the update and
@@ -800,6 +824,14 @@ Leases (a bench or a site held for a while, so nothing restarts, migrates, drops
   lease release ID    Let go of a lease. Unchanged when it is already gone.
   lease list          The active leases of every bench, or of one. The id is shown to the lease's
                       holder only (BENCHBAR_CALLER); for anyone else it is null.
+
+Approvals for agents (the person's answer to an MCP apply the client cannot ask about)
+  approvals           The approval requests of benchbar mcp that wait for a person: a request is
+                      made when an MCP client cannot ask the person itself. Read only.
+  approve CODE        Approve an approval request: it shows the tool, the arguments and the plan,
+                      asks y/N, and lets the agent's next call of the tool apply that plan once.
+  reject CODE         Refuse an approval request: the agent's next call of the tool is told that the
+                      person rejected it and that nothing was changed.
 
 Defaults that changed
   notices             The notices an update left: a default that changed, how to switch back and
@@ -1494,6 +1526,15 @@ Options:
                          holds a : separated list). A person's choice, never a tool argument.
 
 Environment:
+  BENCHBAR_MCP_APPROVAL  layered (the default): an apply that the client cannot ask the person about
+                         waits for an approval in BenchBar (benchbar approve CODE). client: the
+                         behaviour of 0.9.0, no request; the client's own approval of the tool is
+                         the gate (headless use).
+  BENCHBAR_MCP_APPROVAL_WAIT Seconds one apply call waits for the person's answer to its approval
+                         request (default 45, under the 60 seconds of Codex). Then it answers that
+                         the person has not answered yet, and the agent calls again.
+  BENCHBAR_MCP_APPROVAL_TTL Seconds an approval request stays open (default 600). Then it is expired
+                         and the agent makes its plan again.
   BENCHBAR_MCP_APPLY_DELAY Seconds a plan must have been returned before its apply is accepted
                          (default 5; 0 turns the wait off).
 
@@ -2662,6 +2703,56 @@ Global options: --bench-dir DIR, --site NAME, --json, --jsonl, --for-agent, --pl
 Needs: a terminal to ask questions: no; sudo: no; the network: no.
 Changes things: no. JSON: document.
 All commands: benchbar commands --json
+=== benchbar approvals --help [labs: none] (exit 0)
+benchbar approvals: The approval requests of benchbar mcp that wait for a person: a request is made
+  when an MCP client cannot ask the person itself. Read only. Each has a code, the tool, the
+  arguments, the plan, the client and the time left (10 minutes by default). The person answers it
+  in the BenchBar app, in the tray or with benchbar approve CODE and benchbar reject CODE.
+
+Usage: benchbar approvals [--json]
+
+Options:
+  --json                 One document: approvals[], each with id, code, tool, arguments, plan_tool,
+                         plan, bench, client, created, expires, expires_in and state.
+
+Global options: --bench-dir DIR, --site NAME, --json, --jsonl, --for-agent, --plain, -h.
+Needs: a terminal to ask questions: no; sudo: no; the network: no.
+Changes things: no. JSON: document.
+All commands: benchbar commands --json
+=== benchbar approve --help [labs: none] (exit 0)
+benchbar approve: Approve an approval request: it shows the tool, the arguments and the plan, asks
+  y/N, and lets the agent's next call of the tool apply that plan once. A person's decision, as
+  lan-guard: refused under BENCHBAR_NONINTERACTIVE, --for-agent and mcp, and without a terminal
+  (unless the BenchBar app or the tray made the run). An agent never runs it.
+
+Usage: benchbar approve CODE [--json]
+
+Options:
+  --yes                  Accepted and ignored: approve always asks. The app has asked already, in
+                         its own sheet.
+  --json                 JSON lines, ending in a done line with the request (state approved,
+                         decided_by).
+
+Global options: --bench-dir DIR, --site NAME, --json, --jsonl, --for-agent, --plain, -h.
+Needs: a terminal to ask questions: yes; sudo: no; the network: no.
+Changes things: yes. JSON: stream.
+All commands: benchbar commands --json
+=== benchbar reject --help [labs: none] (exit 0)
+benchbar reject: Refuse an approval request: the agent's next call of the tool is told that the
+  person rejected it and that nothing was changed. A person's decision, as approve: refused under
+  BENCHBAR_NONINTERACTIVE, --for-agent and mcp, and without a terminal (unless the BenchBar app or
+  the tray made the run). It asks nothing.
+
+Usage: benchbar reject CODE [--json]
+
+Options:
+  --json                 JSON lines, ending in a done line with the request (state rejected,
+                         decided_by).
+
+Global options: --bench-dir DIR, --site NAME, --json, --jsonl, --for-agent, --plain, -h.
+Needs: a terminal to ask questions: yes; sudo: no; the network: no.
+Changes things: yes. JSON: stream.
+All commands: benchbar commands --json
 === benchbar notices --help [labs: none] (exit 0)
 benchbar notices: The notices an update left: a default that changed, how to switch back and where
   it is explained. Each shows once in the terminal after the update and stays in status --json until
@@ -2859,6 +2950,14 @@ Leases (a bench or a site held for a while, so nothing restarts, migrates, drops
   lease release ID    Let go of a lease. Unchanged when it is already gone.
   lease list          The active leases of every bench, or of one. The id is shown to the lease's
                       holder only (BENCHBAR_CALLER); for anyone else it is null.
+
+Approvals for agents (the person's answer to an MCP apply the client cannot ask about)
+  approvals           The approval requests of benchbar mcp that wait for a person: a request is
+                      made when an MCP client cannot ask the person itself. Read only.
+  approve CODE        Approve an approval request: it shows the tool, the arguments and the plan,
+                      asks y/N, and lets the agent's next call of the tool apply that plan once.
+  reject CODE         Refuse an approval request: the agent's next call of the tool is told that the
+                      person rejected it and that nothing was changed.
 
 Defaults that changed
   notices             The notices an update left: a default that changed, how to switch back and
@@ -3105,6 +3204,14 @@ Leases (a bench or a site held for a while, so nothing restarts, migrates, drops
   lease list          The active leases of every bench, or of one. The id is shown to the lease's
                       holder only (BENCHBAR_CALLER); for anyone else it is null.
 
+Approvals for agents (the person's answer to an MCP apply the client cannot ask about)
+  approvals           The approval requests of benchbar mcp that wait for a person: a request is
+                      made when an MCP client cannot ask the person itself. Read only.
+  approve CODE        Approve an approval request: it shows the tool, the arguments and the plan,
+                      asks y/N, and lets the agent's next call of the tool apply that plan once.
+  reject CODE         Refuse an approval request: the agent's next call of the tool is told that the
+                      person rejected it and that nothing was changed.
+
 Defaults that changed
   notices             The notices an update left: a default that changed, how to switch back and
                       where it is explained. Each shows once in the terminal after the update and
@@ -3350,6 +3457,14 @@ Leases (a bench or a site held for a while, so nothing restarts, migrates, drops
   lease list          The active leases of every bench, or of one. The id is shown to the lease's
                       holder only (BENCHBAR_CALLER); for anyone else it is null.
 
+Approvals for agents (the person's answer to an MCP apply the client cannot ask about)
+  approvals           The approval requests of benchbar mcp that wait for a person: a request is
+                      made when an MCP client cannot ask the person itself. Read only.
+  approve CODE        Approve an approval request: it shows the tool, the arguments and the plan,
+                      asks y/N, and lets the agent's next call of the tool apply that plan once.
+  reject CODE         Refuse an approval request: the agent's next call of the tool is told that the
+                      person rejected it and that nothing was changed.
+
 Defaults that changed
   notices             The notices an update left: a default that changed, how to switch back and
                       where it is explained. Each shows once in the terminal after the update and
@@ -3594,6 +3709,14 @@ Leases (a bench or a site held for a while, so nothing restarts, migrates, drops
   lease release ID    Let go of a lease. Unchanged when it is already gone.
   lease list          The active leases of every bench, or of one. The id is shown to the lease's
                       holder only (BENCHBAR_CALLER); for anyone else it is null.
+
+Approvals for agents (the person's answer to an MCP apply the client cannot ask about)
+  approvals           The approval requests of benchbar mcp that wait for a person: a request is
+                      made when an MCP client cannot ask the person itself. Read only.
+  approve CODE        Approve an approval request: it shows the tool, the arguments and the plan,
+                      asks y/N, and lets the agent's next call of the tool apply that plan once.
+  reject CODE         Refuse an approval request: the agent's next call of the tool is told that the
+                      person rejected it and that nothing was changed.
 
 Defaults that changed
   notices             The notices an update left: a default that changed, how to switch back and

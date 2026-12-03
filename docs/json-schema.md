@@ -107,7 +107,7 @@ has its own page for the fields of its documents.
 | [Install, adopt, doctor and repair](reference/json/install-and-doctor.md) | `install`, `adopt`, `doctor`, `doctor --prerequisites`, `repair` |
 | [Apps](reference/json/apps.md) | `app list`, `app focus`, `app update`, `app add` |
 | [Lock, profiles and pull](reference/json/teams.md) | `lock check`, the `profile` commands, `pull` |
-| [Run, operation handles, history and leases](reference/json/operations.md) | `run`, `op`, `history`, `notices`, `lease` |
+| [Run, operation handles, history, leases and approvals](reference/json/operations.md) | `run`, `op`, `history`, `notices`, `lease`, `approvals` |
 | [State files, discovery, report, where and labs](reference/json/state-and-diagnostics.md) | `state.json`, `heartbeat`, `scan`, `report`, `where`, `labs` |
 | [Share and lan-guard](reference/json/share.md) | `share`, `lan-guard` |
 | [Ports and the Windows shim](reference/json/ports-and-windows.md) | `ports`, and what `benchbar.exe` adds |

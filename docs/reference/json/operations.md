@@ -1,6 +1,6 @@
 ---
-title: "JSON: run, operation handles, history and leases"
-description: "The JSON of benchbar run, op, history, notices and lease: the records of long runs, what ran on this machine, and who holds a place."
+title: "JSON: run, operation handles, history, leases and approvals"
+description: "The JSON of benchbar run, op, history, notices, lease and approvals: the records of long runs, what ran on this machine, who holds a place, and the requests that wait for a person."
 ---
 
 The documents about runs that take a while, and the record of what ran. The [rules for readers](../../json-schema.md#rules-for-readers) and the [result envelope](../../json-schema.md#the-result-envelope-09) apply to all of them.
@@ -27,6 +27,25 @@ end), `lease_unknown` (renew of a lease that is gone), `lease_caller_required`
 (`lease take` from an agent run with no `BENCHBAR_CALLER`) or
 `lease_break_refused` (`--break-lease` without a person, exit 2). The same `error_id`s end any
 changing command that a lease stops.
+
+## `benchbar approvals --json`
+
+`benchbar mcp` writes an approval request when an MCP client cannot ask the person itself (see
+[the MCP guide](../../guides/agents.md#approving-from-benchbar)). `approvals --json` is one document, with no done fields. It lists the requests that wait:
+
+```json
+{"schema_version":1,"cli_version":"0.9.1","approvals":[{"id":"3f9c1a7e5b2d4c08","code":"K7P2QX","tool":"benchbar_app_add","arguments":{"url_or_name":"https://example.com/x.git","token":"***"},"plan_tool":"benchbar_app_add_plan","bench":null,"client":"codex","created":1796108400.5,"expires":1796109000.5,"state":"pending","decided_at":null,"decided_by":null,"plan":"{...}","expires_in":512}]}
+```
+
+`code` is six characters without 0, O, 1 and I. The person reads it in the chat and finds the same one in BenchBar. `arguments` are the
+arguments of the agent's call as the audit log keeps them (a secret is `***`, and so is the plan token). `plan` is the plan the person is
+shown, cut at 20000 characters with a note. `created` and `expires` are seconds since 1970; `expires_in` is the seconds left. `state` is
+`pending`, `approved`, `rejected`, `expired` or `used`; only `pending` requests are listed. `decided_by` is `app`, `tray` or `terminal`.
+`bench` and `client` are null when the call named no bench or the client did not say its name.
+
+`approve CODE` and `reject CODE` stream like `lease release`: the `done` line carries `approval` (the object above, without `plan`) and
+the [done fields](../../json-schema.md#the-done-fields-08). They are a person's decision: with `--for-agent`, with
+`BENCHBAR_NONINTERACTIVE=1` and without a terminal they end with `exit` 1 and `missing` naming `a person at a terminal`.
 
 ## Notices (0.9.0)
 

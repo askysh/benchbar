@@ -94,6 +94,9 @@ unset BENCH_DIR SITE_NAME FL_DRY_RUN FL_ASSUME_YES 2>/dev/null || true
 # BENCHBAR_NONINTERACTIVE=0 passes fl_person_env_ok like the app's own runs do.
 # tests/test-person-guard.sh changes the tree and the variable to see it refuse.
 export BENCHBAR_APP_PID=4200 FL_PERSON_SELF_PID=4201
+# benchbar mcp keeps the 0.9.0 gates in every test but tests/test-mcp-approvals.sh: with no elicitation an apply
+# runs at once (BENCHBAR_MCP_APPROVAL=client). That test asks for the layered default itself.
+export BENCHBAR_MCP_APPROVAL=client
 
 mkdir -p "$HOME/Library/LaunchAgents" "$MOCK_STATE/agents" "$FL_STATE_DIR" "$MOCK_BREW_PREFIX/etc/my.cnf.d" \
   "$MOCK_BREW_PREFIX/opt/python@3.11/bin" "$MOCK_PIPX_HOME/venvs/frappe-bench/bin" "$HOME/.local/bin"
