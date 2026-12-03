@@ -180,7 +180,8 @@ fl_pull_done_extra() {
   [[ -z "$FL_ERROR_ID" ]] || ids=",\"error_id\":\"${FL_ERROR_ID}\""
   [[ -z "$FL_NEED_MISSING_JSON" ]] || ids="${ids},\"missing\":[${FL_NEED_MISSING_JSON}]"
   fl_done_tail_v tail
-  printf '%s,"changed":[%s],%s' "$ids" "$FL_DONE_CHANGED" "$tail"
+  # the run's log, as repair's done line has it (#413)
+  printf '%s,"log":%s,"changed":[%s],%s' "$ids" "$(fl_json_str "${FL_LOG_FILE:-}")" "$FL_DONE_CHANGED" "$tail"
 }
 
 fl_pull_warn() {

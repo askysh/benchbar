@@ -642,17 +642,44 @@ MCP_OUTPUT_DEFS = {"benchbar_list": "list", "benchbar_status": "status", "benchb
 
 
 def check_mcp_output(root, file, tree, text):
-    """Every field an outputSchema of OUTPUT_SCHEMAS names is a field of the definition its tool returns, with the same type."""
+    """Every field an outputSchema of OUTPUT_SCHEMAS names is a field of the definition its tool returns, with the same type.
+
+    _COMMON_OUT is added to every outputSchema when the tools are listed. It is MCP's own envelope, not a document of
+    the CLI: its exit and error are checked against doneFields (what every command that changes things ends with),
+    and _notice, the line that labels the result as data from the bench, is the server's alone and is not checked."""
     table = None
+    common = None
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "OUTPUT_SCHEMAS" for t in node.targets):
             table = node.value
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "_COMMON_OUT" for t in node.targets):
+            common = node.value
     if table is None:
         return ["%s: has an outputSchema but no OUTPUT_SCHEMAS table" % file] if "outputSchema" in text else []
     if not isinstance(table, ast.Dict):
         return ["%s: OUTPUT_SCHEMAS is not a literal dict" % file]
     problems = []
+    if isinstance(common, ast.Dict) and "doneFields" in root["$defs"]:
+        done = all_properties(root, root["$defs"]["doneFields"])
+        for key_node, value in zip(common.keys, common.values):
+            key = key_node.value if isinstance(key_node, ast.Constant) else None
+            if key is None:
+                problems.append("%s: _COMMON_OUT spreads another dict (**...); write its fields out so that they can be checked" % file)
+                continue
+            if key == "_notice":
+                continue
+            if key not in done:
+                problems.append("%s: _COMMON_OUT has %s, which doneFields does not" % (file, key))
+                continue
+            kind = literal_type(value)
+            if kind is not None and kind not in json_types(root, done[key]):
+                problems.append("%s: _COMMON_OUT says %s is %s; doneFields says %s" % (file, key, kind, "/".join(sorted(json_types(root, done[key]))) or "no type"))
+    elif common is not None:
+        problems.append("%s: _COMMON_OUT is not a literal dict" % file)
     for tool_node, fields in zip(table.keys, table.values):
+        if tool_node is None:
+            problems.append("%s: OUTPUT_SCHEMAS spreads another dict (**...); write its tools out so that they can be checked" % file)
+            continue
         tool = tool_node.value if isinstance(tool_node, ast.Constant) else None
         name = MCP_OUTPUT_DEFS.get(tool)
         if name is None or name not in root["$defs"]:
@@ -663,18 +690,27 @@ def check_mcp_output(root, file, tree, text):
             continue
         props = all_properties(root, root["$defs"][name])
         for key_node, value in zip(fields.keys, fields.values):
+            if not isinstance(key_node, ast.Constant):
+                # a **spread has no key node: its fields cannot be read here (#418)
+                problems.append("%s: the outputSchema of %s spreads another dict (**...); write its fields out so that they can be checked" % (file, tool))
+                continue
             key = key_node.value
             if key not in props:
                 problems.append("%s: the outputSchema of %s has %s, which the definition %s does not" % (file, tool, key, name))
                 continue
-            kind = None
-            if isinstance(value, ast.Dict):
-                for k, v in zip(value.keys, value.values):
-                    if isinstance(k, ast.Constant) and k.value == "type" and isinstance(v, ast.Constant):
-                        kind = v.value
+            kind = literal_type(value)
             if kind is not None and kind not in json_types(root, props[key]):
                 problems.append("%s: the outputSchema of %s says %s is %s; the definition %s says %s" % (file, tool, key, kind, name, "/".join(sorted(json_types(root, props[key]))) or "no type"))
     return problems
+
+
+def literal_type(value):
+    """The "type" of a literal schema dict in the source, or None."""
+    if isinstance(value, ast.Dict):
+        for k, v in zip(value.keys, value.values):
+            if isinstance(k, ast.Constant) and k.value == "type" and isinstance(v, ast.Constant):
+                return v.value
+    return None
 
 
 def all_properties(root, schema):

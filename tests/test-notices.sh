@@ -237,7 +237,7 @@ fm_err list --dry-run
 assert_not_contains "$ERR" "$HEADING"
 assert_not_contains "$(cat "$FL_STATE_FILE")" "LAST_VERSION"
 
-# ---- the app's fixture (macos/BenchBarTests/Fixtures/status-notices.json) has the keys and the texts the CLI prints,
+# ---- the app's fixture (macos/BenchBarTests/Fixtures/status-notices.json) and the tray's have the keys and the texts the CLI prints,
 # for a host of rooms, who gets every notice (room-seats too: sharing was set up)
 state_is "LAST_VERSION=0.8.2"; mkdir -p "$FL_STATE_DIR/share"
 fm_out status --json --bench-dir "$BENCH"
@@ -255,6 +255,20 @@ for f, l in zip(fixture["notices"], live["notices"]):
     assert (f["title"], f["text"], f["switch_back"]) == (l["title"], l["text"], l["switch_back"]), "the fixture has an older text of the notice " + l["id"]
 assert "notices" in live
 ' "$ROOT/macos/BenchBarTests/Fixtures/status-notices.json" || fail "status --json notices[] and the app fixture disagree"
+
+# the Windows tray's fixture (windows/tray/fixtures/cli/status-notices.json) is a status of its own and lists the notices of a
+# person who never used rooms: each of its notices has the keys and the words of the notice of that id, and no other
+printf '%s' "$OUT" | python3 -c '
+import json, sys
+live = {n["id"]: n for n in json.load(sys.stdin)["notices"]}
+fixture = json.load(open(sys.argv[1]))["notices"]
+assert fixture, "the tray fixture has no notice"
+for f in fixture:
+    assert f["id"] in live, "the tray fixture has a notice the CLI does not print: " + f["id"]
+    l = live[f["id"]]
+    assert set(f) == set(l), "the tray fixture and the CLI have other keys for the notice " + f["id"]
+    assert f == l, "the tray fixture has an older text of the notice " + f["id"]
+' "$ROOT/windows/tray/fixtures/cli/status-notices.json" || fail "status --json notices[] and the tray fixture disagree"
 
 # ---- the command is in the table (commands --json)
 fm_out commands --json

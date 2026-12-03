@@ -1573,6 +1573,12 @@ MAX_LINE = env_number("BENCHBAR_MCP_MAX_LINE", "4000000", int)
 QUIET_GRACE = env_number("BENCHBAR_MCP_QUIET_GRACE", "5", float)
 # how long the person has to answer a question the client asks them for us
 ELICIT_TIMEOUT = env_number("BENCHBAR_MCP_ELICIT_TIMEOUT", "600", float)
+# a cancel that comes back sooner than this was not a person who read the plan: the client could not show the
+# question (#452). It still refuses; only the words differ.
+ELICIT_FAST = env_number("BENCHBAR_MCP_ELICIT_FAST", "1", float)
+# BENCHBAR_MCP_ELICIT=off: never ask through the client, for a client that declares elicitation and cannot
+# show it. Set by the person in the server's configuration; the gates are then those of a client that cannot ask.
+ELICIT_OFF = os.environ.get("BENCHBAR_MCP_ELICIT", "").strip().lower() in ("off", "0", "no", "false")
 
 
 def tool_timeout(name):
@@ -2367,7 +2373,24 @@ def ask_person(call, name, arguments, record):
     call.approval = answer
     if answer == "accepted":
         return None
-    return failed_result("The person did not approve %s (%s). Nothing was changed; ask them what they want changed in the plan." % (name, answer), 1)
+    return failed_result(refusal_text(name, answer), 1)
+
+
+def refusal_text(name, answer):
+    """What a refused approval says: only a decline is the person's answer. A cancel can be the person or the
+    client, and a cancel faster than anyone reads (or an error) is the client that could not show it (#452)."""
+    if answer == "declined":
+        return "The person declined %s. Nothing was changed; ask them what they want changed in the plan." % name
+    if answer == "cancelled":
+        return ("The approval request for %s was cancelled, by the person or by the client. Nothing was changed; "
+                "ask the person in the chat whether they want this plan applied." % name)
+    if answer == "timeout":
+        return "Nobody answered the approval request for %s within %d seconds. Nothing was changed." % (name, ELICIT_TIMEOUT)
+    return ("The client did not show the approval request for %s: it answered (%s) before a person could read the "
+            "plan, so it most likely cannot show such a request. Nothing was changed, and this is not the person's "
+            "answer. Show the plan to the person in the chat. With their OK, apply it with the CLI (the plan's "
+            "command with --dry-run --json, then --apply TOKEN --yes), or the person can set BENCHBAR_MCP_ELICIT=off "
+            "in this server's environment so that it stops asking through this client." % (name, answer))
 
 
 def envelope(label, data):
@@ -2905,7 +2928,7 @@ class Server:
                 global CALLER
                 CALLER = caller_for(info["name"])
             caps = params.get("capabilities")
-            self.client_elicits = isinstance(caps, dict) and isinstance(caps.get("elicitation"), dict)
+            self.client_elicits = not ELICIT_OFF and isinstance(caps, dict) and isinstance(caps.get("elicitation"), dict)
             asked = params.get("protocolVersion")
             return {
                 "protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0],
@@ -3010,8 +3033,8 @@ class Server:
                     self.inflight.pop(call.id, None)
 
     def elicit(self, call, message):
-        """Ask the person, through the client, whether to apply: "accepted", "declined", "cancelled", "timeout"
-        or "error". Only an accept with approve: true is a yes."""
+        """Ask the person, through the client, whether to apply: "accepted", "declined", "cancelled", "timeout",
+        "client_cancelled" (a cancel faster than ELICIT_FAST) or "error". Only an accept with approve: true is a yes."""
         with self.pending_lock:
             self.requests += 1
             request_id = "benchbar-%d" % self.requests
@@ -3021,7 +3044,8 @@ class Server:
             "type": "boolean", "title": "Apply this plan", "description": "Yes runs the plan above on this Mac."}}}
         self.send({"jsonrpc": "2.0", "id": request_id, "method": "elicitation/create",
                    "params": {"message": message, "requestedSchema": schema}})
-        deadline = time.time() + ELICIT_TIMEOUT
+        asked_at = time.time()
+        deadline = asked_at + ELICIT_TIMEOUT
         try:
             while not slot["event"].wait(POLL):
                 if call.cancelled:
@@ -3037,7 +3061,9 @@ class Server:
         if result.get("action") == "accept":
             content = result.get("content")
             return "accepted" if isinstance(content, dict) and content.get("approve") is True else "declined"
-        return "cancelled" if result.get("action") == "cancel" else "declined"
+        if result.get("action") == "cancel":
+            return "client_cancelled" if time.time() - asked_at < ELICIT_FAST else "cancelled"
+        return "declined"
 
     def response(self, msg):
         """The client's answer to one of our requests."""
