@@ -58,6 +58,12 @@ internal sealed class TrayMenuModel
     public Action Help { get; set; } = () => { };
     public Action ReportBug { get; set; } = () => { };
     public Action Quit { get; set; } = () => { };
+
+    /// <summary>How many approval requests of an agent wait for the person; above 0 the first item opens them. Read when the menu opens.</summary>
+    public Func<int> ApprovalRequests { get; set; } = () => 0;
+
+    /// <summary>Opens a review window for every request that waits.</summary>
+    public Action ReviewApprovals { get; set; } = () => { };
 }
 
 /// <summary>
@@ -76,6 +82,8 @@ internal sealed class TrayMenu
     private readonly MenuItem _notifications = new() { Header = UiText.Get("MenuNotifications"), IsCheckable = true };
     private readonly MenuItem _update = new() { Visibility = Visibility.Collapsed };
     private readonly MenuItem _setUp = new() { Header = SetUpHeader, Visibility = Visibility.Collapsed };
+    private readonly MenuItem _approvals = new();
+    private readonly Separator _approvalsSeparator = new();
     private readonly Image _preview = new() { Width = 48, Height = 48, Stretch = Stretch.Uniform, SnapsToDevicePixels = true };
     private readonly TextBlock _previewName = new() { HorizontalAlignment = HorizontalAlignment.Center, Opacity = 0.7, Margin = new Thickness(0, 4, 0, 0) };
     private readonly DispatcherTimer _animation = new(DispatcherPriority.Background);
@@ -117,6 +125,7 @@ internal sealed class TrayMenu
         _setUp.Click += (_, _) => model.SetUp();
         var quick = new MenuItem { Header = UiText.Get("MenuQuickSwitch") };
         quick.Click += (_, _) => model.QuickSwitch();
+        _approvals.Click += (_, _) => model.ReviewApprovals();
         Menu.Items.Add(open);
         Menu.Items.Add(_setUp);
         Menu.Items.Add(quick);
@@ -166,6 +175,19 @@ internal sealed class TrayMenu
         _logon.ToolTip = _model.LogonNote();
         _notifications.IsChecked = _model.Notifications();
         _setUp.Visibility = _model.SetupPending() ? Visibility.Visible : Visibility.Collapsed;
+        var approvals = _model.ApprovalRequests();
+        _approvals.Header = approvals > 0 ? ApprovalText.MenuItem(approvals) : "";
+        // in the menu only while a request waits, first, as on the Mac
+        if (approvals > 0 && !Menu.Items.Contains(_approvals))
+        {
+            Menu.Items.Insert(0, _approvalsSeparator);
+            Menu.Items.Insert(0, _approvals);
+        }
+        else if (approvals == 0 && Menu.Items.Contains(_approvals))
+        {
+            Menu.Items.Remove(_approvals);
+            Menu.Items.Remove(_approvalsSeparator);
+        }
         RefreshUpdate();
         var mode = _model.Appearance();
         foreach (var item in _appearance.Items.OfType<MenuItem>()) item.IsChecked = (AppearanceMode)item.Tag == mode;

@@ -371,6 +371,34 @@ The tray has its own page: [The BenchBar tray](windows-tray.md). It covers the
 flyout, the BenchBar window, the settings, `benchbar://` links and what the
 tray costs.
 
+## Approval requests from agents
+
+A coding agent that uses [`benchbar mcp`](reference/cli/mcp.md) needs your yes before an apply tool
+changes a bench. When its client cannot ask you itself, the tray asks (see
+[Approving from BenchBar](guides/agents.md#approving-from-benchbar)):
+
+- A notification reads "An agent asks to run benchbar_app_add on main-v16-bench", with the six
+  character code that the agent names in its chat. Click it to open the review window. Nothing is
+  answered from the notification.
+- The window shows the code, the tool, the bench, who asked, the time left, the arguments and the
+  whole plan. Everything in it came from the agent and its client, and the tray shows it as text.
+  **Approve** lets the agent apply that plan once. **Reject** tells it that nothing was changed.
+  Enter and Esc are **Not Now**: no key approves.
+- **Not Now** closes the window and leaves the request open for the rest of its 10 minutes. The
+  tray icon's right click menu has **Review N approval requests...** while any wait.
+- A request that runs out, or that you answer in a terminal, ends its window with a short line.
+- When notifications are off (in the tray's menu or in Windows, or Do not disturb is on), the
+  window opens by itself, so a request never waits unseen.
+
+The tray answers through `benchbar approve CODE` and `benchbar reject CODE`, run as the tray. It
+never writes a request itself. It does not read files inside the distro to find them: while an
+MCP server of BenchBar runs on Windows (`benchbar.exe mcp`, or `wsl.exe ... benchbar mcp`), or
+while a request waits, it reads `benchbar approvals --json` every 10 seconds. At other times it only
+looks at the list of Windows processes, which starts nothing, and reads the requests at most every
+5 minutes when it asks the CLI about your benches anyway. So for an agent that runs inside the
+distro, the notification can come a few minutes late; `benchbar approvals` in a WSL terminal
+lists the requests at once.
+
 ## Report a bug
 
 Report a Bug is in the tray menu, in About, in the beta banner, in the

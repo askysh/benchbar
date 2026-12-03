@@ -169,7 +169,7 @@ public partial class App : Application, ITrayHost
         _icon.TrayRightMouseDown += (_, _) => EnsureMenu();
         _icon.TrayKeyboardContextMenu += (_, _) => EnsureMenu();
         _icon.PreviewTrayContextMenuOpen += (_, _) => EnsureMenu();
-        _icon.TrayBalloonTipClicked += (_, _) => ShowFlyout();
+        _icon.TrayBalloonTipClicked += (_, _) => OnToastClicked();
 
         // NIM_ADD succeeded when the core TrayIcon raises Created; IsCreated is the fallback.
         var added = false;
@@ -188,6 +188,7 @@ public partial class App : Application, ITrayHost
         _icon.TrayMouseDoubleClick += (_, _) => OpenMain();
         _releaseFlyout.Tick += (_, _) => ReleaseFlyout();
         _controller.Start();
+        StartApprovals();
         StartQuickSwitchHotKey();
         if (startLink is not null) QueueLink(startLink); // waits for the first poll: the bench list decides which bench the link means
         // Windows stopped the keepalive with the old package: start it again (does nothing without a keepalive task or when it runs)
@@ -349,6 +350,7 @@ public partial class App : Application, ITrayHost
         try
         {
             _icon?.TrayIcon.ShowNotification(toast.Title, toast.Body, NotificationIcon.Warning);
+            _toastOpensApprovals = false;
         }
         catch (Exception ex)
         {
@@ -361,6 +363,7 @@ public partial class App : Application, ITrayHost
         try
         {
             _icon?.TrayIcon.ShowNotification("BenchBar", text, NotificationIcon.Warning);
+            _toastOpensApprovals = false;
         }
         catch (Exception ex)
         {
@@ -581,6 +584,8 @@ public partial class App : Application, ITrayHost
 
     private TrayMenuModel BuildMenuModel() => new()
     {
+        ApprovalRequests = ApprovalCount,
+        ReviewApprovals = ReviewApprovals,
         LogonEnabled = () => Logon.View.IsOn,
         LogonAvailable = () => Logon.View.CanChange,
         LogonNote = () => Logon.View.Note,
@@ -797,6 +802,7 @@ public partial class App : Application, ITrayHost
         if (_quitting) return;
         _quitting = true;
         FlushConfig();
+        StopApprovals();
         _controller?.Dispose();
         _flyout?.Close();
         foreach (var w in _logs.Values.ToList()) w.Close();

@@ -95,6 +95,12 @@ public sealed class BenchPoller : IDisposable
     /// <summary>Raised on a thread pool thread after every poll.</summary>
     public event Action<TraySnapshot>? Updated;
 
+    /// <summary>
+    /// Raised on a thread pool thread when a poll asked the CLI and it answered (the distro is up and a CLI call ran anyway). Other readers
+    /// that must not boot the distro or add a timer of their own ride on it (the approval requests).
+    /// </summary>
+    public event Action? CliPolled;
+
     /// <summary>The load the source reported with the last poll, when it reports one.</summary>
     public double? CpuPercent { get; private set; }
 
@@ -320,6 +326,7 @@ public sealed class BenchPoller : IDisposable
         {
             entries = await _source.ListAsync(ct).ConfigureAwait(false);
             _entries = entries;
+            RaiseCliPolled();
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
@@ -368,6 +375,12 @@ public sealed class BenchPoller : IDisposable
     private static string ProblemText(Exception ex) => ex is SourceProblemException
         ? ex.Message
         : UiText.Get("CommonNoUsableAnswer");
+
+    private void RaiseCliPolled()
+    {
+        try { CliPolled?.Invoke(); }
+        catch (Exception) { /* a handler must not stop the polling */ }
+    }
 
     private void RaiseUpdated(TraySnapshot snapshot)
     {
