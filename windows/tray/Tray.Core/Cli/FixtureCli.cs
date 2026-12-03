@@ -19,6 +19,7 @@ public sealed class FixtureCliRunner : IStreamRunner
         (["site", "backups"], "sites-backups.json"),
         (["profile", "list"], "profile-list.json"),
         (["labs", "list"], "labs-list.json"),
+        (["approvals"], "approvals-empty.json"),
         (["list"], "scan-list.json"),
     ];
 

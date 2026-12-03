@@ -67,6 +67,7 @@ csread windows/tray/Tray.Core/Logs/LogModels.cs logs
 csread windows/tray/Tray.Core/Status/StatusExtras.cs status ready notice lease
 csread windows/tray/Tray.Core/Health/Prerequisites.cs doctorPrerequisites prerequisite
 csread windows/tray/Tray.Core/Cli/ResultEnvelope.cs doneFields doneLine
+csread windows/tray/Tray.Core/Approvals/ApprovalModels.cs approvalsList approval
 
 swiftread macos/BenchBar/CLI/Models.swift planLine repairStepLine doneLine
 swiftread macos/BenchBar/CLI/InstallEvents.swift planLine stepLine progressLine doneLine

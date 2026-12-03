@@ -5775,4 +5775,115 @@ BenchBar opens again after you sign in and carries on with the setup.</value>
   <data name="ShareFormCancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="ApprovalNoticeTitle" xml:space="preserve">
+    <value>An agent asks to run {0}</value>
+  </data>
+  <data name="ApprovalNoticeTitleBench" xml:space="preserve">
+    <value>An agent asks to run {0} on {1}</value>
+  </data>
+  <data name="ApprovalNoticeBody" xml:space="preserve">
+    <value>Code {0}. Click to read the plan, then approve or reject it.</value>
+  </data>
+  <data name="ApprovalWindowTitle" xml:space="preserve">
+    <value>Approval request {0}</value>
+  </data>
+  <data name="ApprovalHeading" xml:space="preserve">
+    <value>An agent asks to run {0}</value>
+  </data>
+  <data name="ApprovalExplanation" xml:space="preserve">
+    <value>Read what it would do, then approve or reject it. Code {0} is the one the agent names in its chat.</value>
+  </data>
+  <data name="ApprovalCode" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="ApprovalTool" xml:space="preserve">
+    <value>Tool</value>
+  </data>
+  <data name="ApprovalBench" xml:space="preserve">
+    <value>Bench</value>
+  </data>
+  <data name="ApprovalAskedBy" xml:space="preserve">
+    <value>Asked by</value>
+  </data>
+  <data name="ApprovalTimeLeft" xml:space="preserve">
+    <value>Time left</value>
+  </data>
+  <data name="ApprovalArguments" xml:space="preserve">
+    <value>Arguments</value>
+  </data>
+  <data name="ApprovalNoArguments" xml:space="preserve">
+    <value>The agent sent no arguments.</value>
+  </data>
+  <data name="ApprovalPlan" xml:space="preserve">
+    <value>The plan</value>
+  </data>
+  <data name="ApprovalNoPlan" xml:space="preserve">
+    <value>The request carries no plan. Reject it, and ask the agent to make its plan again.</value>
+  </data>
+  <data name="ApprovalNote" xml:space="preserve">
+    <value>Everything above came from the agent and its client, and BenchBar shows it as text. Approving lets the agent apply this plan once.</value>
+  </data>
+  <data name="ApprovalNotNow" xml:space="preserve">
+    <value>Not Now</value>
+  </data>
+  <data name="ApprovalReject" xml:space="preserve">
+    <value>Reject</value>
+  </data>
+  <data name="ApprovalApprove" xml:space="preserve">
+    <value>Approve</value>
+  </data>
+  <data name="ApprovalDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="ApprovalApproving" xml:space="preserve">
+    <value>Approving...</value>
+  </data>
+  <data name="ApprovalRejecting" xml:space="preserve">
+    <value>Rejecting...</value>
+  </data>
+  <data name="ApprovalApproved" xml:space="preserve">
+    <value>Approved</value>
+  </data>
+  <data name="ApprovalApprovedBody" xml:space="preserve">
+    <value>The agent's next call of the tool applies the plan, once.</value>
+  </data>
+  <data name="ApprovalRejected" xml:space="preserve">
+    <value>Rejected</value>
+  </data>
+  <data name="ApprovalRejectedBody" xml:space="preserve">
+    <value>The agent is told that nothing was changed.</value>
+  </data>
+  <data name="ApprovalGoneExpired" xml:space="preserve">
+    <value>This request ran out</value>
+  </data>
+  <data name="ApprovalGoneExpiredBody" xml:space="preserve">
+    <value>Nothing was changed. The agent has to make its plan again.</value>
+  </data>
+  <data name="ApprovalGoneElsewhere" xml:space="preserve">
+    <value>This request was answered somewhere else</value>
+  </data>
+  <data name="ApprovalGoneElsewhereBody" xml:space="preserve">
+    <value>Nothing more to do here.</value>
+  </data>
+  <data name="ApprovalNotRecorded" xml:space="preserve">
+    <value>BenchBar could not record the answer</value>
+  </data>
+  <data name="ApprovalBadCode" xml:space="preserve">
+    <value>The code of this request cannot be passed to benchbar. Answer it in a terminal: benchbar approvals lists the requests.</value>
+  </data>
+  <data name="ApprovalRanOut" xml:space="preserve">
+    <value>Ran out</value>
+  </data>
+  <data name="ApprovalSeconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="ApprovalMinutesSeconds" xml:space="preserve">
+    <value>{0} min {1} s</value>
+  </data>
+  <data name="ApprovalMenuOne" xml:space="preserve">
+    <value>Review 1 approval request...</value>
+  </data>
+  <data name="ApprovalMenuMany" xml:space="preserve">
+    <value>Review {0} approval requests...</value>
+  </data>
 </root>

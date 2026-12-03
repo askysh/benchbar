@@ -56,6 +56,7 @@ windows/tray/fixtures/cli/ports-check-*.json      portsCheck
 windows/tray/fixtures/cli/profile-list*.json      profileList
 windows/tray/fixtures/cli/sites-backups*.json     siteBackups
 windows/tray/fixtures/cli/sites-backup.json       siteBackup
+windows/tray/fixtures/cli/approvals*.json         approvalsList
 windows/tray/fixtures/cli/bench-gc-apply.jsonl       document   # one document, not a stream
 windows/tray/fixtures/cli/bench-retire-result.jsonl  document
 windows/tray/fixtures/cli/*.jsonl                 streamLine

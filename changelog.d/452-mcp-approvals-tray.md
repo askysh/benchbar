@@ -1,0 +1,3 @@
+### Windows tray
+
+- The tray asks you when an agent's apply needs your approval outside its client. A notification reads "An agent asks to run benchbar_app_add on main-v16-bench" and names the code. A click opens a window with the tool, the bench, who asked, the arguments, the whole plan and the time left, and there you choose Approve or Reject. Nothing is answered from the notification, and Enter does not approve. A request that runs out, or that you answer in a terminal, ends its window with a short line. When notifications are off the window opens by itself, and the tray menu has "Review N approval requests..." while any wait. The tray reads `benchbar approvals --json` every 10 seconds only while an MCP server of BenchBar runs on Windows or a request waits (#452).
