@@ -400,6 +400,8 @@ assert events[-1]["event"] == "done" and events[-1]["exit"] == 0, events[-1]
 # the keys the app reads of the done line stay (macos PullDone: exit, site, url, warnings, neutralised {on, counts, labels})
 done = events[-1]
 assert {"exit", "site", "url", "warnings", "neutralised"} <= set(done), set(done)
+# the log of the run, as in the done line of repair (#413)
+assert isinstance(done.get("log"), str) and done["log"].endswith(".log"), done.get("log")
 n = done["neutralised"]
 assert {"on", "counts", "labels"} <= set(n) and n["on"] is True, n
 assert n["counts"] and set(n["counts"]) == set(n["labels"]), n
