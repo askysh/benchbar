@@ -168,6 +168,15 @@ has a reference page, and the JSON the app reads is a documented API.
 The same pages are plain markdown in [docs/](docs/), so they read fine on
 GitHub too, and `benchbar docs` opens them from the terminal.
 
+## Troubleshooting
+
+`benchbar doctor` names the fix for every problem it finds, and the
+[Troubleshooting](https://benchbar.akashmishra.com/troubleshooting/) page
+lists the common ones. If your Mac is slow after the install, read
+[My Mac is slow after installing BenchBar](https://benchbar.akashmishra.com/faq/#my-mac-is-slow-after-installing-benchbar):
+a bench that starts at login uses 1 to 1.5 GB of RAM, and
+`benchbar autostart off` stops that.
+
 ## What's new and what is next
 
 The latest release is 0.9.0.

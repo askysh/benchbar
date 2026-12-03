@@ -248,6 +248,8 @@ OPT_ERPNEXT_COMMIT=""
 # install --scratch [--ttl DAYS]: the bench expires; bench scratch PATH --ttl DAYS (lifecycle.sh)
 OPT_SCRATCH=0
 OPT_TTL=""
+# install --autostart on|off: whether the new bench starts when you log in (default by RAM)
+OPT_AUTOSTART=""
 # confirmations come from flags only: a value left in the environment must
 # never answer a question (--yes, --make-default, an approved port plan)
 FL_ASSUME_YES=0
@@ -339,6 +341,8 @@ while [[ "$#" -gt 0 ]]; do
     --scratch) OPT_SCRATCH=1; shift ;;
     --ttl) OPT_TTL="${2:-}"; shift 2 || shift ;;
     --ttl=*) OPT_TTL="${1#*=}"; shift ;;
+    --autostart) fl_opt_value "$1" "$#" "${2-}"; OPT_AUTOSTART="$2"; shift 2 ;;
+    --autostart=*) OPT_AUTOSTART="${1#*=}"; shift ;;
     --plain|--no-color) FL_PLAIN=1; fl_ui_init; shift ;;
     --version) fl_print_version; exit 0 ;;
     # benchbar docs --help lists the topics; a command's --help is its entry in

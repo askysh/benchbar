@@ -175,9 +175,10 @@ struct RunSheet: View {
     private func apply() {
         guard let (asked, plan) = review.apply(), let token = plan.token else { return }
         Task {
-            let error = await workbench.runChange(asked, token: token, on: bench)
-            // a stale token is answered here, with Review Again, not in the banner
-            if flow.finish(error: error) { close() } else { workbench.result = nil }
+            let end = await workbench.applyRun(asked, token: token, on: bench)
+            // a stale token is answered here, with Review Again, not in the banner. Only the CLI's refusal is read for it:
+            // what the command printed is data, and a command that ran has its result in the banner
+            if flow.finish(error: end.refusal) { close() } else { workbench.result = nil }
         }
     }
 }

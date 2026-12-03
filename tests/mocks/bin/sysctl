@@ -1,0 +1,11 @@
+#!/bin/bash
+# sysctl mock: "sysctl -n hw.memsize" answers MOCK_HW_MEMSIZE (bytes, default 16 GB), so the
+# suite never sees the RAM of the machine that runs it. Every other key goes to the real sysctl.
+if [[ "${1:-}" == "-n" && "${2:-}" == "hw.memsize" ]]; then
+  printf '%s\n' "${MOCK_HW_MEMSIZE:-17179869184}"
+  exit 0
+fi
+for real in /usr/sbin/sysctl /sbin/sysctl /usr/bin/sysctl; do
+  [[ -x "$real" ]] && exec "$real" "$@"
+done
+exit 1

@@ -31,6 +31,27 @@ if [[ "${1:-}" != "--live-only" ]]; then
   check models
   check docs
 
+  # #418: a **spread in OUTPUT_SCHEMAS or in a tool's fields is a problem, not an AttributeError, and
+  # _COMMON_OUT's exit and error are checked against doneFields (_notice is the server's alone)
+  cat >"$TMP_DIR/mcpcheck.py" <<'PY'
+import ast, importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("chk", sys.argv[1])
+chk = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(chk)
+root = json.load(open(chk.SCHEMA_PATH))
+def problems(src):
+    return chk.check_mcp_output(root, "mcp.py", ast.parse(src), src)
+ok = 'OUTPUT_SCHEMAS = {"benchbar_status": {"state": {"type": "string"}}}\n_COMMON_OUT = {"_notice": {"type": "string"}, "exit": {"type": "integer"}, "error": {"type": "string"}}\n'
+assert problems(ok) == [], problems(ok)
+p = problems('X = {}\nOUTPUT_SCHEMAS = {"benchbar_status": {**X, "state": {"type": "string"}}}\n')
+assert len(p) == 1 and "spreads another dict" in p[0] and "benchbar_status" in p[0], p
+p = problems('X = {}\nOUTPUT_SCHEMAS = {**X}\n')
+assert len(p) == 1 and "spreads another dict" in p[0], p
+p = problems('OUTPUT_SCHEMAS = {}\n_COMMON_OUT = {"exit": {"type": "string"}, "nope": {"type": "string"}}\n')
+assert any("_COMMON_OUT says exit is string" in x for x in p) and any("_COMMON_OUT has nope" in x for x in p), p
+PY
+  python3 -I "$TMP_DIR/mcpcheck.py" "$ROOT/scripts/json-schema-check.py" || fail "json-schema-check: the MCP output checks (#418)"
+
 fi
 
 # ---- live: one fake bench, every command that prints a document

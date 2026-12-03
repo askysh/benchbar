@@ -92,7 +92,7 @@ nrm() {
 # --- the accepted run of repair and pull (the commands with a stream of their own, so with a writer that could send a
 # second done line): the parent prints exactly one line, the op_id line, and the detached run's own output (its stream file
 # and its stderr file) is what it was before #410. The expected text is tests/golden/background-accepted.txt: the same
-# runs, in this order, on next-release at c3db5f05, normalised (nrm). The runs go in every mode, and with the stream
+# runs, in this order, on next-release at c3db5f05, normalised (nrm), with the pull done line's log of #413. The runs go in every mode, and with the stream
 # variables in the caller's environment (an outer benchbar exports them): the detached run starts without the parent's
 # stream. The runs share one bench, so a later repair finds less to do than the first: the order is part of the text.
 # >>> accepted runs
@@ -302,18 +302,19 @@ bg_run --json repair --yes --bench-dir "$BENCH"
 bg_done "repair, lock busy --json" repair 1 "Another benchbar run is active" "$BUSY_ERR" "$BUSY_ERR_EARLY"
 assert_eq "$((OPS0 + 3))" "$(find "$OPS" -name 'op-*.json' | wc -l | tr -d ' ')" "(three attempts, three records: the done line adds none)"
 rm -f "$FL_STATE_DIR/lock/pid"; rmdir "$FL_STATE_DIR/lock"
-# two benches and none chosen: the guess gate is the detached run's, so the launcher has no refusal: it prints its op_id line
-# (state starting: the run never held the lock), exit 0, as before; the refusal is the done line in the run's own file
+# two benches and none chosen: the guess gate is the detached run's, met before it takes its record over. The launcher sees
+# the run's done line and says it was refused (#413): exit 1, the launcher's done line with the refusal, not an op_id line
+# with state starting and exit 0. The attempt is recorded, as one refused at the lock is, and its record ends failed.
 rm -f "$FL_STATE_FILE" "$FL_STATE_DIR/registered-benches.txt"; rm -rf "$FL_STATE_DIR/benches"
 make_fake_bench "$OTHER" other
+OPS1="$(find "$OPS" -name 'op-*.json' | wc -l | tr -d ' ')"
 bg_run --for-agent repair --yes
-assert_eq "0" "$CODE" "(repair, two benches) $OUT $ERR"
-assert_eq "1" "$(nlines "$OUT")" "(repair, two benches: one line) $OUT"
-assert_contains "$OUT" '"state":"starting"' "(repair, two benches: the launcher's line, as before)"
-assert_not_contains "$OUT" '"event"' "(repair, two benches: not a done line)"
-ID="$(printf '%s' "$OUT" | python3 -I -c 'import json,sys; print(json.loads(sys.stdin.read())["op_id"])')"
-for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do grep -q '"event":"done"' "$OPS/$ID.jsonl" 2>/dev/null && break; sleep 0.5; done
-assert_contains "$(cat "$OPS/$ID.jsonl")" "More than one bench is possible and none was chosen" "(repair, two benches: the detached run's own done line has the refusal)"
+bg_done "repair, two benches" repair 1 "More than one bench is possible and none was chosen"
+assert_not_contains "$OUT" '"state":"starting"' "(repair, two benches: not the line of a started run)"
+assert_eq "$((OPS1 + 1))" "$(find "$OPS" -name 'op-*.json' | wc -l | tr -d ' ')" "(repair, two benches: the attempt is recorded)"
+REC="$(find "$OPS" -name "op-*.json" -print | LC_ALL=C sort | tail -n 1)"
+assert_contains "$(cat "$REC")" '"state":"failed"' "(repair, two benches: the record ends failed)"
+assert_contains "$(cat "$REC")" '"exit":1' "(repair, two benches: with the run's exit)"
 
 # --- a refusal that already printed JSON is as it was: an unknown flag (exit 64) with --background
 for mode in --for-agent --jsonl --json; do

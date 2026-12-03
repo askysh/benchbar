@@ -123,6 +123,18 @@
         "pending_operations": {"type": "array", "items": {"$ref": "#/$defs/pendingOperation"}, "x-since": "0.8.3"},
         "labs": {"type": "array", "items": {"type": "string"}, "x-since": "0.9"},
         "autostart": {"type": "boolean", "x-since": "0.9"},
+        "memory": {
+          "type": ["object", "null"],
+          "description": "resident memory in use now, from one ps; null when ps answers nothing or the folder is not adopted",
+          "properties": {
+            "bench_bytes": {"type": "integer"},
+            "mariadb_bytes": {"type": "integer"},
+            "redis_bytes": {"type": "integer"},
+            "total_bytes": {"type": "integer"}
+          },
+          "required": ["bench_bytes", "mariadb_bytes", "redis_bytes", "total_bytes"],
+          "x-since": "0.9.1"
+        },
         "notices": {"type": "array", "items": {"$ref": "#/$defs/notice"}, "x-since": "0.9"},
         "leases": {"type": "array", "items": {"$ref": "#/$defs/lease"}, "x-since": "0.9"},
         "ready": {"$ref": "#/$defs/ready", "x-since": "0.9"}
@@ -612,6 +624,9 @@
         "port_offset": {"type": "integer", "x-conditional": true},
         "ports_move": {"type": "boolean", "x-conditional": true},
         "web_url": {"type": "string", "x-conditional": true},
+        "autostart": {"type": "boolean", "x-conditional": true, "x-since": "0.9.1", "description": "install: the bench starts at login after the run"},
+        "autostart_source": {"type": "string", "enum": ["flag", "asked", "default", "kept"], "x-conditional": true, "x-since": "0.9.1"},
+        "ram_bytes": {"type": ["integer", "null"], "x-conditional": true, "x-since": "0.9.1", "description": "install: the memory of the machine, null when it could not be read"},
         "dry_run": {"type": "boolean", "x-conditional": true},
         "sudo_mode": {"type": "string", "enum": ["terminal", "gui", "env"], "x-conditional": true},
         "steps": {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/planStep"}, {"type": "string"}]}, "x-conditional": true},

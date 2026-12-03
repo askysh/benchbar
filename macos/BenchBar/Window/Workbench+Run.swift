@@ -31,15 +31,29 @@ extension Workbench {
         do { return .success(try await client.runPlan(request, bench: bench.path)) } catch { return .failure(ChangeError(message: error.localizedDescription)) }
     }
 
+    /// How a run ended: the message of the failure, and the part of it that is the CLI's own refusal (a plan that changed since it
+    /// was shown, a lease). The message of a command that ran holds the end of its output, which is data from the bench, so
+    /// only the refusal is read for words like "plan token expired".
+    nonisolated struct RunEnd: Equatable, Sendable {
+        var error: String?
+        /// The CLI refused before the command started; nil when it ran, whatever it printed.
+        var refusal: String?
+    }
+
     /// Runs the plan the person saw, by its own token. Returns the CLI's message when it failed (a plan that changed since it was
     /// shown among them), nil when it worked. The banner shows the end of what the command printed, labelled as data from the bench.
     @discardableResult
     func runChange(_ request: RunRequest, token: String, on bench: BenchModel) async -> String? {
+        await applyRun(request, token: token, on: bench).error
+    }
+
+    /// `runChange`, and whether the CLI refused it or the command ran. The sheet asks the second part for a stale plan.
+    func applyRun(_ request: RunRequest, token: String, on bench: BenchModel) async -> RunEnd {
         var ran: RunOutcome?
         let name = request.command.name
         let site = request.command.needsSite ? request.site.map { " on \($0)" } ?? "" : ""
         // `finish` and not a line after `change`: "Break Lease" runs the work again, and that run ends here too
-        return await change(String(localized: "Run \(name)\(site)"), on: bench, finish: { told in
+        let error = await change(String(localized: "Run \(name)\(site)"), on: bench, finish: { told in
             if let ran { Self.tell(ran, command: name, in: &told) }
         }, { client throws(CLIError) in
             ran = nil
@@ -47,6 +61,7 @@ extension Workbench {
             ran = outcome
             if let failure = CLIClient.runFailure(outcome, command: name) { throw failure }
         })
+        return RunEnd(error: error, refusal: ran == nil ? error : nil)
     }
 
     /// What the banner says of a run. Its output is not part of the sentence: the banner shows it under the sentence, a line
