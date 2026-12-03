@@ -102,7 +102,8 @@ listener: it is polled at rest (0.6.1).
 | `processes_running` | bool | any honcho, serve, worker, schedule or socketio process of this bench (before 0.6.1 a port listener counted too) |
 | `sites` | array | added in 0.4, see [Sites](sites-and-backups.md#sites) |
 | `scheduler` | bool | added in 0.4: `Procfile.lean` runs `bench schedule` (`benchbar service --with-schedule`) |
-| `autostart` | bool | added in 0.9: the bench may come back after a login (`benchbar autostart on`, the default; `off` keeps it down until `benchbar up`) |
+| `autostart` | bool | added in 0.9: the bench may come back after a login (`benchbar autostart on`; `off` keeps it down until `benchbar up`). A new bench gets `off` on a machine with 8 GB of RAM or less and `on` on a larger one (`benchbar install --autostart on|off` chooses) |
+| `memory` | object or null | added in 0.9.1: the resident memory in use now, from one `ps`: `bench_bytes` (the bench's runner and everything below it, its Redis and workers included, `0` when it does not run), `mariadb_bytes` (every `mariadbd`), `redis_bytes` (`redis-server` processes that are not the bench's), `total_bytes` (the three added). `null` for a folder benchbar does not know and when `ps` answers nothing |
 | `labs` | array | added in 0.9: the names of the enabled [labs](state-and-diagnostics.md#benchbar-labs---json) |
 | `listen` | string | added in 0.9: `"local"` (the web server and socketio listen on 127.0.0.1) or `"all"` (every interface, `benchbar listen all`) |
 | `redis` | object | added in 0.8: `{"queue": {"port", "running"}, "cache": {"port", "running"}}`. `running` is whether something accepts a connection on the port, read by bash itself (`/dev/tcp`), so status starts no new program for it (a subshell for the probe). `benchbar up --services-only` starts these two and nothing else, `benchbar down` stops them |

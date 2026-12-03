@@ -5,12 +5,12 @@
 # the check -> plan -> apply -> verify engine shared by "repair" and
 # "service" (the background phase).
 
-FL_ACTION_ORDER="python_leaves node_install yarn_install uv_install env_rebuild env_setuptools honcho_install honcho_setuptools node_requirements build clear_cache mariadb_bind mariadb_utf8 wkhtmltopdf_install legacy_migrate dead_agents port_block write_procfile write_runner write_plist write_helpers write_cli_link hosts_entry share_resume kept_backups rotate_logs redis_stop"
+FL_ACTION_ORDER="python_leaves node_install yarn_install uv_install env_rebuild env_setuptools honcho_install honcho_setuptools node_requirements build clear_cache mariadb_bind mariadb_utf8 wkhtmltopdf_install legacy_migrate dead_agents port_block write_procfile write_runner write_plist write_helpers write_cli_link hosts_entry share_resume kept_backups rotate_logs redis_stop autostart_off"
 # actions whose check may stay a warning after a run without failing it:
 # the user may decline them (or sudo) on purpose
-FL_OPTIONAL_ACTIONS="wkhtmltopdf_install hosts_entry redis_stop"
+FL_OPTIONAL_ACTIONS="wkhtmltopdf_install hosts_entry redis_stop autostart_off"
 # actions that are only a question to the person (nothing to apply under --yes)
-fl_action_is_question() { [[ "$1" == "redis_stop" ]]; }
+fl_action_is_question() { [[ "$1" == "redis_stop" || "$1" == "autostart_off" ]]; }
 FL_NEED_CLEAR_CACHE=0
 # set by legacy_migrate when it booted out an agent that was running the
 # bench, so write_plist starts the bench again under the new agent
@@ -56,6 +56,7 @@ fl_action_label() {
     kept_backups) printf "put the older backups that a cut short backup left in the state folder back into the sites' backup folders" ;;
     share_resume) printf 'resume the scheduler that a share setup left paused' ;;
     redis_stop) printf 'stop Homebrew redis on 6379' ;;
+    autostart_off) printf 'turn autostart off: the bench no longer starts at login' ;;
     *) printf '%s' "$1" ;;
   esac
 }
@@ -711,6 +712,30 @@ act_redis_stop() {
     fl_ok "stopped Homebrew redis"
   else
     fl_info "left redis running"
+  fi
+}
+
+# autostart_off: the fix of low_ram_autostart, a question like redis_stop: whether the bench
+# starts at login is the person's choice, so nothing turns it off under --yes or without a terminal
+act_autostart_off() {
+  if [[ "${FL_DRY_RUN:-0}" == "1" ]]; then
+    fl_info "dry-run: would offer to turn autostart off"
+    return 0
+  fi
+  if [[ "${FL_ASSUME_YES:-0}" == "1" || ! -t 0 ]]; then
+    fl_info "not turning autostart off without being asked; run: ${FL_SELF} autostart off"
+    FL_STEP_RESULT="skipped"
+    return 0
+  fi
+  if fl_confirm "Turn autostart off? The bench then starts only when you run benchup."; then
+    fl_require_plain_bench
+    fl_bench_state_migrate "$FL_BENCH_DIR"
+    fl_bstate_set AUTOSTART off
+    fl_render_all
+    act_write_plist || return 1
+    fl_ok "autostart off"
+  else
+    fl_info "left autostart on"
   fi
 }
 

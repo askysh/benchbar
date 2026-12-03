@@ -330,7 +330,11 @@ benchbar autostart on|off
 ```
 
 Whether the bench may come back after login, when it was running before.
-Without an argument it says which it is.
+Without an argument it says which it is. `benchbar install` sets it for a new
+bench: off on a machine with 8 GB of RAM or less, on on a larger one (it asks
+at a terminal; `--autostart on|off` chooses). With autostart on, the bench,
+its Redis and workers use about 1 to 1.5 GB of RAM from login on. The
+`low_ram_autostart` check of `benchbar doctor` warns about that on 8 GB.
 
 Exit codes: 0; 1 for another argument, or when the agent could not be
 written.
