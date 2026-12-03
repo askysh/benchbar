@@ -44,6 +44,7 @@ follows per profile.
 benchbar install --profile v16-lts --bundle common
 MARIADB_ROOT_PASSWORD='...' ADMIN_PASSWORD='...' benchbar install --yes   # non interactive
 benchbar autostart off                                                  # never start at login
+benchbar install --autostart off                                        # choose it at install (8 GB or less: the default)
 ```
 
 `--yes` accepts every default and confirmation, including the `sudo` line

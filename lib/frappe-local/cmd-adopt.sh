@@ -68,7 +68,7 @@ cmd_adopt() {
   fi
   fl_ports_plan "$OPT_PORT_OFFSET" || return 1
   # the service group would install honcho into env when it is missing; adopt must not
-  if FL_PLAN_CHECKS="port_block" FL_ENGINE_SKIP_ACTIONS="honcho_install honcho_setuptools" FL_ENGINE_PLAN_HOOK=fl_adopt_plan_json \
+  if FL_PLAN_CHECKS="port_block" FL_ENGINE_SKIP_ACTIONS="honcho_install honcho_setuptools autostart_off" FL_ENGINE_PLAN_HOOK=fl_adopt_plan_json \
      fl_repair_engine "Adopt" service; then
     FL_JSONL_URL="$(fl_site_url)"
     fl_pm_remember

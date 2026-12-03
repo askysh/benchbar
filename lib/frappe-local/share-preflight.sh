@@ -309,6 +309,10 @@ fl_sp_pf_files_problem_v() {
   lines="$(sed "$squeeze" "$anchor")"
   want="$(printf '%s\n' "$FL_SHARE_PF_TEMPLATE" | sed "$squeeze")"
   if [[ "$lines" != "$want" ]]; then printf -v "$1" 'the pf anchor %s does not match what lan-guard installs' "$anchor"; return 0; fi
+  # pf refuses a file whose last rule has no newline, and 0.9.0 and earlier wrote it so (#453)
+  if [[ -s "$anchor" && -n "$(tail -c 1 "$anchor")" ]]; then
+    printf -v "$1" 'the pf anchor %s has no newline at its end, so pf does not load it' "$anchor"; return 0
+  fi
   if [[ ! -r "$daemon" ]]; then printf -v "$1" 'the launch daemon %s is missing' "$daemon"; return 0; fi
   lines="$(sed "$squeeze_xml" "$daemon")"
   want="$(printf '%s\n' "$FL_SHARE_PF_PLIST" | sed "$squeeze_xml")"

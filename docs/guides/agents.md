@@ -375,7 +375,8 @@ On a Mac, the BenchBar app shows the same requests: a notification with the
 code, and a window with the tool, the bench, the arguments, the whole plan and
 the time left, where you choose **Approve** or **Reject**
 (see [Approval requests from agents](../app.md#approval-requests-from-agents)).
-The Windows tray will show them later. Until then, use the terminal.
+On Windows, the tray does the same
+(see [Approval requests from agents](../windows.md#approval-requests-from-agents)).
 
 The code is not a secret: it only lets you match the request in BenchBar with
 the one the agent names. An agent that has a shell and a pseudo terminal

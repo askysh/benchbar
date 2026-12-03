@@ -53,6 +53,7 @@ window.MOVED_ANCHORS = Object.assign(window.MOVED_ANCHORS || {}, {
   "scheduler": "/reference/doctor/service-checks/",
   "share_scheduler": "/reference/doctor/service-checks/",
   "stop_flag": "/reference/doctor/service-checks/",
+  "low_ram_autostart": "/reference/doctor/service-checks/",
   "helpers": "/reference/doctor/service-checks/",
   "cli_link": "/reference/doctor/service-checks/",
   "cli_duplicate": "/reference/doctor/service-checks/",

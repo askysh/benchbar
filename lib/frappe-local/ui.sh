@@ -1374,6 +1374,25 @@ fl_confirm() {
   [[ "$answer" =~ ^[Yy]$ ]]
 }
 
+# fl_confirm_default PROMPT on|off: a yes or no question whose bare return answers DEFAULT
+# (on = yes). Only for a caller that checked a person can answer: a terminal, no --yes, no
+# BENCHBAR_NONINTERACTIVE (fl_install_autostart_decide does).
+fl_confirm_default() {
+  local prompt="$1" def="${2:-off}" answer hint="[Y/n]"
+  fl_spinner_pause
+  [[ "$def" == "on" ]] || hint="[y/N]"
+  if [[ "$FL_TTY" == "1" ]] && command -v gum >/dev/null 2>&1; then
+    if [[ "$def" == "on" ]]; then gum confirm "$prompt"; else gum confirm --default=false "$prompt"; fi
+    return
+  fi
+  read -r -p "  ${prompt} ${hint} " answer || answer=""
+  case "$answer" in
+    [Yy]*) return 0 ;;
+    [Nn]*) return 1 ;;
+    *) [[ "$def" == "on" ]] ;;
+  esac
+}
+
 fl_ask() {
   local __varname="$1" __prompt="$2" __default="${3:-}" __answer
   fl_spinner_pause

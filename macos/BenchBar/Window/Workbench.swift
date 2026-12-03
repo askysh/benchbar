@@ -70,6 +70,10 @@ final class Workbench {
         var work: (CLIClient) async throws(CLIError) -> Void
         /// What the change adds to its result when the work has ended (a run: what it printed). The retry ends the same way.
         var finish: ((inout ChangeResult) -> Void)?
+        /// The scope the change was started with, where its banner shows.
+        var scope: String?
+        /// What the change reads again when its result is set (a rollback: its snapshot and backup lists). The retry reads it too.
+        var reload: (() async -> Void)?
     }
 
     static let profilesScope = "profiles"
@@ -354,19 +358,20 @@ final class Workbench {
         var ran: PullRun?
         let title = String(localized: "Pull \(request.name)")
         let token = reviewed?.token
-        let error = await change(title, on: bench) { client throws(CLIError) in
-            ran = try await client.pull(request, token: token, bench: bench.path)
-        }
-        if let ran, error == nil {
+        // `finish` and not a line after `change`: "Break Lease" runs the work again, and that run ends here too
+        return await change(title, on: bench, finish: { told in
+            guard told.error == nil, let ran else { return }
             let neutralised = ran.done.neutralised?.summary ?? ""
             // a CLI with a token has already refused a changed plan; only an older one is told after the run
             let changed = token != nil ? [] : (reviewed.flatMap { reviewed in ran.plan.map { $0.differences(from: reviewed) } } ?? [])
-            result?.note = [neutralised.isEmpty ? nil : String(localized: "Neutralised: \(neutralised)."),
-                            String(localized: "Log in as Administrator. Its password is production's unless you set one in Terminal. If \(request.name) does not open, Sites has Add Hosts Lines."),
-                            changed.isEmpty ? nil : String(localized: "The run differed from the plan you reviewed: \(changed.joined(separator: "; "))."),
-                            ran.done.warnings.isEmpty ? nil : ran.done.warnings.joined(separator: " ")].compactMap { $0 }.joined(separator: " ")
-        }
-        return error
+            told.note = [neutralised.isEmpty ? nil : String(localized: "Neutralised: \(neutralised)."),
+                         String(localized: "Log in as Administrator. Its password is production's unless you set one in Terminal. If \(request.name) does not open, Sites has Add Hosts Lines."),
+                         changed.isEmpty ? nil : String(localized: "The run differed from the plan you reviewed: \(changed.joined(separator: "; "))."),
+                         ran.done.warnings.isEmpty ? nil : ran.done.warnings.joined(separator: " ")].compactMap { $0 }.joined(separator: " ")
+        }, { client throws(CLIError) in
+            ran = nil
+            ran = try await client.pull(request, token: token, bench: bench.path)
+        })
     }
 
     /// Drops the record of an update or add that stopped part way (`app update NAME --discard-pending`).
@@ -475,21 +480,24 @@ final class Workbench {
         var message: String
     }
 
-    /// `finish` adds to the result what only the work knows (a run: what the command printed). It is called when the work
+    /// `finish` adds to the result what only the work knows (a run: what the command printed; a pull: its note). It is called when the work
     /// has ended, whether it worked or not, and again when "Break Lease" runs the work a second time, so both end the same way.
+    /// `reload` reads again what the change made stale (a rollback: its lists), after the result is set, on both runs. The work
+    /// starts from nothing it kept of an earlier run, because a retry runs the same closure again.
     @discardableResult
     func change(_ title: String, on bench: BenchModel, scope: String? = nil, finish: ((inout ChangeResult) -> Void)? = nil,
-                _ work: @escaping (CLIClient) async throws(CLIError) -> Void) async -> String? {
+                reload: (() async -> Void)? = nil, _ work: @escaping (CLIClient) async throws(CLIError) -> Void) async -> String? {
         let error = await store.runChange(title, on: bench, work)
         var outcome = ChangeResult(title: title, error: error, scope: scope ?? bench.path)
         leaseRetry = nil
         if let error, let refusal = LeaseRefusal.parse(error) {
             outcome.lease = refusal
-            leaseRetry = LeaseRetry(title: title, bench: bench, work: work, finish: finish)
+            leaseRetry = LeaseRetry(title: title, bench: bench, work: work, finish: finish, scope: scope, reload: reload)
         }
         finish?(&outcome)
         if outcome.lease == nil { leaseRetry = nil }
         result = outcome
+        await reload?()
         return error
     }
 
@@ -502,9 +510,10 @@ final class Workbench {
         let error = await store.runChange(retry.title, on: retry.bench) { client throws(CLIError) in
             try await work(client.breakingLease())
         }
-        var outcome = ChangeResult(title: retry.title, error: error, scope: retry.bench.path)
+        var outcome = ChangeResult(title: retry.title, error: error, scope: retry.scope ?? retry.bench.path)
         retry.finish?(&outcome)
         result = outcome
+        await retry.reload?()
     }
 }
 

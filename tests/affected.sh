@@ -100,6 +100,7 @@ lib_family() {
     stream) echo "test-json test-envelope test-install-json test-repair-json test-adopt test-lean-load test-json-strings test-tray-fixtures test-gate-next-actions test-background-refusal-json" ;;
     notices) echo "test-notices test-docs test-json test-lean-load test-status-cost test-tray-fixtures" ;;
     open-as) echo "test-open-as" ;;
+    approvals) echo "test-mcp-approvals test-mcp test-mcp-2 test-person-guard test-envelope test-gate-hints test-json-schema" ;;
     consoles) echo "test-cli" ;;
     report) echo "test-report test-redact" ;;
     selfupdate) echo "test-self-update test-install-sh" ;;

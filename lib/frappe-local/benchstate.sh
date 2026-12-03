@@ -210,10 +210,26 @@ fl_bench_adopted() {
   fl_same_path "$(fl_state_get BENCH_DIR 2>/dev/null || true)" "$FL_BENCH_DIR"
 }
 
+# fl_status_memory_json_v VAR: the "memory" object of status --json (issue 308): what this
+# bench's processes (the runner and everything below it), MariaDB and the Redis outside the
+# bench use right now, resident bytes, from one ps. null for a folder benchbar does not know and
+# when ps says nothing. A stopped bench shows 0 for bench_bytes and still counts its services.
+fl_status_memory_json_v() {
+  local __use="" __b __d __r __root=""
+  if [[ "$ST_STATE" != "not_adopted" ]]; then
+    [[ "$ST_PROCS" == "1" && "$ST_PID" =~ ^[0-9]+$ ]] && __root="$ST_PID"
+    fl_ram_use_v __use "$__root"
+  fi
+  if [[ -z "$__use" ]]; then printf -v "$1" '%s' null; return 0; fi
+  read -r __b __d __r <<<"$__use"
+  printf -v "$1" '{"bench_bytes":%d,"mariadb_bytes":%d,"redis_bytes":%d,"total_bytes":%d}' \
+    $((__b * 1024)) $((__d * 1024)) $((__r * 1024)) $(((__b + __d + __r) * 1024))
+}
+
 # fl_status_print_json [PINGS]: PINGS "ping" asks every site (status --ping);
 # without it only web_ping_code, the default site's, is known.
 fl_status_print_json() {
-  local mode="${1:-none}" j_auto j_notices j_listen j_labs j_ports j_sites j_redis j_sched j_file j_log j_loaded j_astate j_procs j_url j_label j_bin j_pending j_ready j_leases sched=0
+  local mode="${1:-none}" j_mem j_auto j_notices j_listen j_labs j_ports j_sites j_redis j_sched j_file j_log j_loaded j_astate j_procs j_url j_label j_bin j_pending j_ready j_leases sched=0
   # a folder benchbar does not know has no site of its own to name: never the
   # default bench's, never one it guessed
   [[ "$ST_STATE" != "not_adopted" ]] || FL_SITE=""
@@ -234,10 +250,11 @@ fl_status_print_json() {
   [[ -n "$FL_SITE" ]] || j_url="null"
   fl_agent_label_v j_label
   fl_pending_json_v j_pending
+  fl_status_memory_json_v j_mem
   printf '{'
   fl_state_core_json "$ST_STATE" "$ST_REASON" "$ST_PID" "$ST_STARTED" "$ST_EXIT" "$ST_PING"
   fl_bench_bin_v j_bin
-  printf ',"ports":%s,"sites":%s,"scheduler":%s,"autostart":%s,"listen":%s,"redis":%s,"bench_bin":%s' "$j_ports" "$j_sites" "$j_sched" "$j_auto" "$j_listen" "$j_redis" "$j_bin"
+  printf ',"ports":%s,"sites":%s,"scheduler":%s,"autostart":%s,"memory":%s,"listen":%s,"redis":%s,"bench_bin":%s' "$j_ports" "$j_sites" "$j_sched" "$j_auto" "$j_mem" "$j_listen" "$j_redis" "$j_bin"
   printf ',"state_file":%s,"log":%s,"agent_loaded":%s,"agent_state":%s,"processes_running":%s' \
     "$j_file" "$j_log" "$j_loaded" "$j_astate" "$j_procs"
   # fields from frappe-mac 0.2.0, kept for older readers

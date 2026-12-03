@@ -325,4 +325,7 @@ benchbar autostart off
 ```
 
 `benchbar autostart on` turns it back on, and `benchbar autostart` alone
-says which it is.
+says which it is. A new install on a machine with 8 GB of RAM or less starts
+with it off, because a bench that starts at login uses 1 to 1.5 GB of RAM all
+day. MariaDB, which the bench needs, still starts at login from Homebrew; see
+[My Mac is slow after installing BenchBar](../faq.md#my-mac-is-slow-after-installing-benchbar).

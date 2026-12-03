@@ -244,6 +244,7 @@ JSON: `document` is one JSON line, `stream` is JSON lines ending in a `done` lin
 | `install` | `--allow-windows-fs` |  | WSL only: accept a bench on the Windows file system (/mnt/c, drvfs, 9p). It is refused by default: slow, no file watching, broken permissions. |
 | `install` | `--scratch` |  | Mark the new bench scratch: it expires after --ttl days and benchbar bench gc then removes it (never the default bench). Not with --make-default. |
 | `install` | `--ttl` | `DAYS` | With --scratch: days until the bench expires, 1 to 90 (default 7). |
+| `install` | `--autostart` | `on\|off` | Whether the new bench starts when you log in (benchbar autostart on\|off changes it later). Without it a Mac or Linux machine with 8 GB of RAM or less gets off, a larger one on; a terminal is asked. A bench that exists keeps its setting unless this is given. |
 | `install` | `--allow-unsupported-distro` |  | Linux only: try a system other than Ubuntu 24.04, the one the install is tested on and supports. Without it the install stops before it installs any package. |
 | `install` | `--offline` |  | Skip the remote branch checks. |
 | `install` | `--frappe-commit` | `SHA` | Pin the frappe clone to this commit (or FRAPPE_COMMIT, or frappe_commit in a team profile). A commit the clone does not reach stops the install before anything is built. |

@@ -156,6 +156,17 @@ assert_eq "done" "$(printf '%s' "$OUT" | jget - 'd["state"]')"
 run_json op wait op-20260101-000004-14 --json
 assert_eq "1" "$CODE" "(a failed run: exit 1)"
 assert_eq "failed 3" "$(printf '%s' "$OUT" | jget - 'd["state"] + " " + str(d["exit"])')"
+# #413: a detached run finishes its record before it prints its done line; op wait gives the line a moment, so its
+# result holds it
+fake_op op-20260101-000005-15 "done" 1 0
+sed_inplace 's/"background":false/"background":true/' "$OPS/op-20260101-000005-15.json"
+: >"$OPS/op-20260101-000005-15.jsonl"
+( sleep 0.6; printf '{"schema_version":1,"event":"done","exit":0,"changed":[],"warnings":[],"next_actions":[]}\n' >>"$OPS/op-20260101-000005-15.jsonl" ) & LATE=$!
+run_json op wait op-20260101-000005-15 --json
+wait "$LATE"
+assert_eq "0" "$CODE" "$OUT$ERR"
+assert_eq "done 0" "$(printf '%s' "$OUT" | jget - 'd["state"] + " " + str(d["result"]["exit"])')" "(op wait waits for the done line of a finished detached run)"
+rm -f "$OPS/op-20260101-000005-15.json" "$OPS/op-20260101-000005-15.jsonl"
 run_json op wait op-20260101-000002-12 --json
 assert_eq "1" "$CODE" "(an interrupted run: exit 1)"
 assert_eq "interrupted" "$(printf '%s' "$OUT" | jget - 'd["state"]')"
