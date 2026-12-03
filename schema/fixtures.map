@@ -35,6 +35,7 @@ macos/BenchBarTests/Fixtures/profile-list*.json   profileList
 macos/BenchBarTests/Fixtures/site-backups.json    siteBackups
 macos/BenchBarTests/Fixtures/site-backup.json     siteBackup
 macos/BenchBarTests/Fixtures/report.json          report
+macos/BenchBarTests/Fixtures/approvals*.json       approvalsList
 macos/BenchBarTests/Fixtures/bench-gc-apply.jsonl       document   # one document, not a stream
 macos/BenchBarTests/Fixtures/bench-retire-result.jsonl  document
 macos/BenchBarTests/Fixtures/*.jsonl              streamLine

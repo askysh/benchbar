@@ -3543,6 +3543,28 @@
         }
       }
     },
+    "An agent asks to run %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An agent asks to run %@"
+          }
+        }
+      }
+    },
+    "An agent asks to run %@ on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An agent asks to run %@ on %@"
+          }
+        }
+      }
+    },
     "An agent through MCP%@": {
       "extractionState": "manual",
       "localizations": {
@@ -3722,6 +3744,50 @@
       },
       "comment": "Main window."
     },
+    "Approval request %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approval request %@"
+          }
+        }
+      }
+    },
+    "Approve": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve"
+          }
+        }
+      }
+    },
+    "Approved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approved"
+          }
+        }
+      }
+    },
+    "Approving…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approving…"
+          }
+        }
+      }
+    },
     "Apps": {
       "extractionState": "manual",
       "localizations": {
@@ -3803,6 +3869,17 @@
       },
       "comment": "Main window."
     },
+    "Arguments": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arguments"
+          }
+        }
+      }
+    },
     "Ask before a link acts": {
       "extractionState": "manual",
       "localizations": {
@@ -3834,6 +3911,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ask the repository owner for access, then check again."
+          }
+        }
+      }
+    },
+    "Asked by": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asked by"
           }
         }
       }
@@ -4238,6 +4326,17 @@
         }
       }
     },
+    "BenchBar could not record the answer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BenchBar could not record the answer"
+          }
+        }
+      }
+    },
     "BenchBar does not edit /etc/hosts. Run this in Terminal: it shows the lines, backs the file up and asks for your password.": {
       "extractionState": "manual",
       "localizations": {
@@ -4267,6 +4366,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "BenchBar forgets %@ and nothing runs now. %@ stays where it is, so the bench may be half updated: run the update again later to finish it."
+          }
+        }
+      }
+    },
+    "BenchBar is closing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BenchBar is closing."
           }
         }
       }
@@ -5211,6 +5321,28 @@
         }
       },
       "comment": "Window menu."
+    },
+    "Code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code"
+          }
+        }
+      }
+    },
+    "Code %@. Open BenchBar to read the plan, then approve or reject it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code %@. Open BenchBar to read the plan, then approve or reject it."
+          }
+        }
+      }
     },
     "Coffee cup": {
       "extractionState": "manual",
@@ -6543,6 +6675,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Everyone in the room is disconnected and needs the new room code to join again."
+          }
+        }
+      }
+    },
+    "Everything above came from the agent and its client, and BenchBar shows it as text. Approving lets the agent apply this plan once.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything above came from the agent and its client, and BenchBar shows it as text. Approving lets the agent apply this plan once."
           }
         }
       }
@@ -9636,6 +9779,17 @@
         }
       }
     },
+    "Not Now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Now"
+          }
+        }
+      }
+    },
     "Not Scratch": {
       "extractionState": "manual",
       "localizations": {
@@ -9870,6 +10024,17 @@
         }
       }
     },
+    "Nothing more to do here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing more to do here."
+          }
+        }
+      }
+    },
     "Nothing needs attention.": {
       "extractionState": "manual",
       "localizations": {
@@ -9943,6 +10108,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing was changed. Review the plan again to see what it is now."
+          }
+        }
+      }
+    },
+    "Nothing was changed. The agent has to make its plan again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was changed. The agent has to make its plan again."
           }
         }
       }
@@ -11457,6 +11633,17 @@
         }
       }
     },
+    "Ran out": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ran out"
+          }
+        }
+      }
+    },
     "Read the profiles again": {
       "extractionState": "manual",
       "localizations": {
@@ -11468,6 +11655,17 @@
         }
       },
       "comment": "Sheets."
+    },
+    "Read what it would do, then approve or reject it. Code %@ is the one the agent names in its chat.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read what it would do, then approve or reject it. Code %@ is the one the agent names in its chat."
+          }
+        }
+      }
     },
     "Reading apps…": {
       "extractionState": "manual",
@@ -11846,6 +12044,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refreshing the service…"
+          }
+        }
+      }
+    },
+    "Reject": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reject"
+          }
+        }
+      }
+    },
+    "Rejected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejected"
+          }
+        }
+      }
+    },
+    "Rejecting…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejecting…"
           }
         }
       }
@@ -12542,6 +12773,29 @@
       },
       "comment": "Main window."
     },
+    "Review %lld approval requests…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Review %lld approval request…"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Review %lld approval requests…"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Review Again": {
       "extractionState": "manual",
       "localizations": {
@@ -12577,6 +12831,28 @@
         }
       },
       "comment": "Popover."
+    },
+    "Review and Approve": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review and Approve"
+          }
+        }
+      }
+    },
+    "Review and Reject": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review and Reject"
+          }
+        }
+      }
     },
     "Review reads the repositories and shows the steps. Adding runs bench get-app, installs each app's requirements and builds the assets, which can take several minutes; the bench keeps running.": {
       "extractionState": "manual",
@@ -15075,6 +15351,17 @@
         }
       }
     },
+    "That is not the code of an approval request.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is not the code of an approval request."
+          }
+        }
+      }
+    },
     "That seat isn't available.": {
       "extractionState": "manual",
       "localizations": {
@@ -15228,6 +15515,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "The MariaDB password comes from your Keychain; BenchBar never reads it."
+          }
+        }
+      }
+    },
+    "The agent is told that nothing was changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent is told that nothing was changed."
+          }
+        }
+      }
+    },
+    "The agent sent no arguments.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent sent no arguments."
+          }
+        }
+      }
+    },
+    "The agent's next call of the tool applies the plan, once.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent's next call of the tool applies the plan, once."
           }
         }
       }
@@ -15900,6 +16220,17 @@
         }
       }
     },
+    "The plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The plan"
+          }
+        }
+      }
+    },
     "The plan changed after you reviewed it. These steps run now and were not in it: %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -16017,6 +16348,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The repository was not added"
+          }
+        }
+      }
+    },
+    "The request carries no plan. Reject it, and ask the agent to make its plan again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The request carries no plan. Reject it, and ask the agent to make its plan again."
           }
         }
       }
@@ -16629,6 +16971,28 @@
         }
       }
     },
+    "This request ran out": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This request ran out"
+          }
+        }
+      }
+    },
+    "This request was answered somewhere else": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This request was answered somewhere else"
+          }
+        }
+      }
+    },
     "This room and its name come from an invite link, not from your network. Join only if the key below is the Host key your host sees on their Sharing tab or in benchbar share status (BenchBar 0.9.0 or later shows it).": {
       "extractionState": "manual",
       "localizations": {
@@ -16707,6 +17071,17 @@
       },
       "comment": "Main window."
     },
+    "Time left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time left"
+          }
+        }
+      }
+    },
     "To": {
       "extractionState": "manual",
       "localizations": {
@@ -16758,6 +17133,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Too many wrong codes; the room is locked. New code to reopen."
+          }
+        }
+      }
+    },
+    "Tool": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tool"
           }
         }
       }

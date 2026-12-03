@@ -43,6 +43,8 @@ swift macos/BenchBar/CLI/PrerequisiteModels.swift PrerequisiteReport doctorPrere
 swift macos/BenchBar/CLI/SiteModels.swift SiteBackup backup
 swift macos/BenchBar/CLI/SiteModels.swift SiteBackupList siteBackups
 swift macos/BenchBar/CLI/SiteModels.swift SiteBackupResult siteBackup
+swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalRequest approval
+swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalList approvalsList
 
 cs windows/tray/Tray.Core/Model.cs StatusDto status
 cs windows/tray/Tray.Core/Model.cs PendingDto pendingOperation
