@@ -48,17 +48,19 @@ extension Workbench {
     /// The way back (the snapshot of the state before) goes in the banner.
     @discardableResult
     func rollBack(_ site: String, to snapshot: String, noMigrate: Bool, token: String, on bench: BenchModel) async -> String? {
-        var ran = RollbackResult()
-        let error = await change(String(localized: "Roll back \(site)"), on: bench) { client throws(CLIError) in
-            ran = try await client.rollback(site: site, snapshot: snapshot, noMigrate: noMigrate, token: token, bench: bench.path)
-        }
-        if error == nil {
-            result?.note = [ran.beforeRollback.map { String(localized: "The state before is kept as \($0), so this can be undone.") }, ran.warnings.joined(separator: " ")]
+        var ran: RollbackResult?
+        // `finish` and `reload`, not lines after `change`: "Break Lease" runs the work again, and that run ends here too
+        return await change(String(localized: "Roll back \(site)"), on: bench, finish: { told in
+            guard told.error == nil, let ran else { return }
+            told.note = [ran.beforeRollback.map { String(localized: "The state before is kept as \($0), so this can be undone.") }, ran.warnings.joined(separator: " ")]
                 .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
-        }
-        await loadSnapshots(of: site, on: bench)
-        await loadBackups(bench)
-        return error
+        }, reload: {
+            await self.loadSnapshots(of: site, on: bench)
+            await self.loadBackups(bench)
+        }, { client throws(CLIError) in
+            ran = nil
+            ran = try await client.rollback(site: site, snapshot: snapshot, noMigrate: noMigrate, token: token, bench: bench.path)
+        })
     }
 
     /// Removes one snapshot, after the app's own question. The CLI allows it to a person, and never for the undo point of a rollback here.
