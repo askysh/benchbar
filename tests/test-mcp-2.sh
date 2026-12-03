@@ -226,9 +226,29 @@ for answer, runs in (("accept", 1), ("decline", 0), ("cancel", 0)):
     assert "benchbar_app_add" in msg and tok not in msg and "example.com/x.git" in msg, msg
     assert applied() - before == runs, (answer, r)
     assert r["result"]["isError"] is (runs == 0), r
-    if runs == 0:
-        assert "did not approve" in text(r) or "declined" in text(r), text(r)
+    if answer == "decline":
+        assert "The person declined benchbar_app_add" in text(r), text(r)
+    if answer == "cancel":
+        # #452: a cancel at once is the client that could not show the question, not the person's answer
+        t = text(r)
+        assert "did not show the approval request" in t and "not the person's answer" in t, t
+        assert "BENCHBAR_MCP_ELICIT=off" in t and "declined" not in t and "did not approve" not in t, t
     c.close()
+# a cancel that takes longer than BENCHBAR_MCP_ELICIT_FAST can be the person: it says so, and refuses
+c = Client([os.environ["FM"], "mcp"], dict(env, BENCHBAR_MCP_ELICIT_FAST="0"), {"elicitation": {}})
+c.call("benchbar_app_add_plan", {"url_or_name": "https://example.com/x.git"})
+before = applied()
+r = c.call("benchbar_app_add", a, lambda m: {"action": "cancel"})
+assert r["result"]["isError"] and applied() == before, r
+assert "cancelled, by the person or by the client" in text(r), text(r)
+c.close()
+# BENCHBAR_MCP_ELICIT=off: a client that declares elicitation is not asked, as one that cannot ask
+c = Client([os.environ["FM"], "mcp"], dict(env, BENCHBAR_MCP_ELICIT="off"), {"elicitation": {}})
+c.call("benchbar_app_add_plan", {"url_or_name": "https://example.com/x.git"})
+before = applied()
+r = c.call("benchbar_app_add", a)
+assert not r["result"]["isError"] and c.requests == [] and applied() - before == 1, (r, c.requests)
+c.close()
 # accept without content.approve true is not a yes
 c = Client([os.environ["FM"], "mcp"], env, {"elicitation": {}})
 c.call("benchbar_app_add_plan", {"url_or_name": "https://example.com/x.git"})
