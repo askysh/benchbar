@@ -7,7 +7,7 @@
     <!-- Tray icon -->
     <PackageVersion Include="H.NotifyIcon.Wpf" Version="2.4.1" />
     <!-- Tray.Core -->
-    <PackageVersion Include="System.Drawing.Common" Version="10.0.12" />
+    <PackageVersion Include="System.Drawing.Common" Version="11.0.0" />
     <!-- Tests -->
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.10.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.2" />
