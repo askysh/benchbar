@@ -102,13 +102,17 @@ fl_context_init() {
 # record, else its profile's, as that bench itself would write it. What this bench uses never counts.
 # Nothing when this bench is the default (its own is loaded), or on Linux (apt's needs no PATH).
 fl_rc_mariadb() {
-  local def db
+  local def db row
   ! fl_is_linux || return 0
   def="$(fl_state_get BENCH_DIR 2>/dev/null || true)"
   [[ -n "$def" && -d "$def" && "${FL_MAKE_DEFAULT:-0}" != "1" ]] || return 0
   ! fl_same_path "$def" "$FL_BENCH_DIR" || return 0
   db="$(fl_bstate_get_for "$def" MARIADB_FORMULA)"
-  if [[ -z "$db" ]]; then IFS='|' read -r _ _ _ _ db _ <<<"$(fl_profile_toolchain "$(fl_rc_profile)")"; fi
+  if [[ -z "$db" ]]; then
+    # (in steps: bash 3.2 mangles a here string with a quoted $( ) inside a quoted $( ))
+    row="$(fl_rc_profile)"; row="$(fl_profile_toolchain "$row")"
+    IFS='|' read -r _ _ _ _ db _ <<<"$row"
+  fi
   printf '%s' "$db"
 }
 

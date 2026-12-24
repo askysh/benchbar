@@ -117,6 +117,7 @@ newer "$((NODE + 2))" 5 >"$SERVED"
 run_fm_split profile refresh --plan --json
 assert_eq "0 current bundled [] None" "$CODE $(status_of)"
 assert_contains "$ERR" "[WARN]"; assert_contains "$ERR" "has the same revision (5)"
+assert_contains "$(printf '%s' "$OUT" | jget - 'd["warnings"]')" "has the same revision (5)" "(the document says it too: the apps read nothing else)"
 run_fm install --dry-run --bench-dir "$HOME/older-bench"
 assert_contains "$OUT" "[WARN] built in profile data: "; assert_contains "$OUT" "has the same revision (5)" "(install says it too)"
 assert_contains "$OUT" "node@${NODE}"
@@ -144,6 +145,7 @@ run_fm profile refresh --yes; assert_contains "$OUT" "moved aside"; assert_no_fi
 newer "$((NODE + 2))" 6 >"$SERVED"
 run_fm_split profile refresh --yes --json
 assert_contains "$(status_of)" "updated refreshed"
+assert_eq "[]" "$(printf '%s' "$OUT" | jget - 'd["warnings"]')" "(always there)"
 # a stored copy counts while it is newer than the bundled table, and says nothing once it is not
 cell 3 revision 6 >"$TMP_DIR/r6.tsv"; cp "$TMP_DIR/r6.tsv" "$TABLE"
 run_fm profile list

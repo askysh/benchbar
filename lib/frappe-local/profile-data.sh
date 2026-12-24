@@ -214,7 +214,7 @@ fl_profile_refresh_json() {
     printf '%s{"profile":%s,"key":"%s","from":%s,"to":%s}' "$sep" "$(fl_json_str "$p")" "$k" "$(fl_json_text "$a")" "$(fl_json_text "$b")"
     sep=","
   done <<<"$PD_CHANGES"
-  printf '],"digest":%s,"error":%s}\n' "$(fl_json_str "$digest")" "$(fl_json_str "$PD_ERROR")"
+  printf '],"digest":%s,"warnings":%s,"error":%s}\n' "$(fl_json_str "$digest")" "$(fl_profile_json_list ${PD_WARN:+"$PD_WARN"})" "$(fl_json_str "$PD_ERROR")"
 }
 
 # --plan exits 0 whatever it finds, as profile check does: status says it. Without --plan a table

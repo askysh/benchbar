@@ -384,8 +384,11 @@ act_node_install() {
   fi
   [[ -x "$(fl_fnm_bin)" ]] || { fl_fail "fnm is not installed; run ${FL_SELF_DIR}/00-linux-system-deps.sh --profile ${FL_TEAM_PROFILE:-$FL_PROFILE}"; return 1; }
   FNM_DIR="$(fl__fnm_dir)" fl_run_long "fnm install ${FL_NODE_MAJOR}" "$(fl_fnm_bin)" install "$FL_NODE_MAJOR" || return 1
-  [[ -x "$(fl_node_bin)" || "${FL_DRY_RUN:-0}" == "1" ]] || { fl_fail "Node ${FL_NODE_MAJOR} installed, but $(fl_node_bin) is missing"; return 1; }
-  return 0
+  [[ "${FL_DRY_RUN:-0}" != "1" ]] || return 0
+  [[ -x "$(fl_node_bin)" ]] || { fl_fail "Node ${FL_NODE_MAJOR} installed, but $(fl_node_bin) is missing"; return 1; }
+  # fnm names the folder by the full version, which nobody knew before: the unit and the shell block
+  # that were rendered for the plan name a folder that is not there
+  fl_render_all
 }
 
 # yarn is global to a Node: a new Node needs its own.
