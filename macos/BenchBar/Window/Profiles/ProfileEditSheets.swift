@@ -197,12 +197,7 @@ struct ProfileEditPlanView: View {
                 .accessibilityLabel("Warning: new here: \(owners.joined(separator: ", ")). Save only if you trust them.")
         }
         // the CLI's own sentences: the last thing to read before Save
-        ForEach(plan.warnings ?? [], id: \.self) { warning in
-            Label(warning, systemImage: "exclamationmark.triangle.fill")
-                .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
-                .accessibilityLabel("Warning: \(warning)")
-        }
+        ProfileWarnings(warnings: plan.warnings)
         SheetNote(String(localized: "Saving writes the profile only. No bench changes, and nothing is installed."))
     }
 
@@ -218,6 +213,20 @@ struct ProfileEditPlanView: View {
         .font(.caption)
         .foregroundStyle(app.change == .unchanged ? .secondary : .primary)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The CLI's warnings, one line each; nothing when there are none.
+struct ProfileWarnings: View {
+    let warnings: [String]?
+
+    var body: some View {
+        ForEach(warnings ?? [], id: \.self) { warning in
+            Label(warning, systemImage: "exclamationmark.triangle.fill")
+                .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+                .accessibilityLabel("Warning: \(warning)")
+        }
     }
 }
 
@@ -317,7 +326,11 @@ struct RefreshProfilesSheet: View {
                       phase: phase) {
             switch run.phase {
             case .ready, .running, .done:
-                if let answer = run.answer, !answer.changes.isEmpty { changes(answer) }
+                if let answer = run.answer {
+                    if !answer.changes.isEmpty { changes(answer) }
+                    // also under "Profiles are up to date": a published table that is not used says why
+                    ProfileWarnings(warnings: answer.warnings)
+                }
             case .idle, .loading, .failed:
                 EmptyView()
             }

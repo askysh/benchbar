@@ -330,6 +330,8 @@ nonisolated struct ProfileRefresh: Codable, Sendable, Equatable {
     var status: ProfileRefreshStatus
     var changes: [Change]
     var error: String?
+    /// Sentences for the person, whatever the status: a published table that is not used, for example. nil reads as none.
+    var warnings: [String]?
     /// The plan's, for `--expect`: only the data that was reviewed is stored.
     var digest: String?
 
@@ -343,7 +345,7 @@ nonisolated struct ProfileRefresh: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case status, changes, error, digest
+        case status, changes, error, warnings, digest
         case schemaVersion = "schema_version"
     }
 }
