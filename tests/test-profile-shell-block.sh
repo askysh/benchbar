@@ -10,7 +10,8 @@ OWN="$(awk -F '\t' '$1 == "v16-lts" { print $9 }' "$FL_CONFIG_DIR/release-profil
 SHARED=mariadb@10.11
 [[ "$OWN" != "$SHARED" ]] || fail "test setup: v16-lts names ${SHARED} itself"
 envfile() { ls "$FL_STATE_DIR"/benches/"$1"-????????.env; }
-service() { run_fm service --yes --bench-dir "$HOME/$@"; assert_eq "0" "$CODE" "$OUT"; }
+# service NAME ARGS...
+service() { local b="$HOME/$1"; shift; run_fm service --yes --bench-dir "$b" "$@"; assert_eq "0" "$CODE" "$OUT"; }
 dbs() { grep -o 'opt/mariadb@[0-9.]*/bin' "$HOME/.zshrc" | sort -u | tr '\n' ' '; }
 # bench NAME PROFILE: a bench on that profile that uses the shared 10.11 server
 bench() {

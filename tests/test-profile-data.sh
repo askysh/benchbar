@@ -90,7 +90,7 @@ assert_eq "" "$(problem "$NEW")"
 tabs() { head -c 65000 /dev/zero | tr '\0' '\t'; }
 started=$SECONDS
 { tabs; printf '\n'; } >"$NEW"; assert_contains "$(problem "$NEW")" "line 1: the header is not the one"
-{ head -n 1 "$TABLE"; tabs; printf '\n'; } | head -c 65500 >"$NEW"; assert_contains "$(problem "$NEW")" "line 2: "; assert_contains "$(problem "$NEW")" " cells, not "
+{ head -n 1 "$TABLE"; tabs; printf '\n'; } >"$NEW"; assert_contains "$(problem "$NEW")" "line 2: "; assert_contains "$(problem "$NEW")" " cells, not "
 [[ $((SECONDS - started)) -le 8 ]] || fail "a line of tabs took $((SECONDS - started)) s"
 soft_asserts off; soft_checkpoint
 
