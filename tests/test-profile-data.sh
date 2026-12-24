@@ -208,9 +208,13 @@ newer "$((NEXT_NODE + 2))" >"$SERVED"
 reset_calls
 run_fm doctor --quick --bench-dir "$BENCH"
 assert_calls_not_contain "^curl .*release-profiles"
-run_fm_split doctor --quick --fetch --json --bench-dir "$BENCH"
-printf '%s' "$OUT" | jget - 'd["profile"]' >/dev/null || fail "doctor --fetch --json is not one document"
+run_fm_split doctor --quick --fetch --bench-dir "$BENCH"
 assert_contains "$ERR" "built in profile data: updated, ${P1} node ${NEXT_NODE} to $((NEXT_NODE + 2))"
 cmp -s "$STORED" "$SERVED" || fail "doctor --fetch did not store the table"
+# with --json there is the document and nothing else, on both streams together
+newer "$((NEXT_NODE + 4))" >"$SERVED"
+run_fm doctor --quick --fetch --json --bench-dir "$BENCH"
+printf '%s' "$OUT" | jget - 'd["profile"]' >/dev/null || fail "doctor --fetch --json is not one document"
+cmp -s "$STORED" "$SERVED" || fail "doctor --fetch --json did not store the table"
 
 printf 'test-profile-data: ok\n'

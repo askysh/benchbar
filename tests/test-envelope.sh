@@ -57,7 +57,7 @@ BENCHBAR_SUDO=gui run_fm site open-as on macdev --yes --bench-dir "$BENCH"
 assert_eq "0" "$CODE" "$OUT"
 
 # commands with no JSON mode: a terminal program, a text only helper, or a group that prints its usage
-NO_JSON=" fg watch console db docs mcp help mariadb-password path site app lock profile share lan-guard ports profile-show op bench lease "
+NO_JSON=" fg watch console db docs mcp help mariadb-password path site app lock profile share lan-guard ports op bench lease "
 
 # key|args that succeed|args that fail ("-" for none)|exit of the success row (default 0)
 # $B is the bench, $NOBENCH a folder that is no bench; @TOKEN@ is the token of `ports plan` for the bench.
@@ -128,12 +128,15 @@ lock write|lock write --yes --lock $TMP_DIR/benchbar.toml|lock write --bench-dir
 lock check|lock check --lock $TMP_DIR/benchbar.toml|lock check --bench-dir $NOBENCH
 lock apply|lock apply --yes --lock $TMP_DIR/benchbar.toml|lock apply --bench-dir $NOBENCH
 profile list|profile list|-
+profile show|profile show v15-lts|profile show nosuchprofile
+profile refresh|profile refresh --plan|profile refresh --yes
 profile create|profile create envprof --from-bench $BENCH --yes|profile create envprof --from-bench $NOBENCH
 profile export|profile export envprof --out $TMP_DIR/x/acme.toml --yes|profile export nosuchprofile --plan
 profile import|profile import $TMP_DIR/x/acme.toml --yes|profile import $NOBENCH --plan
 profile subscribe|profile subscribe file://$REMOTES/team-config.git --yes|profile subscribe
 profile update|profile update --all --plan|profile update nosuchprofile --plan
 profile remove|profile remove acme --yes|profile remove
+profile edit|profile edit envprof --set site=env.localhost --yes|profile edit nosuchprofile --set site=x --yes
 profile check|profile check envprof|profile check nosuchprofile
 labs|labs|labs on
 labs list|labs list|-

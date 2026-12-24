@@ -266,7 +266,9 @@ assert_not_contains "$(cat "$HOME/.zshrc")" "opt/node@${ND}/bin" "(the default b
 use_linux
 run_js profile show tool --json
 assert_eq "True $ND $PN" "$(ex '" ".join(str(x) for x in (d["linux_supported"], d["node"], d["python"]))')"
-set +e; D00="$("$ROOT/00-linux-system-deps.sh" --dry-run --allow-unsupported-distro --profile tool 2>&1 || "$ROOT/00-linux-system-deps.sh" --dry-run --profile tool 2>&1)"; set -e
+# systemd runs here, whatever runs the suite (a container has none)
+export FL_SYSTEMD_RUN_DIR="$MOCK_STATE/run-systemd"; mkdir -p "$FL_SYSTEMD_RUN_DIR"
+set +e; D00="$("$ROOT/00-linux-system-deps.sh" --dry-run --profile tool 2>&1)"; set -e
 assert_contains "$D00" "python install ${PN}"; assert_contains "$D00" "install ${ND}"
 assert_not_contains "$D00" "install ${NODE}"
 
