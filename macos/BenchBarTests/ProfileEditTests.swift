@@ -346,6 +346,20 @@ struct ProfileEditTests {
         #expect(calls("refresh").count == 1)
     }
 
+    @Test func upToDateStillCarriesItsWarnings() async throws {
+        let workbench = try await workbench()
+        let warning = "the published table differs from the one in use and has the same revision (1), so it is not used: v15-lts node 22 to 24"
+        base.cli.answer("profile refresh", json: #"{"schema_version":1,"status":"current","data_source":"bundled","data_date":null,"changes":[],"digest":null,"warnings":["\#(warning)"],"error":null}"#)
+        let run = ProfileRefreshRun(workbench: workbench)
+        await run.load()
+        #expect(run.phase == .done && run.answer?.warnings == [warning] && !run.canApply)
+
+        for list in ["", #""warnings":[],"#, #""warnings":null,"#] {
+            let answer = try BenchJSON.decode(ProfileRefresh.self, from: Data(#"{"schema_version":1,"status":"current",\#(list)"changes":[]}"#.utf8))
+            #expect((answer.warnings ?? []).isEmpty, "\(list)")
+        }
+    }
+
     @Test func offlineAndRefusedDataSayWhy() async throws {
         let workbench = try await workbench()
         for (status, exit) in [("offline", Int32(0)), ("invalid", Int32(1))] {
