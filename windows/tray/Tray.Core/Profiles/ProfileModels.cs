@@ -39,6 +39,18 @@ public sealed record ProfileInfo(string Name, string Kind, string? Source, strin
     /// <summary><c>unsupported_reason</c>: the gate's reasons when <see cref="LinuxSupported"/> is false.</summary>
     public string? UnsupportedReason { get; init; }
 
+    /// <summary><c>editable</c>: the CLI changes this file in place (<c>profile edit</c>). Null from a CLI without the command.</summary>
+    public bool? Editable { get; init; }
+
+    /// <summary><c>edit_blocked_reason</c>: <c>imported</c>, <c>subscribed</c>, <c>path</c> or <c>built_in</c> when it does not.</summary>
+    public string? EditBlockedReason { get; init; }
+
+    /// <summary>Edit changes the profile itself; Customize saves the changes as a new one.</summary>
+    public bool IsEditable => Editable ?? Origin == ProfileOrigin.User;
+
+    /// <summary>A file that does not parse has nothing to start from, and the name of a shadowed one means the file that wins.</summary>
+    public bool CanEditOrCustomize => Valid && ShadowedBy is not { Length: > 0 };
+
     /// <summary>"Python 3.11, Node 22, MariaDB 10.11", the parts the CLI gave; empty when it gave none.</summary>
     public string Versions => string.Join(", ", new[] { Python is null ? null : UiText.Format("ProfileVersionPython", Python), Node is null ? null : UiText.Format("ProfileVersionNode", Node), Mariadb is null ? null : UiText.Format("ProfileVersionMariadb", Mariadb) }.OfType<string>());
 
@@ -113,12 +125,17 @@ public static class ProfileListJson
                 Python = JsonRead.Str(p, "python"),
                 Node = JsonRead.Str(p, "node"),
                 Mariadb = JsonRead.Str(p, "mariadb"),
-                LinuxSupported = p["linux_supported"] is JsonValue ls && ls.TryGetValue<bool>(out var supported) ? supported : null,
+                LinuxSupported = Flag(p, "linux_supported"),
                 UnsupportedReason = JsonRead.Str(p, "unsupported_reason"),
+                Editable = Flag(p, "editable"),
+                EditBlockedReason = JsonRead.Str(p, "edit_blocked_reason"),
             });
         }
         return profiles;
     }
+
+    /// <summary>A bool that may be missing; null when it is, or when it is not a bool.</summary>
+    internal static bool? Flag(JsonObject o, string key) => o[key] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : null;
 
     /// <summary>The names of the profiles of the subscription a profile belongs to (the remove message lists them).</summary>
     public static IReadOnlyList<string> SiblingsOf(IReadOnlyList<ProfileInfo> all, ProfileInfo profile) =>

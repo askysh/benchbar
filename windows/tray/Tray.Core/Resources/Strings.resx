@@ -5886,4 +5886,271 @@ BenchBar opens again after you sign in and carries on with the setup.</value>
   <data name="ApprovalMenuMany" xml:space="preserve">
     <value>Review {0} approval requests...</value>
   </data>
+  <data name="ProfileEditMenu" xml:space="preserve">
+    <value>Edit...</value>
+  </data>
+  <data name="ProfileCustomizeMenu" xml:space="preserve">
+    <value>Customize...</value>
+  </data>
+  <data name="ProfileEditTitle" xml:space="preserve">
+    <value>Edit {0}</value>
+  </data>
+  <data name="ProfileCustomizeTitle" xml:space="preserve">
+    <value>Customize {0}</value>
+  </data>
+  <data name="ProfileEditLine" xml:space="preserve">
+    <value>Changes this team profile. You review the changes before they are saved.</value>
+  </data>
+  <data name="ProfileCustomizeLine" xml:space="preserve">
+    <value>Saves your changes as a new team profile. You review it before it is saved.</value>
+  </data>
+  <data name="ProfileEditReading" xml:space="preserve">
+    <value>Reading the profile...</value>
+  </data>
+  <data name="ProfileEditReadFailed" xml:space="preserve">
+    <value>{0} could not be read. {1}</value>
+  </data>
+  <data name="ProfileEditNoValues" xml:space="preserve">
+    <value>The CLI did not say what the profile sets.</value>
+  </data>
+  <data name="ProfileEditNoPlan" xml:space="preserve">
+    <value>The CLI did not say what would change.</value>
+  </data>
+  <data name="ProfileEditBlockedBuiltIn" xml:space="preserve">
+    <value>A built in profile is not changed. Your changes go into a new profile that is based on it.</value>
+  </data>
+  <data name="ProfileEditBlockedImported" xml:space="preserve">
+    <value>This profile was imported, and its next update would overwrite your changes. They go into a new profile.</value>
+  </data>
+  <data name="ProfileEditBlockedSubscribed" xml:space="preserve">
+    <value>This profile belongs to {0}. To change it for the whole team, change it there. Here your changes go into a new profile.</value>
+  </data>
+  <data name="ProfileEditBlockedPath" xml:space="preserve">
+    <value>This profile comes from a folder in BENCHBAR_PROFILE_PATH. To change it for everyone, change it there. Here your changes go into a new profile.</value>
+  </data>
+  <data name="ProfileEditBlockedOther" xml:space="preserve">
+    <value>This profile cannot be changed in place. Your changes go into a new profile.</value>
+  </data>
+  <data name="ProfileEditSaveAs" xml:space="preserve">
+    <value>New profile name</value>
+  </data>
+  <data name="ProfileEditBase" xml:space="preserve">
+    <value>Base</value>
+  </data>
+  <data name="ProfileEditBaseHint" xml:space="preserve">
+    <value>The built in profile that gives every version this profile does not set.</value>
+  </data>
+  <data name="ProfileEditNode" xml:space="preserve">
+    <value>Node</value>
+  </data>
+  <data name="ProfileEditPython" xml:space="preserve">
+    <value>Python</value>
+  </data>
+  <data name="ProfileEditSite" xml:space="preserve">
+    <value>Site</value>
+  </data>
+  <data name="ProfileEditSiteHint" xml:space="preserve">
+    <value>Optional: the site a new bench gets, for example acme.localhost</value>
+  </data>
+  <data name="ProfileEditDescription" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="ProfileEditDescriptionHint" xml:space="preserve">
+    <value>Optional: one line for the profile list.</value>
+  </data>
+  <data name="ProfileEditFrappe" xml:space="preserve">
+    <value>Frappe branch</value>
+  </data>
+  <data name="ProfileEditErpnext" xml:space="preserve">
+    <value>ERPNext branch</value>
+  </data>
+  <data name="ProfileEditFromBaseValue" xml:space="preserve">
+    <value>Empty: {0}, from {1}</value>
+  </data>
+  <data name="ProfileEditFromBase" xml:space="preserve">
+    <value>Empty: the one from {0}</value>
+  </data>
+  <data name="ProfileEditApps" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="ProfileEditAppsUnknown" xml:space="preserve">
+    <value>The CLI did not list this profile's apps. They stay as they are, and you can add more.</value>
+  </data>
+  <data name="ProfileEditAddApp" xml:space="preserve">
+    <value>Add App</value>
+  </data>
+  <data name="ProfileEditRemoveApp" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="ProfileEditAppName" xml:space="preserve">
+    <value>App name</value>
+  </data>
+  <data name="ProfileEditRepo" xml:space="preserve">
+    <value>Repository</value>
+  </data>
+  <data name="ProfileEditBranch" xml:space="preserve">
+    <value>Branch</value>
+  </data>
+  <data name="ProfileEditRepoFor" xml:space="preserve">
+    <value>Repository for {0}</value>
+  </data>
+  <data name="ProfileEditKeepHelp" xml:space="preserve">
+    <value>Clear the box to drop {0} from the profile</value>
+  </data>
+  <data name="ProfileEditNewAppName" xml:space="preserve">
+    <value>Name of new app {0}</value>
+  </data>
+  <data name="ProfileEditNewAppRepo" xml:space="preserve">
+    <value>Repository of new app {0}</value>
+  </data>
+  <data name="ProfileEditNewAppBranch" xml:space="preserve">
+    <value>Branch of new app {0}</value>
+  </data>
+  <data name="ProfileEditRemoveNewApp" xml:space="preserve">
+    <value>Remove new app {0}</value>
+  </data>
+  <data name="ProfileEditNote" xml:space="preserve">
+    <value>Nothing is saved before you review it, and no bench is changed.</value>
+  </data>
+  <data name="ProfileEditPlanning" xml:space="preserve">
+    <value>Asking BenchBar what would change...</value>
+  </data>
+  <data name="ProfileEditNeedsName" xml:space="preserve">
+    <value>Give the new profile a name.</value>
+  </data>
+  <data name="ProfileEditNameTaken" xml:space="preserve">
+    <value>A profile named {0} exists. Choose another name.</value>
+  </data>
+  <data name="ProfileEditNothingYet" xml:space="preserve">
+    <value>Change something to review it.</value>
+  </data>
+  <data name="ProfileEditBadNode" xml:space="preserve">
+    <value>Node is a major version, 18 or newer, for example 24.</value>
+  </data>
+  <data name="ProfileEditBadPython" xml:space="preserve">
+    <value>Python is 3.10 or newer, for example 3.12.</value>
+  </data>
+  <data name="ProfileEditBadDescription" xml:space="preserve">
+    <value>The description cannot have a quotation mark or a backslash.</value>
+  </data>
+  <data name="ProfileEditBadBranch" xml:space="preserve">
+    <value>{0} is not a branch name.</value>
+  </data>
+  <data name="ProfileEditAppIncomplete" xml:space="preserve">
+    <value>Fill in the name, repository and branch of the new app, or remove it.</value>
+  </data>
+  <data name="ProfileEditBadAppName" xml:space="preserve">
+    <value>{0} is not an app name: use letters, digits, '.', '_' or '-', starting with a letter or digit.</value>
+  </data>
+  <data name="ProfileEditAppTwice" xml:space="preserve">
+    <value>{0} is in the list twice.</value>
+  </data>
+  <data name="ProfileEditBadRepo" xml:space="preserve">
+    <value>{0} needs an https, ssh or git@host:owner/repo address without a user name, a token or a '#'.</value>
+  </data>
+  <data name="ProfileEditReviewTitle" xml:space="preserve">
+    <value>Changes to {0}</value>
+  </data>
+  <data name="ProfileEditReviewNew" xml:space="preserve">
+    <value>New profile {0}</value>
+  </data>
+  <data name="ProfileEditSame" xml:space="preserve">
+    <value>The profile already says this.</value>
+  </data>
+  <data name="ProfileEditChange" xml:space="preserve">
+    <value>{0}: {1} to {2}</value>
+  </data>
+  <data name="ProfileEditChangeNew" xml:space="preserve">
+    <value>{0}: {1} (was not set)</value>
+  </data>
+  <data name="ProfileEditChangeGone" xml:space="preserve">
+    <value>{0}: not set any more (was {1})</value>
+  </data>
+  <data name="ProfileEditAppAdded" xml:space="preserve">
+    <value>Add {0}: {1}</value>
+  </data>
+  <data name="ProfileEditAppChanged" xml:space="preserve">
+    <value>Change {0}: {1}</value>
+  </data>
+  <data name="ProfileEditAppDropped" xml:space="preserve">
+    <value>Drop {0}</value>
+  </data>
+  <data name="ProfileEditAppWas" xml:space="preserve">
+    <value>Was: {0}</value>
+  </data>
+  <data name="ProfileEditAppsSame" xml:space="preserve">
+    <value>Apps that stay as they are: {0}</value>
+  </data>
+  <data name="ProfileEditRunsCode" xml:space="preserve">
+    <value>Setting up a bench from this profile runs code from: {0}</value>
+  </data>
+  <data name="ProfileEditNewOwners" xml:space="preserve">
+    <value>New in this profile, so check that you trust them: {0}</value>
+  </data>
+  <data name="ProfileEditCommentsDropped" xml:space="preserve">
+    <value>The comments in the file are not kept.</value>
+  </data>
+  <data name="ProfileEditReviewNote" xml:space="preserve">
+    <value>Saving writes the profile file only. The benches set up from it are not changed.</value>
+  </data>
+  <data name="ProfileEditNoDigest" xml:space="preserve">
+    <value>The CLI gave this plan no digest, so it cannot be saved safely.</value>
+  </data>
+  <data name="ProfileEditBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="ProfileEditSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="ProfileEditSaving" xml:space="preserve">
+    <value>Saving...</value>
+  </data>
+  <data name="ProfileEditNotSaved" xml:space="preserve">
+    <value>The profile was not saved. Nothing was changed.</value>
+  </data>
+  <data name="ProfileEditSaved" xml:space="preserve">
+    <value>Saved {0}</value>
+  </data>
+  <data name="ProfileEditSavedLine" xml:space="preserve">
+    <value>No bench was changed. For a bench that uses {0}, benchbar doctor shows what differs, benchbar repair applies Node or Python, and app add adds an app.</value>
+  </data>
+  <data name="ProfileRefreshMenu" xml:space="preserve">
+    <value>Check for Profile Updates</value>
+  </data>
+  <data name="ProfileRefreshLine" xml:space="preserve">
+    <value>Looks for newer versions in the built in profiles, without a new BenchBar release.</value>
+  </data>
+  <data name="ProfileRefreshReading" xml:space="preserve">
+    <value>Reading the published profiles...</value>
+  </data>
+  <data name="ProfileRefreshCurrent" xml:space="preserve">
+    <value>Profiles are up to date</value>
+  </data>
+  <data name="ProfileRefreshDate" xml:space="preserve">
+    <value>Updated {0}</value>
+  </data>
+  <data name="ProfileRefreshOffline" xml:space="preserve">
+    <value>The published profiles could not be reached. The ones you have stay in use.</value>
+  </data>
+  <data name="ProfileRefreshInvalid" xml:space="preserve">
+    <value>The published profiles did not pass the check, so nothing was stored. The ones you have stay in use.</value>
+  </data>
+  <data name="ProfileRefreshNoStatus" xml:space="preserve">
+    <value>The CLI gave an answer this tray does not know.</value>
+  </data>
+  <data name="ProfileRefreshNotStored" xml:space="preserve">
+    <value>The profiles were not updated. Nothing was changed.</value>
+  </data>
+  <data name="ProfileRefreshNote" xml:space="preserve">
+    <value>New benches use these versions. A bench you have changes only when you repair it.</value>
+  </data>
+  <data name="ProfileRefreshApply" xml:space="preserve">
+    <value>Update Profiles</value>
+  </data>
+  <data name="ProfileRefreshDone" xml:space="preserve">
+    <value>Profiles are updated</value>
+  </data>
+  <data name="ProfileRefreshDoneLine" xml:space="preserve">
+    <value>For a bench you have, benchbar doctor shows what differs.</value>
+  </data>
 </root>
