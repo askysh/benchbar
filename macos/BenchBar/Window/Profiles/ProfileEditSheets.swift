@@ -163,6 +163,17 @@ struct ProfileEditPlanView: View {
         if plan.unchanged {
             Text("Nothing changes.").foregroundStyle(.secondary)
         }
+        // first, not above Save: a sheet's content scrolls, and below a long list of apps nobody would see them
+        if !plan.runsCodeFrom.isEmpty {
+            Label("An install from this profile runs code from \(plan.runsCodeFrom.joined(separator: ", ")).", systemImage: "exclamationmark.triangle")
+                .font(.callout).fixedSize(horizontal: false, vertical: true)
+        }
+        if let owners = plan.newOwners, !owners.isEmpty {
+            Label("New here: \(owners.joined(separator: ", ")). Save only if you trust them.", systemImage: "exclamationmark.triangle.fill")
+                .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel("Warning: new here: \(owners.joined(separator: ", ")). Save only if you trust them.")
+        }
+        ProfileWarnings(warnings: plan.warnings)
         if let file = plan.file {
             LabeledContent(plan.creates ? String(localized: "New file") : String(localized: "File")) {
                 Text(file).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
@@ -187,17 +198,6 @@ struct ProfileEditPlanView: View {
                 .padding(4)
             }
         }
-        if !plan.runsCodeFrom.isEmpty {
-            Label("An install from this profile runs code from \(plan.runsCodeFrom.joined(separator: ", ")).", systemImage: "exclamationmark.triangle")
-                .font(.callout).fixedSize(horizontal: false, vertical: true)
-        }
-        if let owners = plan.newOwners, !owners.isEmpty {
-            Label("New here: \(owners.joined(separator: ", ")). Save only if you trust them.", systemImage: "exclamationmark.triangle.fill")
-                .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-                .accessibilityLabel("Warning: new here: \(owners.joined(separator: ", ")). Save only if you trust them.")
-        }
-        // the CLI's own sentences: the last thing to read before Save
-        ProfileWarnings(warnings: plan.warnings)
         SheetNote(String(localized: "Saving writes the profile only. No bench changes, and nothing is installed."))
     }
 
