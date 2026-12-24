@@ -58,7 +58,9 @@ BASELINE_BENCH="frappe-bench==5.31.1"
 # its reason. Anything else that is not ok fails upgrade-clean.
 # redis_6379: the 0.8.3 install started Homebrew's redis service, which 0.9.0 neither starts nor
 # stops (a Redis on 6379 may be someone else's); doctor warns with the fix, and docs/upgrade.md says so.
-UPGRADE_WARN_OK_DARWIN="redis_6379"
+# low_ram_autostart: GitHub's Macs have 7 GB of RAM and the 0.8.3 bench starts at login. An upgrade
+# keeps that setting on purpose (#306, #307), so doctor is right to warn on this machine.
+UPGRADE_WARN_OK_DARWIN="redis_6379 low_ram_autostart"
 UPGRADE_WARN_OK_LINUX=""
 # the CLI under test: the checkout's for a fresh install, the installed one
 # (the managed checkout the one line installer made) in the upgrade jobs
