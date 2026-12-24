@@ -118,8 +118,8 @@ cp "$MOCK_STATE/apt_installed.good" "$MOCK_STATE/apt_installed"
 NODE_DIR="$HOME/.local/share/fnm/node-versions"
 mv "$NODE_DIR/v24.11.0" "$TMP_DIR/v24.gone"
 scan
-assert_eq "fail | fnm install 22 | node_install" "$(row brew)"
-assert_eq "warn | fnm install 22 | node_install" "$(row toolchain_node)"
+assert_eq "fail | fnm install 24 | node_install" "$(row brew)"
+assert_eq "warn | fnm install 24 | node_install" "$(row toolchain_node)"
 assert_contains "$(msg brew)" "Node 24 (fnm) not found"
 # repair --dry-run plans fnm install, without sudo, and runs nothing
 events --dry-run
@@ -127,7 +127,7 @@ assert_eq "0" "$CODE" "$EV"
 assert_eq "plan" "$(ev 'e[0]["event"]')"
 assert_contains "$(ev '[a["id"] for a in e[0]["actions"]]')" "node_install"
 assert_eq "False" "$(ev '[a["sudo"] for a in e[0]["actions"] if a["id"]=="node_install"][0]')"
-assert_eq "fnm install 22 (the Node of profile v15-lts; an older Node is not removed)" "$(ev '[a["label"] for a in e[0]["actions"] if a["id"]=="node_install"][0]')"
+assert_eq "fnm install 24 (the Node of profile v15-lts; an older Node is not removed)" "$(ev '[a["label"] for a in e[0]["actions"] if a["id"]=="node_install"][0]')"
 # none of the Mac only actions, and sudo only where it is needed
 for a in python_leaves legacy_migrate hosts_entry redis_stop; do
   assert_eq "False" "$(ev "'$a' in [x['id'] for x in e[0]['actions']]")"
@@ -135,12 +135,12 @@ done
 assert_eq "[]" "$(ev '[a["id"] for a in e[0]["actions"] if a["sudo"]]')" "(no sudo here)"
 reset_calls
 run_fm repair --dry-run --bench-dir "$BENCH"
-assert_contains "$OUT" "fnm install 22"
+assert_contains "$OUT" "fnm install 24"
 assert_calls_not_contain '^(fnm install|sudo|apt-get)'
 # repair --yes installs it through fnm
 # (without the systemd backend the unit cannot be written here: leave that action out)
 if [[ "$HAVE_SYSTEMD" == "1" ]]; then run_fm repair --yes --bench-dir "$BENCH"; else FL_ENGINE_SKIP_ACTIONS="write_plist" run_fm repair --yes --bench-dir "$BENCH"; fi
-assert_calls_contain '^fnm install 22'
+assert_calls_contain '^fnm install 24'
 assert_not_contains "$OUT" ": failed"
 scan
 assert_eq "ok | - | -" "$(row brew)"
