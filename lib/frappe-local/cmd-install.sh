@@ -259,9 +259,10 @@ fl_install_plan_json() {
   done
   FL_JSONL_URL="http://${FL_SITE}:${web_port}"
   # the token of the plan: its steps and the inputs that decide them (the bench, the site, the
-  # profile, the bundle, the pins, the ports, the blockers); install --apply TOKEN --yes is refused
+  # profile and the Python, Node and branches it names now (profile refresh and profile edit change
+  # them), the bundle, the pins, the ports, the blockers); install --apply TOKEN --yes is refused
   # here, before any dialog or step, when the plan made now is another one
-  token_data="$(printf 'install\n'; printf '%s\n' "$FL_BENCH_DIR" "$FL_SITE" "$FL_PROFILE" "$FL_TEAM_PROFILE" "$1" "$INSTALL_PORT_OFFSET" "$web_port" "$pl_steps" "$blockers" "${OPT_FRAPPE_COMMIT:-}" "${OPT_ERPNEXT_COMMIT:-}" "${FL_MAKE_DEFAULT:-0}" "${OPT_SCRATCH:-0}" "${OPT_TTL:-}" "${OPT_REPAIR_BENCH:-0}" "${FL_SCHEDULER:-}" "$INSTALL_AUTOSTART")"
+  token_data="$(printf 'install\n'; printf '%s\n' "$FL_BENCH_DIR" "$FL_SITE" "$FL_PROFILE" "$FL_TEAM_PROFILE" "$1" "$INSTALL_PORT_OFFSET" "$web_port" "$pl_steps" "$blockers" "${OPT_FRAPPE_COMMIT:-}" "${OPT_ERPNEXT_COMMIT:-}" "${FL_MAKE_DEFAULT:-0}" "${OPT_SCRATCH:-0}" "${OPT_TTL:-}" "${OPT_REPAIR_BENCH:-0}" "${FL_SCHEDULER:-}" "$INSTALL_AUTOSTART" "$FL_PYTHON_FORMULA" "$FL_NODE_FORMULA" "$FL_FRAPPE_BRANCH" "$FL_ERPNEXT_BRANCH")"
   fl_plan_apply_check "$token_data" "install" "benchbar install --dry-run --json --bench-dir ${FL_BENCH_DIR}"
   fl_plan_token_v token "$token_data"
   fl_jsonl plan ",\"bench\":$(fl_json_str "$FL_BENCH_DIR"),\"site\":$(fl_json_str "$FL_SITE"),\"profile\":$(fl_json_str "$FL_PROFILE"),\"team_profile\":${team},\"bundle\":$(fl_json_str "$1"),\"port_offset\":$(fl_json_num "$INSTALL_PORT_OFFSET"),\"web_url\":$(fl_json_str "$FL_JSONL_URL"),\"autostart\":$([[ "$INSTALL_AUTOSTART" == "on" ]] && printf true || printf false),\"autostart_source\":\"${INSTALL_AUTOSTART_SOURCE}\",\"ram_bytes\":$(fl_json_num "${INSTALL_RAM_BYTES:-}"),\"dry_run\":$(fl_json_bool "$FL_DRY_RUN"),\"sudo_mode\":\"${mode}\",\"steps\":[${pl_steps}],\"blockers\":[${blockers}],\"warnings\":[${warnings}],\"token\":\"${token}\",\"log\":$(fl_json_str "${FL_LOG_FILE:-}")"
@@ -311,6 +312,8 @@ cmd_install() {
   local code=0 args00=() args01=() bundle phase00 phase_code=0
   local profile_name
   fl_plan_apply_parse install
+  # newer data of the built in profiles, before the profile is loaded and the plan is made
+  fl_profile_data_auto
   fl_context_init "$OPT_BENCH_DIR" "$OPT_SITE" "$OPT_PROFILE"
   fl_require_plain_bench
   # --scratch and --ttl are checked before any prompt or step
@@ -375,6 +378,7 @@ cmd_install() {
   fl_steps_ids system_deps bench_site service
   fl_install_plan_json "${bundle:-minimal}"
   fl_steps_print_plan
+  [[ -z "$FL_PROFILE_DATA_NOTE" ]] || fl_info "$FL_PROFILE_DATA_NOTE"
   fl_install_autostart_print
   fl_install_warnings_print
   fl_install_blockers_die

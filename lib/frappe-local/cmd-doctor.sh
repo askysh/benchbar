@@ -28,6 +28,11 @@ cmd_doctor() {
   # --fix-hints: only the fix commands on stdout (fd 3), everything else,
   # a missing bench included, on stderr
   if [[ "$OPT_FIX_HINTS" == "1" ]]; then exec 3>&1 1>&2; FL_PLAIN=1; fl_ui_init; fi
+  # --fetch: newer data of the built in profiles too, before the profile is loaded (its lines on stderr)
+  if [[ "${FL_FETCH:-0}" == "1" && "${FL_DRY_RUN:-0}" != "1" ]]; then
+    fl_profile_data_auto >&2
+    [[ -z "$FL_PROFILE_DATA_NOTE" ]] || fl_info "$FL_PROFILE_DATA_NOTE" >&2
+  fi
   fl_context_init "$OPT_BENCH_DIR" "$OPT_SITE" "$OPT_PROFILE"
   fl_require_bench
   # doctor --unack CHECK: no report needed; under --json one small document

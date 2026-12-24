@@ -98,6 +98,10 @@ FL_OP_ID=""; FL_OP_OWNER=""; FL_OP_JSON=""; FL_OP_COMMAND=""; FL_OP_STARTED=""; 
 . "${SCRIPT_DIR}/lib/frappe-local/toml.sh"
 # shellcheck source=lib/frappe-local/profiles.sh
 [[ "$FL_LEAN" == "1" ]] || . "${SCRIPT_DIR}/lib/frappe-local/profiles.sh"
+# shellcheck source=lib/frappe-local/profile-data.sh
+[[ "$FL_LEAN" == "1" ]] || . "${SCRIPT_DIR}/lib/frappe-local/profile-data.sh"
+# shellcheck source=lib/frappe-local/profile-edit.sh
+[[ "$FL_LEAN" == "1" ]] || . "${SCRIPT_DIR}/lib/frappe-local/profile-edit.sh"
 # shellcheck source=lib/frappe-local/state.sh
 . "${SCRIPT_DIR}/lib/frappe-local/state.sh"
 # shellcheck source=lib/frappe-local/plan-token.sh
@@ -208,12 +212,14 @@ FL_OP_ID=""; FL_OP_OWNER=""; FL_OP_JSON=""; FL_OP_COMMAND=""; FL_OP_STARTED=""; 
 . "${SCRIPT_DIR}/lib/frappe-local/commands.sh"
 # the platform layer goes over the macOS functions last (Linux only)
 fl_platform_load service
+# a stored copy of the profile table is checked here, once, in this shell (version-policy.sh)
+[[ "$FL_LEAN" == "1" ]] || fl_profile_data_prime
 # the exit trap (fl_cleanup) calls these; a lean start did not load them and
 # has nothing for them to undo
 if [[ "$FL_LEAN" == "1" ]]; then
   fl_pull_on_exit() { :; }; fl_share_on_exit() { :; }; fl_bench_redis_down() { :; }
   fl_sp_listener_stop() { :; }; fl_sudo_end() { :; }; fl_backups_keep_on_exit() { :; }
-  fl_lease_gate() { :; }
+  fl_lease_gate() { :; }; fl_profile_data_on_exit() { :; }
 fi
 
 OPT_BENCH_DIR=""
@@ -437,6 +443,8 @@ fl_cleanup() {
   fl_notices_on_exit "$code"
   # a doctor run that was cut short leaves its folder of kept answers (facts.sh)
   fl_facts_end
+  # the downloaded profile table, when it was not stored
+  fl_profile_data_on_exit
   # the temp logs of a long command, when a signal ended the run
   fl_tmp_cleanup
   # install --json and adopt --json: always the last line, after the lock is free

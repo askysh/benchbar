@@ -236,10 +236,10 @@ fl_mariadb_bin() {
 # shellcheck disable=SC2016  # the lines go to the rc file unexpanded
 fl_profile_path_exports() {
   local pyver="${FL_PYTHON_BIN_NAME#python}" nodemajor="$FL_NODE_MAJOR" row bin
-  if [[ -n "${1:-}" && "${1:-}" != "$FL_PROFILE" ]]; then
-    row="$(awk -F '\t' -v p="$1" 'NR > 1 && $1 == p {print $6 "|" $8}' "$(fl_config_file release-profiles.tsv)")"
+  if ! fl_profile_is_loaded "${1:-}"; then
+    row="$(fl_profile_toolchain "$1")"
     if [[ -n "$row" ]]; then
-      IFS='|' read -r pyver nodemajor <<<"$row"
+      IFS='|' read -r _ pyver _ nodemajor _ <<<"$row"
       pyver="${pyver#python}"
     fi
   fi
@@ -556,7 +556,8 @@ fl_linux_systemd_booted() { [[ -d "$FL_SYSTEMD_RUN_DIR" ]]; }
 # inside the range the profile accepts (v16: 10.6 to 11.8), as the Mac takes a
 # running server in range; a MariaDB that apt cannot give is refused before
 # anything is installed, with the numbers. A team profile has its base's
-# toolchain, so it passes or fails with its base. The overrides are for tests.
+# toolchain, or a node and python of its own (schema 3), which its file already
+# holds to the same limits. The overrides are for tests.
 FL_LINUX_APT_MARIADB="${FL_LINUX_APT_MARIADB:-10.11}"
 
 # fl_linux_profile_adapt: the loaded profile's MariaDB becomes apt's when the
@@ -577,7 +578,7 @@ fl_linux_profile_adapt() {
 fl_linux_profile_problems() {
   fl_linux_profile_adapt
   case "$FL_PYTHON_BIN_NAME" in
-    python3.1[0-9]) ;;
+    python3.[1-9][0-9]) ;;
     *) printf 'it needs %s, and uv gives Python 3.10 and newer\n' "${FL_PYTHON_BIN_NAME:-no Python}" ;;
   esac
   case "$FL_NODE_MAJOR" in

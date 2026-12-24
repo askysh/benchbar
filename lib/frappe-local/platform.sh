@@ -394,10 +394,12 @@ fl_mariadb_bin() {
 # loaded profile or the one named (the block follows the default bench).
 fl_profile_path_exports() {
   local py="$FL_PYTHON_FORMULA" node="$FL_NODE_FORMULA" db="$FL_MARIADB_FORMULA" row
-  if [[ -n "${1:-}" && "${1:-}" != "$FL_PROFILE" ]]; then
-    row="$(awk -F '\t' -v p="$1" 'NR > 1 && $1 == p {print $5 "|" $7 "|" $9}' "$(fl_config_file release-profiles.tsv)")"
+  if ! fl_profile_is_loaded "${1:-}"; then
+    row="$(fl_profile_toolchain "$1")"
     if [[ -n "$row" ]]; then
-      IFS='|' read -r py node db <<<"$row"
+      IFS='|' read -r py _ node _ db <<<"$row"
+      # the base of the loaded team profile: the MariaDB in use stays (a bench's pin, a running server)
+      [[ "$1" != "$FL_PROFILE" ]] || db="$FL_MARIADB_FORMULA"
     fi
   fi
   cat <<EOF
