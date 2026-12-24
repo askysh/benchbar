@@ -52,15 +52,53 @@ public sealed record ProfileDetails(string Name, bool? Editable, string? EditBlo
 
 public sealed record ProfileKeyChange(string Key, string From, string To)
 {
-    /// <summary>"node: 24 to 26", "site: acme.localhost (was not set)", "site: not set any more (was acme.localhost)".</summary>
-    public string Line => From.Length == 0 ? UiText.Format("ProfileEditChangeNew", Key, To)
-        : To.Length == 0 ? UiText.Format("ProfileEditChangeGone", Key, From)
-        : UiText.Format("ProfileEditChange", Key, From, To);
+    /// <summary>"Node: 24 to 26", "Site: acme.localhost (was not set)", "Site: not set any more (was acme.localhost)".</summary>
+    public string Line => From.Length == 0 ? UiText.Format("ProfileEditChangeNew", Label, Shown(To))
+        : To.Length == 0 ? UiText.Format("ProfileEditChangeGone", Label, Shown(From))
+        : UiText.Format("ProfileEditChange", Label, Shown(From), Shown(To));
+
+    /// <summary>The key in words. An edit also changes keys that are no field of the form; one this tray does not know is shown as it is.</summary>
+    public string Label => Key switch
+    {
+        "base" => UiText.Get("ProfileEditBase"),
+        "node" => UiText.Get("ProfileEditNode"),
+        "python" => UiText.Get("ProfileEditPython"),
+        "site" => UiText.Get("ProfileEditSite"),
+        "description" => UiText.Get("ProfileEditDescription"),
+        "frappe_branch" => UiText.Get("ProfileEditFrappe"),
+        "erpnext_branch" => UiText.Get("ProfileEditErpnext"),
+        "scheduler" => UiText.Get("ProfileKeyScheduler"),
+        "schema" => UiText.Get("ProfileKeySchema"),
+        "frappe_commit" => UiText.Format("ProfileKeyCommit", "Frappe"),
+        "erpnext_commit" => UiText.Format("ProfileKeyCommit", "ERPNext"),
+        "mariadb" => UiText.Get("ProfileKeyMariadb"),
+        "label" => UiText.Get("ProfileKeyLabel"),
+        "status" => UiText.Get("ProfileKeyStatus"),
+        "support_end" => UiText.Get("ProfileKeySupportEnd"),
+        "default" => UiText.Get("ProfileKeyDefault"),
+        "mariadb_min" => UiText.Get("ProfileKeyMariadbMin"),
+        "mariadb_max" => UiText.Get("ProfileKeyMariadbMax"),
+        "bench_min" => UiText.Get("ProfileKeyBenchMin"),
+        _ => AppOf(".commit") is { } pinned ? UiText.Format("ProfileKeyCommit", pinned)
+            : AppOf(".access") is { } app ? UiText.Format("ProfileKeyAccess", app) : Key,
+    };
+
+    /// <summary>NAME of <c>apps.NAME.commit</c>; the name may have dots of its own.</summary>
+    private string? AppOf(string end) => Key.StartsWith("apps.", StringComparison.Ordinal) && Key.EndsWith(end, StringComparison.Ordinal) && Key.Length > 5 + end.Length
+        ? Key[5..^end.Length] : null;
+
+    private string Shown(string value) => (Key, value) switch
+    {
+        ("scheduler", "true") => UiText.Get("ProfileValueOn"),
+        ("scheduler", "false") => UiText.Get("ProfileValueOff"),
+        _ => value,
+    };
 }
 
 /// <summary><c>profile edit NAME ... --plan --json</c>: what Save would write. Nothing is written yet.</summary>
 public sealed record ProfileEditPlan(string Name, string Target, string File, bool Creates, string Base, IReadOnlyList<ProfileKeyChange> Changes,
-    IReadOnlyList<ProfilePlanApp> Apps, IReadOnlyList<string> RunsCodeFrom, IReadOnlyList<string> NewOwners, bool CommentsDropped, bool Unchanged, string? Digest)
+    IReadOnlyList<ProfilePlanApp> Apps, IReadOnlyList<string> RunsCodeFrom, IReadOnlyList<string> NewOwners, bool CommentsDropped, IReadOnlyList<string> Warnings,
+    bool Unchanged, string? Digest)
 {
     public static ProfileEditPlan Parse(JsonObject o)
     {
@@ -70,7 +108,7 @@ public sealed record ProfileEditPlan(string Name, string Target, string File, bo
         return new ProfileEditPlan(name, JsonRead.Str(o, "target") ?? name, JsonRead.Str(o, "file") ?? "", JsonRead.Bool(o, "creates"), JsonRead.Str(o, "base") ?? "",
             ProfileEditJson.Objects(o, "changes").Select(c => new ProfileKeyChange(ProfileEditJson.Text(c, "key"), ProfileEditJson.Text(c, "from"), ProfileEditJson.Text(c, "to"))).ToList(),
             ProfilePlanApp.ParseAll(o) ?? [], JsonRead.Strings(o, "runs_code_from"), JsonRead.Strings(o, "new_owners"),
-            JsonRead.Bool(o, "comments_dropped"), JsonRead.Bool(o, "unchanged"), JsonRead.Str(o, "digest"));
+            JsonRead.Bool(o, "comments_dropped"), JsonRead.Strings(o, "warnings"), JsonRead.Bool(o, "unchanged"), JsonRead.Str(o, "digest"));
     }
 }
 
@@ -91,7 +129,7 @@ public enum ProfileRefreshStatus { Unknown, Current, Available, Updated, Offline
 public sealed record ProfileDataChange(string Profile, ProfileKeyChange Change);
 
 /// <summary><c>profile refresh --plan --json</c>, and with <c>--yes</c> the same document after the write.</summary>
-public sealed record ProfileRefresh(ProfileRefreshStatus Status, string? DataDate, IReadOnlyList<ProfileDataChange> Changes, string? Error, string? Digest)
+public sealed record ProfileRefresh(ProfileRefreshStatus Status, string? DataDate, IReadOnlyList<ProfileDataChange> Changes, string? Error, string? Digest, IReadOnlyList<string> Warnings)
 {
     public static ProfileRefresh Parse(JsonObject o)
     {
@@ -106,7 +144,7 @@ public sealed record ProfileRefresh(ProfileRefreshStatus Status, string? DataDat
             "invalid" => ProfileRefreshStatus.Invalid,
             _ => ProfileRefreshStatus.Unknown,
         }, JsonRead.Str(o, "data_date"), ProfileEditJson.Objects(o, "changes").Select(c => new ProfileDataChange(ProfileEditJson.Text(c, "profile"),
-            new ProfileKeyChange(ProfileEditJson.Text(c, "key"), ProfileEditJson.Text(c, "from"), ProfileEditJson.Text(c, "to")))).ToList(), error, JsonRead.Str(o, "digest"));
+            new ProfileKeyChange(ProfileEditJson.Text(c, "key"), ProfileEditJson.Text(c, "from"), ProfileEditJson.Text(c, "to")))).ToList(), error, JsonRead.Str(o, "digest"), JsonRead.Strings(o, "warnings"));
     }
 
     /// <summary>Why this answer is a failure, or null when it is not one.</summary>
@@ -119,6 +157,19 @@ public sealed record ProfileRefresh(ProfileRefreshStatus Status, string? DataDat
     };
 
     private string WithError(string text) => Error is { Length: > 0 } e ? text + " " + e : text;
+}
+
+public static class ProfileEditText
+{
+    /// <summary>A warning of the CLI as a sentence: its lines start in lower case and have no full stop. A first word with a name in it (<c>acme: ...</c>) stays as it is.</summary>
+    public static string Sentence(string text)
+    {
+        var t = text.Trim();
+        if (t.Length == 0) return t;
+        var first = t.Split(' ')[0];
+        if (first.All(char.IsAsciiLetterLower)) t = char.ToUpperInvariant(t[0]) + t[1..];
+        return t[^1] is '.' or '!' or '?' ? t : t + ".";
+    }
 }
 
 // --- the form ---

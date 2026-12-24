@@ -374,7 +374,7 @@ internal sealed class ProfilesView : UserControl
         if (profile.IsTeam) Sub(profile.SourceUrl ?? profile.File);
         grid.Children.Add(text);
 
-        if (profile.IsTeam || CanEditProfiles)
+        if (profile.IsTeam || (CanEditProfiles && profile.CanEditOrCustomize))
         {
             var actions = UiText.Get("ProfileActions");
             var more = Ui.Button(actions, () => { }, UiText.Format("ProfileActionsName", profile.Name), minWidth: 0);
@@ -405,7 +405,8 @@ internal sealed class ProfilesView : UserControl
             menu.Items.Add(item);
             return item;
         }
-        if (CanEditProfiles) Item(profile.IsEditable ? UiText.Get("ProfileEditMenu") : UiText.Get("ProfileCustomizeMenu"), () => Edit(profile), profile.CanEditOrCustomize);
+        // the row of a file that does not parse, or that another one hides, says so: there is nothing to edit
+        if (CanEditProfiles && profile.CanEditOrCustomize) Item(profile.IsEditable ? UiText.Get("ProfileEditMenu") : UiText.Get("ProfileCustomizeMenu"), () => Edit(profile));
         if (!profile.IsTeam) return menu;
         Item(UiText.Get("ProfileExport"), () => Export(profile), profile.CanExport);
         if (profile.CanUpdate) Item(UiText.Get("ProfileUpdateMenu"), () => Update(profile));
