@@ -59,7 +59,12 @@ The site works the same with the counter off.
 
 The `benchbar` command line tool and the apps do not collect or send usage
 data. They use the network for what you ask: Homebrew, git, apps and the
-update check, which asks GitHub for the latest release. `benchbar report`
+update check, which asks GitHub for the latest release. `benchbar install`,
+`benchbar doctor --fetch` and `benchbar profile refresh` also download one
+file from GitHub, the versions of the built in profiles
+(`https://raw.githubusercontent.com/askysh/benchbar/main/config/release-profiles.tsv`).
+The request carries nothing about you or your benches, and `--offline` or
+`BENCHBAR_OFFLINE=1` turns it off. `benchbar report`
 writes a zip on your computer with secrets removed. It sends nothing until
 you attach it to an issue yourself.
 

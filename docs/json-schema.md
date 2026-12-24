@@ -27,6 +27,7 @@ Raycast extensions and the like can rely on it too.
 | `benchbar app update NAME --dry-run --json` | the changelog and plan of an update (0.5) |
 | `benchbar app focus --json` | focus apps and how far behind the apps they need are (0.6), see [app focus](reference/json/apps.md#benchbar-app-focus---json) |
 | `benchbar profile list --json` | built in and team profiles, with where each comes from (0.5) |
+| `benchbar profile show NAME --json`, `profile edit NAME ... --json`, `profile refresh --json` | one profile for an editor, the plan and result of an edit, newer data of the built in profiles (0.9.1), see [profile show](reference/json/teams.md#benchbar-profile-show-name---json) |
 | `benchbar profile export\|import\|subscribe\|update\|remove\|check ... --json` | sharing team profiles (0.6), see [profile sharing](reference/json/teams.md#profile-sharing) |
 | `benchbar lock check --json` | how the bench differs from its `benchbar.toml` (0.5) |
 | `<bench>/logs/.benchbar/state.json` | the last state transition, written by the runner and the CLI |
@@ -64,7 +65,8 @@ that an app or the MCP server reads:
 | `logs` | `logs --json` |
 | `appList`, `appFocus` | `app list --json` and `app focus --json` |
 | `siteList`, `siteBackups`, `siteBackup` | `site list`, `site backups` and `site backup` |
-| `profileList` | `profile list --json` |
+| `profileList`, `profileShow` | `profile list --json` and `profile show NAME --json` |
+| `profileEdit`, `profileRefresh` | `profile edit NAME ... --json` and `profile refresh --json` |
 | `labsList` | `labs list --json` |
 | `portsCheck` | `ports check --json` |
 | `where`, `report` | `where --json` and `report --json` |

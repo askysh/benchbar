@@ -28,7 +28,7 @@ the network unless you pass `--fetch`.
 | `--ack CHECK` | Silence one named WARN for this bench until its message changes. The check stays in `--json` with `acked: true`; the text output and `--fix-hints` leave out its fix. A FAIL cannot be acknowledged |
 | `--unack CHECK` | Undo `--ack` |
 | `--prerequisites` | What this Mac needs before an install, without a bench: Apple Silicon, macOS 14, the Command Line Tools, Homebrew, free disk, a bench folder outside iCloud Drive, Desktop and Documents, CleanMyMac, Mole and the default ports (on Linux: disk, folder and ports). `--bench-dir` names the folder a new bench would go to |
-| `--fetch` | First `git fetch` the branches of the apps your focus apps need, for `dependency_behind` (20 seconds each, no prompt; only `.git` changes; not with `OFFLINE=1` or `--dry-run`) |
+| `--fetch` | First refresh the data of the built in profiles ([`profile refresh`](profile.md#profile-refresh)) and `git fetch` the branches of the apps your focus apps need, for `dependency_behind` (20 seconds each, no prompt; only `.git` changes; not with `OFFLINE=1` or `--dry-run`) |
 | `--bench-dir DIR` | The bench to check |
 | `--profile NAME` | Check against another release profile than the remembered one |
 
@@ -98,7 +98,7 @@ JSON: `document` is one JSON line, `stream` is JSON lines ending in a `done` lin
 | `doctor` | `--ack` | `CHECK` | Silence one named WARN for this bench until its message changes. Writes benchbar's state for the bench. |
 | `doctor` | `--unack` | `CHECK` | Undo --ack. Writes benchbar's state for the bench. |
 | `doctor` | `--prerequisites` |  | What this machine needs before an install; no bench is needed. With --json it prints a document; --bench-dir names the folder a new bench would go to. |
-| `doctor` | `--fetch` |  | git fetch the branches of the apps your focus apps need first. Without it, doctor never touches the network. |
+| `doctor` | `--fetch` |  | git fetch the branches of the apps your focus apps need first, and refresh the data of the built in profiles. Without it, doctor never touches the network. |
 | `repair` | `--background` |  | Start it detached and print its op_id at once (benchbar op status, op wait follow it). Nothing can be asked: needs --yes and the inputs in the environment, as for an agent. Not with --dry-run. |
 | `repair` | `--dry-run` |  | Print the plan, change nothing. With --json the plan line carries its token. |
 | `repair` | `--apply` | `TOKEN` | Run exactly that plan (with --yes); refused when the plan changed since the token was made. Without a token the run is as before. |
