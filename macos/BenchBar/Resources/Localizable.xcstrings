@@ -5015,6 +5015,17 @@
       },
       "comment": "Menu item."
     },
+    "Check for profile updates again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for profile updates again"
+          }
+        }
+      }
+    },
     "Check for updates automatically": {
       "extractionState": "manual",
       "localizations": {

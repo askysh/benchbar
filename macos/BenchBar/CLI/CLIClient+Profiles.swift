@@ -97,10 +97,11 @@ extension CLIClient {
         return try BenchJSON.decode(ProfileEditResult.self, from: Data(output.stdout.utf8))
     }
 
-    /// `profile refresh --plan` (reads the published built in profiles, stores nothing) or `--yes`.
-    /// Offline and refused data come back as the document whatever the exit code, since it says why.
-    func refreshProfiles(apply: Bool) async throws(CLIError) -> ProfileRefresh {
-        let output = try await run(["profile", "refresh", apply ? "--yes" : "--plan", "--json"], timeout: Timeout.action, acceptExitCodes: [0, 1])
+    /// `profile refresh --plan` (reads the published built in profiles, stores nothing), or with the
+    /// reviewed plan's digest `--expect DIGEST --yes`, which refuses other data than the plan showed.
+    /// Offline and invalid data come back as the document whatever the exit code, since it says why.
+    func refreshProfiles(expect digest: String? = nil) async throws(CLIError) -> ProfileRefresh {
+        let output = try await run(["profile", "refresh"] + (digest.map { Self.expectArguments($0) + ["--yes"] } ?? ["--plan"]) + ["--json"], timeout: Timeout.action, acceptExitCodes: [0, 1])
         if output.exitCode != 0 {
             if let answer = try? BenchJSON.decode(ProfileRefresh.self, from: Data(output.stdout.utf8)),
                answer.status == .offline || answer.status == .invalid { return answer }

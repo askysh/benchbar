@@ -279,7 +279,6 @@ struct SnapshotTests {
         let store = try await windowStore()
         base.cli.answer("profile list", json: try Fixture.string("profile-list-editing"))
         base.cli.answer("profile show", json: try Fixture.string("profile-show-edit"))
-        base.cli.answer("profile edit", json: try Fixture.string("profile-edit-plan-unchanged"))
         base.cli.answer("profile refresh", json: try Fixture.string("profile-refresh-plan"))
         let workbench = Workbench(store: store)
         await workbench.loadProfiles()

@@ -54,14 +54,13 @@ nonisolated struct ProfileDefaults: Codable, Sendable, Equatable {
     var python: String?
 }
 
-/// `profile show NAME --json`: what the edit sheet starts from. `values` is required: a form
-/// that reads blank because the document lacked them would say the profile sets nothing.
+/// `profile show NAME --json`: what the edit sheet starts from. `values` and `apps` are required:
+/// a form that reads blank because the document lacked them would say the profile sets nothing.
 nonisolated struct ProfileDetail: Codable, Sendable, Equatable {
     var schemaVersion: Int
     var values: ProfileValues
     var defaults: ProfileDefaults?
-    /// nil when the document does not list them; the sheet then reads them from an edit plan.
-    var apps: [App]?
+    var apps: [App]
 
     nonisolated struct App: Codable, Sendable, Equatable {
         var name: String
@@ -319,6 +318,8 @@ nonisolated struct ProfileRefresh: Codable, Sendable, Equatable {
     var status: Status
     var changes: [Change]
     var error: String?
+    /// The plan's, for `--expect`: only the data that was reviewed is stored.
+    var digest: String?
 
     nonisolated enum Status: String, Codable, Sendable {
         case current, available, updated, offline, invalid, unknown
@@ -339,7 +340,7 @@ nonisolated struct ProfileRefresh: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case status, changes, error
+        case status, changes, error, digest
         case schemaVersion = "schema_version"
     }
 }

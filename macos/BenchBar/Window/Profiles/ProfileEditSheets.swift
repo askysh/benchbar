@@ -289,7 +289,10 @@ struct RefreshProfilesSheet: View {
             case .done:
                 DoneButton(action: close)
             case .failed:
-                DoneButton(title: String(localized: "Close"), action: close)
+                CancelButton(title: String(localized: "Close"), action: close)
+                Button("Check Again") { Task { await run.load() } }
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityLabel("Check for profile updates again")
             case .idle, .loading, .ready, .running:
                 CancelButton(action: close)
                     .disabled(run.phase == .running)

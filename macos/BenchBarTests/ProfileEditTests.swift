@@ -10,6 +10,7 @@ struct ProfileEditTests {
 
     /// Both commands listed, as a 0.9.1 CLI does.
     static let commands = #"{"schema_version":1,"cli_version":"0.9.1","commands":[{"name":"profile list","flags":[]},{"name":"profile edit","flags":[{"name":"--plan"}]},{"name":"profile refresh","flags":[{"name":"--plan"}]}]}"#
+    static let refreshDigest = "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff6"
     static let digest = "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd4"
 
     func workbench() async throws -> Workbench {
@@ -50,7 +51,7 @@ struct ProfileEditTests {
     @Test func decodesTheEditDocuments() throws {
         let detail = try BenchJSON.decode(ProfileDetail.self, from: Fixture.data("profile-show-edit"))
         #expect(detail.values.base == "v15-lts" && detail.values.node.isEmpty && detail.values.scheduler == "false")
-        #expect(detail.defaults == ProfileDefaults(node: "24", python: "3.11") && detail.apps == nil)
+        #expect(detail.defaults == ProfileDefaults(node: "24", python: "3.11") && detail.apps.map(\.branch) == ["version-15", "main", "main"])
 
         let plan = try BenchJSON.decode(ProfileEditPlan.self, from: Fixture.data("profile-edit-plan"))
         #expect(plan.changes.map(\.key) == ["site", "node"] && plan.changes[1].to == "26")
@@ -59,13 +60,15 @@ struct ProfileEditTests {
         #expect(plan.newOwners == ["github.com/acme"] && plan.commentsDropped == true && !plan.unchanged && plan.digest == Self.digest)
 
         let refresh = try BenchJSON.decode(ProfileRefresh.self, from: Fixture.data("profile-refresh-plan"))
-        #expect(refresh.status == .available && refresh.changes == [.init(profile: "v15-lts", key: "node", from: "22", to: "24")])
+        #expect(refresh.status == .available && refresh.changes == [.init(profile: "v15-lts", key: "node", from: "22", to: "24")] && refresh.digest == Self.refreshDigest)
     }
 
     @Test func missingAndUnknownFieldsDecodeButAFormNeedsItsValues() throws {
-        let sparse = try BenchJSON.decode(ProfileDetail.self, from: Data(#"{"schema_version":1,"values":{"base":"v15-lts","node":null,"new_key":1}}"#.utf8))
+        let sparse = try BenchJSON.decode(ProfileDetail.self, from: Data(#"{"schema_version":1,"values":{"base":"v15-lts","node":null,"new_key":1},"apps":[]}"#.utf8))
         #expect(sparse.values == ProfileValues(base: "v15-lts") && sparse.defaults == nil)
-        #expect(throws: CLIError.self) { try BenchJSON.decode(ProfileDetail.self, from: Data(#"{"schema_version":1,"name":"acme"}"#.utf8)) }
+        for incomplete in [#"{"schema_version":1,"apps":[]}"#, #"{"schema_version":1,"values":{"base":"v15-lts"}}"#] {
+            #expect(throws: CLIError.self) { try BenchJSON.decode(ProfileDetail.self, from: Data(incomplete.utf8)) }
+        }
 
         let plan = try BenchJSON.decode(ProfileEditPlan.self, from: Data(#"{"schema_version":1,"name":"a","target":"a","creates":false,"changes":[],"apps":[{"name":"x","change":"renamed"}],"runs_code_from":[],"unchanged":false}"#.utf8))
         #expect(plan.apps[0].change == .unknown && plan.digest == nil)
@@ -155,7 +158,7 @@ struct ProfileEditTests {
         await run.load()
         #expect(run.phase == .ready && run.loaded && !run.creates && run.bases == ["v15-lts", "v16-lts"])
         #expect(calls("show") == [["profile", "show", "acme", "--json"]])
-        #expect(calls("edit") == [["profile", "edit", "acme", "--plan", "--json"]], "the apps come from a plan that changes nothing")
+        #expect(calls("edit").isEmpty, "the form comes from profile show alone")
         #expect(run.draft.apps.map(\.name) == ["erpnext", "acme", "scratch"] && run.inherited.node == "24")
         #expect(!run.canReview && !run.canSave, "nothing to review yet")
 
@@ -187,11 +190,10 @@ struct ProfileEditTests {
 
     @Test func customizeABuiltInProfileMakesANewOneBasedOnIt() async throws {
         let workbench = try await workbench()
-        base.cli.answer("profile show", json: #"{"schema_version":1,"values":{},"defaults":{"node":"24","python":"3.11"}}"#)
+        base.cli.answer("profile show", json: #"{"schema_version":1,"values":{},"defaults":{"node":"24","python":"3.11"},"apps":[]}"#)
         let run = ProfileEditRun(profile: try profile("v15-lts", in: workbench), workbench: workbench)
         await run.load()
         #expect(run.creates && run.draft.newName == "v15-lts-custom" && run.draft.values.base == "v15-lts")
-        #expect(calls("edit").isEmpty, "a built in profile lists no apps")
         run.draft.newName = "acme"
         #expect(run.problem == "A profile named acme exists." && !run.canReview)
         run.draft.newName = "acme26"
@@ -201,20 +203,13 @@ struct ProfileEditTests {
         #expect(!run.canSave, "a plan that changes nothing cannot be saved")
     }
 
-    @Test func customizeAnImportedProfileReadsItsAppsAsACopy() async throws {
+    @Test func customizeAnImportedProfileCopiesItUnderANewName() async throws {
         let workbench = try await workbench()
         let run = ProfileEditRun(profile: try profile("acme_hr", in: workbench), workbench: workbench)
         await run.load()
-        #expect(run.creates && run.phase == .ready && run.draft.apps.count == 3)
-        #expect(calls("edit") == [["profile", "edit", "acme_hr", "--as", "acme_hr-custom", "--plan", "--json"]], "in place would be refused")
-    }
-
-    @Test func appsInTheShowDocumentNeedNoPlan() async throws {
-        let workbench = try await workbench()
-        base.cli.answer("profile show", json: #"{"schema_version":1,"values":{"base":"v15-lts"},"apps":[{"name":"acme","repo":"git@github.com:acme/acme.git","branch":"main"}]}"#)
-        let run = ProfileEditRun(profile: try profile("acme", in: workbench), workbench: workbench)
-        await run.load()
-        #expect(run.draft.apps.map(\.name) == ["acme"] && calls("edit").isEmpty)
+        #expect(run.creates && run.draft.newName == "acme_hr-custom" && run.draft.apps.count == 3 && run.canReview)
+        await run.review()
+        #expect(calls("edit") == [["profile", "edit", "acme_hr", "--as", "acme_hr-custom", "--plan", "--json"]], "a plain copy is an edit too")
     }
 
     @Test func backNeedsANewReview() async throws {
@@ -277,8 +272,33 @@ struct ProfileEditTests {
         base.cli.answer("profile refresh", json: try Fixture.string("profile-refresh-plan").replacingOccurrences(of: "available", with: "updated"))
         let lists = calls("list").count
         await run.apply()
-        #expect(calls("refresh").last == ["profile", "refresh", "--yes", "--json"])
+        #expect(calls("refresh").last == ["profile", "refresh", "--expect", Self.refreshDigest, "--yes", "--json"])
         #expect(run.phase == .done && run.answer?.status == .updated && calls("list").count == lists + 1)
+    }
+
+    @Test func aRefusedUpdateNeedsANewCheck() async throws {
+        let workbench = try await workbench()
+        base.cli.answer("profile refresh", json: try Fixture.string("profile-refresh-plan"))
+        let run = ProfileRefreshRun(workbench: workbench)
+        await run.load()
+        base.cli.answer("profile refresh", CommandOutput(exitCode: 1, stdout: "", stderr: "[FAIL] The profiles changed since they were reviewed."))
+        await run.apply()
+        #expect(run.phase == .failed("The profiles changed since they were reviewed.") && !run.canApply)
+        let sent = calls("refresh").count
+        await run.apply()
+        #expect(calls("refresh").count == sent, "nothing is applied without a new check")
+
+        base.cli.answer("profile refresh", json: try Fixture.string("profile-refresh-plan"))
+        await run.load()
+        #expect(run.canApply)
+    }
+
+    @Test func anUpdateWithoutADigestCannotBeApplied() async throws {
+        let workbench = try await workbench()
+        base.cli.answer("profile refresh", json: try Fixture.string("profile-refresh-plan").replacingOccurrences(of: "\"\(Self.refreshDigest)\"", with: "null"))
+        let run = ProfileRefreshRun(workbench: workbench)
+        await run.load()
+        #expect(run.phase == .ready && !run.canApply)
     }
 
     @Test func nothingNewHasNothingToApply() async throws {

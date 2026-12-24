@@ -282,22 +282,13 @@ final class ProfileEditRun {
             // a copy of a built in profile is based on it
             if profile.origin == .builtin && values.base.isEmpty { values.base = profile.name }
             let newName = creates ? ProfileEditDraft.suggestedName(for: profile.name, taken: takenNames) : ""
-            let apps = try await readApps(of: detail, copy: creates ? newName : nil, client: client)
             defaults = detail.defaults
-            draft = ProfileEditDraft(creates: creates, newName: newName, values: values, apps: apps)
+            draft = ProfileEditDraft(creates: creates, newName: newName, values: values, apps: detail.apps)
             loaded = true
             phase = .ready
         } catch {
             phase = .failed(error.localizedDescription)
         }
-    }
-
-    /// The profile's apps: from `profile show`, or from the plan of an edit that changes nothing.
-    private func readApps(of detail: ProfileDetail, copy: String?, client: CLIClient) async throws(CLIError) -> [ProfileDetail.App] {
-        if let apps = detail.apps { return apps }
-        if profile.origin == .builtin { return [] }
-        let plan = try await client.profileEditPlan(ProfileEditRequest(name: profile.name, newName: copy))
-        return plan.apps.map { ProfileDetail.App(name: $0.name, repo: $0.repo ?? "", branch: $0.branch ?? "") }
     }
 
     func addApp() { draft.apps.append(ProfileAppEdit()) }
@@ -360,23 +351,25 @@ final class ProfileRefreshRun {
         self.workbench = workbench
     }
 
-    var canApply: Bool { phase == .ready && answer?.status == .available }
+    /// Without a digest the CLI could store other data than the plan showed, so there is no Update.
+    var canApply: Bool { phase == .ready && answer?.status == .available && !CLIClient.expectArguments(answer?.digest).isEmpty }
 
-    func load() async { await ask(apply: false) }
+    /// The first check, and the new one a refused update needs.
+    func load() async { await ask(expect: nil) }
 
     func apply() async {
-        guard canApply else { return }
-        await ask(apply: true)
+        guard canApply, let digest = answer?.digest else { return }
+        await ask(expect: digest)
         await workbench.loadProfiles()
     }
 
-    private func ask(apply: Bool) async {
+    private func ask(expect digest: String?) async {
         guard let client = workbench.store.cliClient else { phase = .failed(noCLI); return }
-        phase = apply ? .running : .loading
+        phase = digest == nil ? .loading : .running
         do {
-            let answer = try await client.refreshProfiles(apply: apply)
+            let answer = try await client.refreshProfiles(expect: digest)
             self.answer = answer
-            phase = Self.phase(for: answer, applied: apply)
+            phase = Self.phase(for: answer, applied: digest != nil)
         } catch {
             phase = .failed(error.localizedDescription)
         }
