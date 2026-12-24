@@ -208,6 +208,14 @@ prepare_macos() {
     ! command -v "$tool" >/dev/null 2>&1 || die "$tool is still on PATH: $(command -v "$tool")"
   done
   ok "no uv and no bench on PATH, as on a new Mac"
+  # the image comes with a node@N: without this, install and repair find the profile's Node there and
+  # the step that installs it (repair, when a profile moved to a newer Node) is never run for real
+  for p in $(brew list --formula -1 2>/dev/null | grep -E '^node(@[0-9]+)?$' || true); do
+    printf 'the image has the formula %s: removing it\n' "$p"
+    brew uninstall --ignore-dependencies "$p"
+  done
+  ! brew list --formula -1 2>/dev/null | grep -qE '^node(@[0-9]+)?$' || die "a Homebrew node is still installed"
+  ok "no Homebrew node, as on a new Mac"
   sw_vers
   brew --version | head -n 1
 }
@@ -442,6 +450,8 @@ cmd_upgrade_repair() {
   local d="${RUNNER_TEMP}/doctor.json" id f
   "$CLI" repair --yes --bench-dir "$BENCH"
   doctor_json "$d"
+  # v15-lts moved from the baseline's node@22 to a newer one: repair installed it, and the bench uses it
+  if [[ "$(check_field "$d" toolchain_node status)" == ok ]]; then ok "after repair: $(check_field "$d" toolchain_node message)"; else bad "after repair: toolchain_node is '$(check_field "$d" toolchain_node status)' ($(check_field "$d" toolchain_node message))"; fi
   for id in procfile runner agent; do
     if [[ "$(check_field "$d" "$id" status)" == ok ]]; then ok "after repair: ${id} is current"; else bad "after repair: ${id} is '$(check_field "$d" "$id" status)' ($(check_field "$d" "$id" message))"; fi
   done

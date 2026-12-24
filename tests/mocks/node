@@ -26,4 +26,4 @@ case "$0" in
     v="${0#*/node-versions/v}"; v="${v%%/*}"
     case "$v" in 22.*) ;; *) printf 'v%s\n' "$v"; exit 0 ;; esac ;;
 esac
-printf 'v22.19.0\n'
+printf 'v24.11.0\n'

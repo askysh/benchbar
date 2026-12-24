@@ -165,7 +165,7 @@ chk_brew() {
   done
   if [[ "$missing" == " ${FL_NODE_FORMULA}" ]]; then
     # only the Node formula: a profile that moved to a newer Node (v15-lts
-    # from node@20 to node@22); repair installs it, the old one stays
+    # from node@22 to node@24); repair installs it, the old one stays
     if [[ -d "${FL_BENCH_DIR}/apps/frappe" ]]; then
       chk__set fail "missing formula: ${FL_NODE_FORMULA} (the profile's Node moved; the bench still runs on the old one)" "${FL_SELF} repair" node_install
     else

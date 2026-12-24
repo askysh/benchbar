@@ -165,7 +165,7 @@ act_env_rebuild() {
 }
 
 # The profile's Node formula (a profile that moved to a newer Node, for
-# example v15-lts from node@20 to node@22 before Homebrew disabled node@20).
+# example v15-lts from node@22 to node@24 after Homebrew deprecated node@22).
 # Only an install: the old formula stays for whatever else uses it, and the
 # bench's PATH (shell block, agent plist) puts the profile's first.
 act_node_install() {

@@ -49,7 +49,7 @@ export MOCK_LOG="$MOCK_STATE/calls.log"
 export MOCK_PROCS="$MOCK_STATE/procs"
 export MOCK_LISTEN="$MOCK_STATE/listen"
 export MOCK_BREW_PREFIX="$TMP_DIR/brew"
-export MOCK_BREW_INSTALLED="python@3.11 node@22 mariadb@10.11 redis openssl@3 libffi zlib pipx pkgconf mariadb-connector-c"
+export MOCK_BREW_INSTALLED="python@3.11 node@24 mariadb@10.11 redis openssl@3 libffi zlib pipx pkgconf mariadb-connector-c"
 export MOCK_UV_SRC="$ROOT/tests/mocks/bin/uv"
 export MOCK_BREW_LEAVES="$MOCK_STATE/leaves"
 export MOCK_BREW_SERVICES="$MOCK_STATE/services"
@@ -110,16 +110,16 @@ export FL_PLAN_NOW=1795000000
 # not depend on the runner's disk, which is sometimes below it. A test of
 # the check writes its own value.
 printf '%s' 52428800 >"$MOCK_STATE/df_avail_kb"
-printf 'python@3.11\nnode@22\nmariadb@10.11\nredis\n' >"$MOCK_BREW_LEAVES"
+printf 'python@3.11\nnode@24\nmariadb@10.11\nredis\n' >"$MOCK_BREW_LEAVES"
 printf "%s\\n" "$MOCK_BREW_INSTALLED" | tr " " "\\n" >"$MOCK_STATE/installed"
 mkdir -p "$MOCK_STATE/pstree"
 printf '1 /Applications/BenchBar.app/Contents/MacOS/BenchBar
 ' >"$MOCK_STATE/pstree/4200"
 printf '4200 /bin/bash
 ' >"$MOCK_STATE/pstree/4201"
-mkdir -p "$MOCK_BREW_PREFIX/opt/node@22/bin" "$MOCK_BREW_PREFIX/opt/mariadb@10.11/bin"
+mkdir -p "$MOCK_BREW_PREFIX/opt/node@24/bin" "$MOCK_BREW_PREFIX/opt/mariadb@10.11/bin"
 cp "$ROOT/tests/mocks/python3.11" "$MOCK_BREW_PREFIX/opt/python@3.11/bin/python3.11"
-cp "$ROOT/tests/mocks/node" "$ROOT/tests/mocks/npm" "$ROOT/tests/mocks/yarn" "$MOCK_BREW_PREFIX/opt/node@22/bin/"
+cp "$ROOT/tests/mocks/node" "$ROOT/tests/mocks/npm" "$ROOT/tests/mocks/yarn" "$MOCK_BREW_PREFIX/opt/node@24/bin/"
 cp "$ROOT/tests/mocks/mariadb" "$MOCK_BREW_PREFIX/opt/mariadb@10.11/bin/mariadb"
 mkdir -p "$MOCK_BREW_PREFIX/bin"
 # on the bench's (launchd) PATH, which does not include tests/mocks/bin
