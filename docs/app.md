@@ -462,6 +462,16 @@ In the sidebar, below the benches:
   before they write, and nothing is installed from this page. See
   [Teams](guides/teams.md#team-profiles).
 
+  **Edit…** in the ⋯ menu changes a profile you wrote: its base, Node and
+  Python, site, description, Frappe and ERPNext branch, and its apps.
+  **Review** shows what changes and whose code an install would run, and
+  **Save** writes exactly that. A built in, imported or subscribed profile
+  has **Customize…** instead, which asks for a name and saves your changes
+  as a new profile. No bench changes. **Check for Profile Updates** in the
+  Add Profile menu fetches corrections to the built in profiles and shows
+  them before you choose Update. An older command line tool does not have
+  these commands, so the items are hidden.
+
 ![Team Profiles: the built in profiles and a team profile with where each comes from, and the Add Profile menu](images/window-profiles.png)
 
 ## Share on your network

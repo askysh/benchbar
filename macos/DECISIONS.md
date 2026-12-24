@@ -715,3 +715,7 @@ Asked for after the phases, to stop naming drift before the first release.
 - **A request that left ends its window with a short line, and the window stays until closed.** Ran out and answered elsewhere are told apart by the clock against `expires`; a click whose answer the CLI refuses reads the list again, and a request that is no longer there closes the sheet that way (`ApprovalOutcome.gone`), not with an error. A request this app answered is remembered, so a list read before the CLI wrote the answer does not bring it back.
 - **`approvals --json` models are in `schema/models.map`, and `arguments` is `x-open`.** The tool arguments differ per tool, so the app keeps them as `ApprovalValue` and shows them sorted. `approve` and `reject` answers are not decoded: the exit code and the CLI's sentence are enough.
 
+
+## 0.9.1: editing a profile (#487)
+
+- **The edit sheet sends only what differs, and Save repeats the reviewed request.** The form keeps the values it was filled with (`ProfileEditDraft`), so an untouched key is never written and an emptied one is `--unset`. Review keeps the `ProfileEditRequest` it planned, and Save sends that one with the plan's digest; a plan without a digest has no Save. After a refused save the form is back and needs a new Review. `profile refresh` works the same way: Update passes the plan's digest, and a refusal needs Check Again.

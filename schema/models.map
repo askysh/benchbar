@@ -85,6 +85,7 @@ skipfile macos/BenchBar/CLI/RestorePlan.swift no definition yet: site restore pl
 skipfile macos/BenchBar/CLI/SiteAddPlan.swift no definition yet: site add plan
 skipfile macos/BenchBar/CLI/OpenAs.swift no definition yet: open-as
 skipfile macos/BenchBar/CLI/ProfileModels.swift no definition yet: profile sharing documents
+skipfile macos/BenchBar/CLI/ProfileEditModels.swift no definition yet: profile show, edit and refresh documents
 skip macos/BenchBar/CLI/Models.swift Skipped not a document: moves a list reader past a bad entry
 skip macos/BenchBar/CLI/Models.swift BenchScan no definition yet: scan
 skip macos/BenchBar/CLI/Models.swift SchemaProbe reads schema_version only

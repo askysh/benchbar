@@ -21,6 +21,8 @@ struct ProfilesPane: View {
         case export(ProfileExportRun)
         case update(ProfileUpdateRun)
         case check(ProfileCheckRun)
+        case edit(ProfileEditRun)
+        case refresh(ProfileRefreshRun)
 
         var id: String {
             switch self {
@@ -30,6 +32,8 @@ struct ProfilesPane: View {
             case .export(let run): return "export-\(run.name)"
             case .update(let run): return "update-\(run.name)"
             case .check(let run): return "check-\(run.name)"
+            case .edit(let run): return "edit-\(run.profile.name)"
+            case .refresh: return "refresh"
             }
         }
     }
@@ -55,7 +59,10 @@ struct ProfilesPane: View {
             sheet = .importing(ProfileImportRun(source: file.path, workbench: workbench), autoReview: true)
             return true
         } isTargeted: { dropTargeted = $0 }
-        .task { await workbench.loadProfiles() }
+        .task {
+            await workbench.loadProfiles()
+            await workbench.loadCommands()
+        }
         .onAppear(perform: takeRequest)
         .onChange(of: router.profileRequest) { takeRequest() }
         .sheet(item: $sheet) { sheet in
@@ -75,6 +82,10 @@ struct ProfilesPane: View {
                 UpdateProfileSheet(run: run) { self.sheet = nil }
             case .check(let run):
                 CheckAccessSheet(run: run) { self.sheet = nil }
+            case .edit(let run):
+                EditProfileSheet(run: run) { self.sheet = nil }
+            case .refresh(let run):
+                RefreshProfilesSheet(run: run) { self.sheet = nil }
             }
         }
         .confirmationDialog(removeTitle, isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -109,6 +120,12 @@ struct ProfilesPane: View {
             }
             Button("Subscribe to a Repository…", systemImage: "arrow.triangle.2.circlepath") {
                 sheet = .subscribe(ProfileSubscribeRun(workbench: workbench))
+            }
+            if workbench.offersProfileRefresh {
+                Divider()
+                Button("Check for Profile Updates", systemImage: "arrow.clockwise") {
+                    sheet = .refresh(ProfileRefreshRun(workbench: workbench))
+                }
             }
         } label: {
             Label("Add Profile", systemImage: "plus")
@@ -179,12 +196,26 @@ struct ProfilesPane: View {
                 }
             }
             Spacer()
-            if profile.isTeam { menu(profile) }
+            if profile.isTeam {
+                menu(profile)
+            } else if workbench.offersProfileEdit {
+                MoreMenu(help: String(localized: "Customize \(profile.name)")) { editButton(profile) }
+            }
         }
     }
 
+    /// Edit… for a profile of this Mac, Customize… (a copy under a new name) for every other one.
+    private func editButton(_ profile: ProfileInfo) -> some View {
+        Button(profile.editsInPlace ? String(localized: "Edit…") : String(localized: "Customize…")) {
+            sheet = .edit(ProfileEditRun(profile: profile, workbench: workbench))
+        }
+        .disabled(!profile.canEdit)
+    }
+
     private func menu(_ profile: ProfileInfo) -> some View {
-        MoreMenu(help: String(localized: "Export, update, check or remove \(profile.name)")) {
+        MoreMenu(help: workbench.offersProfileEdit ? String(localized: "Edit, export, update, check or remove \(profile.name)")
+                                                   : String(localized: "Export, update, check or remove \(profile.name)")) {
+            if workbench.offersProfileEdit { editButton(profile) }
             Button("Export…") { sheet = .export(ProfileExportRun(name: profile.name, workbench: workbench)) }
                 .disabled(!profile.canExport)
             if profile.canUpdate {

@@ -133,6 +133,17 @@
         }
       }
     },
+    "%@ (from %@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (from %@)"
+          }
+        }
+      }
+    },
     "%@ (queue), %@ (cache)": {
       "extractionState": "manual",
       "localizations": {
@@ -316,6 +327,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ cannot be added"
+          }
+        }
+      }
+    },
+    "%@ could not be read": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ could not be read"
           }
         }
       }
@@ -606,6 +628,17 @@
         }
       }
     },
+    "%@ is in the list twice.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is in the list twice."
+          }
+        }
+      }
+    },
     "%@ is listed in manifest.json but is not in the folder.": {
       "extractionState": "manual",
       "localizations": {
@@ -657,6 +690,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ is not a PNG image."
+          }
+        }
+      }
+    },
+    "%@ is not a branch name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not a branch name."
           }
         }
       }
@@ -954,6 +998,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ needs a branch name."
+          }
+        }
+      }
+    },
+    "%@ needs a repository address.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ needs a repository address."
           }
         }
       }
@@ -2672,6 +2727,17 @@
         }
       }
     },
+    "A profile named %@ exists.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A profile named %@ exists."
+          }
+        }
+      }
+    },
     "A profile named %@ exists. Adding this one replaces it:": {
       "extractionState": "manual",
       "localizations": {
@@ -3123,6 +3189,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add an App to %@"
+          }
+        }
+      }
+    },
+    "Add an app to the profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an app to the profile"
           }
         }
       }
@@ -3587,6 +3664,17 @@
         }
       }
     },
+    "An install from this profile runs code from %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An install from this profile runs code from %@."
+          }
+        }
+      }
+    },
     "Another change is still running; try again when it has finished.": {
       "extractionState": "manual",
       "localizations": {
@@ -3649,6 +3737,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "App %lld: %@"
+          }
+        }
+      }
+    },
+    "App name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App name"
           }
         }
       }
@@ -4064,6 +4163,17 @@
         }
       }
     },
+    "Back to the form": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the form"
+          }
+        }
+      }
+    },
     "Back up %@": {
       "extractionState": "manual",
       "localizations": {
@@ -4292,6 +4402,17 @@
         }
       }
     },
+    "BenchBar brings this profile, so your changes go into a new one that is based on it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BenchBar brings this profile, so your changes go into a new one that is based on it."
+          }
+        }
+      }
+    },
     "BenchBar cannot find the benchbar command": {
       "extractionState": "manual",
       "localizations": {
@@ -4311,6 +4432,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "BenchBar clones the repository into ~/.config/benchbar/sources with your own git credentials and reads only its .toml files; no code from it runs. It never updates on its own: the list shows when it is behind, and Update shows the changes first."
+          }
+        }
+      }
+    },
+    "BenchBar could not download the profiles. The ones you have stay in use.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BenchBar could not download the profiles. The ones you have stay in use."
           }
         }
       }
@@ -4609,6 +4741,17 @@
         }
       }
     },
+    "Branch of %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch of %@"
+          }
+        }
+      }
+    },
     "Break Lease and Run": {
       "extractionState": "manual",
       "localizations": {
@@ -4735,6 +4878,17 @@
         }
       }
     },
+    "Changes this profile. You see what changes before it is saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes this profile. You see what changes before it is saved."
+          }
+        }
+      }
+    },
     "Changing the mode saves your preference immediately; ports change only when you apply. A hosts line asks for your password in macOS's own dialog, after you apply; cancel it and the line is left for you to add.": {
       "extractionState": "manual",
       "localizations": {
@@ -4826,6 +4980,17 @@
         }
       }
     },
+    "Check for Profile Updates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Profile Updates"
+          }
+        }
+      }
+    },
     "Check for Updates": {
       "extractionState": "manual",
       "localizations": {
@@ -4849,6 +5014,17 @@
         }
       },
       "comment": "Menu item."
+    },
+    "Check for profile updates again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for profile updates again"
+          }
+        }
+      }
     },
     "Check for updates automatically": {
       "extractionState": "manual",
@@ -4935,6 +5111,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Checked when sharing starts"
+          }
+        }
+      }
+    },
+    "Checking for profile updates…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking for profile updates…"
           }
         }
       }
@@ -5216,6 +5403,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose the benchbar file again in Settings."
+          }
+        }
+      }
+    },
+    "Choose the profile this one is based on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the profile this one is based on."
           }
         }
       }
@@ -6129,6 +6327,28 @@
       },
       "comment": "Sheets."
     },
+    "Customize %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customize %@"
+          }
+        }
+      }
+    },
+    "Customize…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customize…"
+          }
+        }
+      }
+    },
     "Cut": {
       "extractionState": "manual",
       "localizations": {
@@ -6206,6 +6426,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete this snapshot"
+          }
+        }
+      }
+    },
+    "Description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Description"
           }
         }
       }
@@ -6350,6 +6581,17 @@
         }
       }
     },
+    "Drop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop"
+          }
+        }
+      }
+    },
     "Drop %@": {
       "extractionState": "manual",
       "localizations": {
@@ -6357,6 +6599,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Drop %@"
+          }
+        }
+      }
+    },
+    "Drop %@ from the profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop %@ from the profile"
           }
         }
       }
@@ -6464,6 +6717,17 @@
         }
       }
     },
+    "ERPNext branch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ERPNext branch"
+          }
+        }
+      }
+    },
     "Each sign in runs the apps' on_login and on_session_creation hooks, as a real login does: it sets last_login, adds an Activity Log entry, mails the System Managers for Administrator and may create an ERPNext Customer or Supplier for a Website User. It may end that user's oldest session.": {
       "extractionState": "manual",
       "localizations": {
@@ -6498,6 +6762,28 @@
       },
       "comment": "Main menu title."
     },
+    "Edit %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit %@"
+          }
+        }
+      }
+    },
+    "Edit, export, update, check or remove %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit, export, update, check or remove %@"
+          }
+        }
+      }
+    },
     "Editor": {
       "extractionState": "manual",
       "localizations": {
@@ -6509,6 +6795,17 @@
         }
       },
       "comment": "Settings and the other windows."
+    },
+    "Edit…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit…"
+          }
+        }
+      }
     },
     "Empty the view; the file is not touched": {
       "extractionState": "manual",
@@ -6827,6 +7124,17 @@
         }
       }
     },
+    "Fetches the built in profiles BenchBar has published since this version, and shows what changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetches the built in profiles BenchBar has published since this version, and shows what changed."
+          }
+        }
+      }
+    },
     "Fetching the changes…": {
       "extractionState": "manual",
       "localizations": {
@@ -6845,6 +7153,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fetching the source…"
+          }
+        }
+      }
+    },
+    "File": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File"
           }
         }
       }
@@ -7254,6 +7573,17 @@
       },
       "comment": "Main window."
     },
+    "Frappe branch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frappe branch"
+          }
+        }
+      }
+    },
     "From": {
       "extractionState": "manual",
       "localizations": {
@@ -7364,6 +7694,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Give a Seat"
+          }
+        }
+      }
+    },
+    "Give each added app its name: letters, digits, '.', '_' or '-'.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give each added app its name: letters, digits, '.', '_' or '-'."
+          }
+        }
+      }
+    },
+    "Give the new profile a name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the new profile a name."
           }
         }
       }
@@ -8242,6 +8594,17 @@
       },
       "comment": "Sheets."
     },
+    "Keep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep"
+          }
+        }
+      }
+    },
     "Keep %@": {
       "extractionState": "manual",
       "localizations": {
@@ -8249,6 +8612,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keep %@"
+          }
+        }
+      }
+    },
+    "Keep %@ in the profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep %@ in the profile"
           }
         }
       }
@@ -8427,6 +8801,17 @@
         }
       },
       "comment": "Main window."
+    },
+    "Leave a field empty to use what the base gives. MariaDB is not part of a profile you edit: one server serves every bench.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave a field empty to use what the base gives. MariaDB is not part of a profile you edit: one server serves every bench."
+          }
+        }
+      }
     },
     "Left alone": {
       "extractionState": "manual",
@@ -9089,6 +9474,28 @@
         }
       }
     },
+    "Name of the new app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name of the new app"
+          }
+        }
+      }
+    },
+    "Name: lower case letters, digits, '.', '_' or '-', starting with a letter or digit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name: lower case letters, digits, '.', '_' or '-', starting with a letter or digit."
+          }
+        }
+      }
+    },
     "Needs about %@ GB free": {
       "extractionState": "manual",
       "localizations": {
@@ -9317,6 +9724,28 @@
       },
       "comment": "Sheets."
     },
+    "New file": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New file"
+          }
+        }
+      }
+    },
+    "New here: %@. Save only if you trust them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New here: %@. Save only if you trust them."
+          }
+        }
+      }
+    },
     "New local site": {
       "extractionState": "manual",
       "localizations": {
@@ -9328,6 +9757,17 @@
         }
       },
       "comment": "Sheets."
+    },
+    "New name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New name"
+          }
+        }
+      }
     },
     "New site name": {
       "extractionState": "manual",
@@ -9429,6 +9869,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "No bench to open as a user on. Add one in BenchBar."
+          }
+        }
+      }
+    },
+    "No bench was changed. For a bench that uses it, benchbar doctor shows what differs, benchbar repair applies Node or Python, and benchbar app add adds apps.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No bench was changed. For a bench that uses it, benchbar doctor shows what differs, benchbar repair applies Node or Python, and benchbar app add adds apps."
+          }
+        }
+      }
+    },
+    "No bench was changed. benchbar doctor shows what differs for a bench you have.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No bench was changed. benchbar doctor shows what differs for a bench you have."
           }
         }
       }
@@ -9779,6 +10241,28 @@
         }
       }
     },
+    "Node": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node"
+          }
+        }
+      }
+    },
+    "Node: a major version, 18 or newer, for example 24.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node: a major version, 18 or newer, for example 24."
+          }
+        }
+      }
+    },
     "Not Now": {
       "extractionState": "manual",
       "localizations": {
@@ -9943,6 +10427,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not verified on the remote"
+          }
+        }
+      }
+    },
+    "Nothing changes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing changes."
           }
         }
       }
@@ -11407,6 +11902,17 @@
         }
       }
     },
+    "Profile Updates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile Updates"
+          }
+        }
+      }
+    },
     "Profile name": {
       "extractionState": "manual",
       "localizations": {
@@ -11430,6 +11936,17 @@
         }
       },
       "comment": "Main window."
+    },
+    "Profiles are up to date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profiles are up to date"
+          }
+        }
+      }
     },
     "Profiles: %@.": {
       "extractionState": "manual",
@@ -11540,6 +12057,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Puts a backup back, into this site or into a copy of it. You see the plan first; nothing runs before you confirm."
+          }
+        }
+      }
+    },
+    "Python": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Python"
+          }
+        }
+      }
+    },
+    "Python: 3.10 or newer, for example 3.12.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Python: 3.10 or newer, for example 3.12."
           }
         }
       }
@@ -11763,6 +12302,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reading the profiles…"
+          }
+        }
+      }
+    },
+    "Reading the profile…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the profile…"
           }
         }
       }
@@ -12531,6 +13081,17 @@
       },
       "comment": "Help menu."
     },
+    "Repository": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repository"
+          }
+        }
+      }
+    },
     "Repository addresses are written without your SSH host aliases or any login.": {
       "extractionState": "manual",
       "localizations": {
@@ -12538,6 +13099,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Repository addresses are written without your SSH host aliases or any login."
+          }
+        }
+      }
+    },
+    "Repository of %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repository of %@"
           }
         }
       }
@@ -13310,6 +13882,17 @@
         }
       }
     },
+    "Save": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
     "Save as": {
       "extractionState": "manual",
       "localizations": {
@@ -13333,6 +13916,17 @@
         }
       }
     },
+    "Saved %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved %@"
+          }
+        }
+      }
+    },
     "Saving port mode": {
       "extractionState": "manual",
       "localizations": {
@@ -13340,6 +13934,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saving port mode"
+          }
+        }
+      }
+    },
+    "Saving the profile…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving the profile…"
+          }
+        }
+      }
+    },
+    "Saving writes the profile only. No bench changes, and nothing is installed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving writes the profile only. No bench changes, and nothing is installed."
           }
         }
       }
@@ -15797,6 +16413,17 @@
         }
       }
     },
+    "The command line tool did not apply the changes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The command line tool did not apply the changes."
+          }
+        }
+      }
+    },
     "The command line tool is behind": {
       "extractionState": "manual",
       "localizations": {
@@ -15808,6 +16435,17 @@
         }
       },
       "comment": "Main window."
+    },
+    "The comments in the file are lost with this change.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The comments in the file are lost with this change."
+          }
+        }
+      }
     },
     "The commit must be 7 to 40 hex characters.": {
       "extractionState": "manual",
@@ -15961,6 +16599,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "The default site, /etc/hosts and every other site."
+          }
+        }
+      }
+    },
+    "The description cannot have a quote or a backslash.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The description cannot have a quote or a backslash."
+          }
+        }
+      }
+    },
+    "The downloaded profiles did not pass BenchBar's checks. The ones you have stay in use.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The downloaded profiles did not pass BenchBar's checks. The ones you have stay in use."
           }
         }
       }
@@ -16297,6 +16957,17 @@
         }
       }
     },
+    "The profile was not saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The profile was not saved"
+          }
+        }
+      }
+    },
     "The profiles could not be read. Choose Try Again.": {
       "extractionState": "manual",
       "localizations": {
@@ -16304,6 +16975,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The profiles could not be read. Choose Try Again."
+          }
+        }
+      }
+    },
+    "The profiles were not updated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The profiles were not updated"
           }
         }
       }
@@ -16707,6 +17389,17 @@
         }
       }
     },
+    "This BenchBar does not know the command line tool's answer. Update BenchBar.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This BenchBar does not know the command line tool's answer. Update BenchBar."
+          }
+        }
+      }
+    },
     "This Mac can reach every repository": {
       "extractionState": "manual",
       "localizations": {
@@ -16956,6 +17649,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "This plan moves the bench to another block of ports (offset %lld)."
+          }
+        }
+      }
+    },
+    "This profile was imported, and Update would overwrite your changes, so they go into a new one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This profile was imported, and Update would overwrite your changes, so they go into a new one."
+          }
+        }
+      }
+    },
+    "This profile's file comes from a shared folder or repository, so your changes go into a new one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This profile's file comes from a shared folder or repository, so your changes go into a new one."
           }
         }
       }
@@ -17555,6 +18270,17 @@
         }
       }
     },
+    "Update the built in profiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update the built in profiles"
+          }
+        }
+      }
+    },
     "Update to %@…": {
       "extractionState": "manual",
       "localizations": {
@@ -17574,6 +18300,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Updated %@"
+          }
+        }
+      }
+    },
+    "Updated the built in profiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated the built in profiles"
           }
         }
       }
@@ -17601,6 +18338,17 @@
         }
       },
       "comment": "Main window."
+    },
+    "Updating the profiles…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updating the profiles…"
+          }
+        }
+      }
     },
     "Updating…": {
       "extractionState": "manual",
@@ -17979,6 +18727,17 @@
         }
       },
       "comment": "Settings and the other windows."
+    },
+    "Working out the changes…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working out the changes…"
+          }
+        }
+      }
     },
     "Working…": {
       "extractionState": "manual",
@@ -18360,6 +19119,17 @@
       },
       "comment": "Main window."
     },
+    "added": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "added"
+          }
+        }
+      }
+    },
     "already done": {
       "extractionState": "manual",
       "localizations": {
@@ -18423,6 +19193,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "based on %@"
+          }
+        }
+      }
+    },
+    "becomes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "becomes"
           }
         }
       }
@@ -18764,6 +19545,17 @@
         }
       }
     },
+    "changed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "changed"
+          }
+        }
+      }
+    },
     "commit %@": {
       "extractionState": "manual",
       "localizations": {
@@ -18842,6 +19634,17 @@
         }
       },
       "comment": "Main window."
+    },
+    "dropped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dropped"
+          }
+        }
+      }
     },
     "earlier": {
       "extractionState": "manual",
@@ -18999,6 +19802,17 @@
         }
       },
       "comment": "Main window."
+    },
+    "goes with the Frappe branch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "goes with the Frappe branch"
+          }
+        }
+      }
     },
     "honcho exited with code %lld. launchd is restarting it.": {
       "extractionState": "manual",
@@ -19414,6 +20228,17 @@
         }
       }
     },
+    "not set": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not set"
+          }
+        }
+      }
+    },
     "not started": {
       "extractionState": "manual",
       "localizations": {
@@ -19454,6 +20279,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "on no site yet"
+          }
+        }
+      }
+    },
+    "optional": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "optional"
           }
         }
       }
@@ -19670,6 +20506,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "the database of %@"
+          }
+        }
+      }
+    },
+    "the new app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the new app"
           }
         }
       }

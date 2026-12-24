@@ -226,7 +226,172 @@ final class ProfileCheckRun {
     }
 }
 
+/// Edit… and Customize…: the form, the CLI's plan, then Save, which applies exactly that plan.
+@Observable
+final class ProfileEditRun {
+    let profile: ProfileInfo
+    let workbench: Workbench
+    private(set) var phase: ProfileRunPhase = .idle
+    /// The profile was read, so the form is there to fill in.
+    private(set) var loaded = false
+    private(set) var plan: ProfileEditPlan?
+    var draft = ProfileEditDraft()
+    private var defaults: ProfileDefaults?
+    private var reviewed: ProfileEditRequest?
+
+    init(profile: ProfileInfo, workbench: Workbench) {
+        self.profile = profile
+        self.workbench = workbench
+    }
+
+    /// Customize…: the changes go into a new profile.
+    var creates: Bool { !profile.editsInPlace }
+    private var takenNames: [String] { workbench.profiles.map(\.name) }
+
+    /// The built in profiles, and the base on file when the list does not have it.
+    var bases: [String] {
+        let builtIn = workbench.profiles.filter { $0.origin == .builtin }.map(\.name)
+        let base = draft.original.base
+        return base.isEmpty || builtIn.contains(base) ? builtIn : [base] + builtIn
+    }
+
+    /// What the chosen base gives: the CLI's answer for the base on file, the list's row for another one.
+    var inherited: ProfileDefaults {
+        if let defaults, draft.values.base == draft.original.base { return defaults }
+        let row = baseRow
+        return ProfileDefaults(node: row?.node, python: row?.python)
+    }
+
+    var inheritedBranch: String? { baseRow?.frappeBranch }
+    private var baseRow: ProfileInfo? { workbench.profiles.first { $0.origin == .builtin && $0.name == draft.values.base } }
+
+    var problem: String? { loaded ? draft.problem(taken: takenNames) : nil }
+    var canReview: Bool { loaded && plan == nil && !phase.isBusy && phase != .done && problem == nil && (creates || !draft.changes.isEmpty) }
+    /// Without a digest the CLI could write something else than the plan showed, so there is no Save.
+    var canSave: Bool {
+        guard phase == .ready, let plan, reviewed != nil else { return false }
+        return !plan.unchanged && !CLIClient.expectArguments(plan.digest).isEmpty
+    }
+
+    func load() async {
+        guard let client = workbench.store.cliClient else { phase = .failed(noCLI); return }
+        phase = .loading
+        do {
+            let detail = try await client.profileDetail(profile.name)
+            var values = detail.values
+            // a copy of a built in profile is based on it
+            if profile.origin == .builtin && values.base.isEmpty { values.base = profile.name }
+            let newName = creates ? ProfileEditDraft.suggestedName(for: profile.name, taken: takenNames) : ""
+            defaults = detail.defaults
+            draft = ProfileEditDraft(creates: creates, newName: newName, values: values, apps: detail.apps)
+            loaded = true
+            phase = .ready
+        } catch {
+            phase = .failed(error.localizedDescription)
+        }
+    }
+
+    func addApp() { draft.apps.append(ProfileAppEdit()) }
+    func removeApp(_ app: ProfileAppEdit) { draft.apps.removeAll { $0.id == app.id } }
+
+    func review() async {
+        guard canReview else { return }
+        guard let client = workbench.store.cliClient else { phase = .failed(noCLI); return }
+        let request = draft.request(for: profile.name)
+        phase = .loading
+        do {
+            plan = try await client.profileEditPlan(request)
+            reviewed = request
+            phase = .ready
+        } catch {
+            phase = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Back to the form; the next Review reads a new plan.
+    func edit() {
+        guard !phase.isBusy, phase != .done else { return }
+        plan = nil
+        reviewed = nil
+        phase = .ready
+    }
+
+    func save() async {
+        guard canSave, let reviewed, let digest = plan?.digest, let client = workbench.store.cliClient else { return }
+        phase = .running
+        do {
+            let result = try await client.editProfile(reviewed, expect: digest)
+            if result.applied == false {
+                fail(String(localized: "The command line tool did not apply the changes."))
+            } else {
+                phase = .done
+            }
+        } catch {
+            fail(error.localizedDescription)
+        }
+        await workbench.loadProfiles()
+    }
+
+    /// A save that did not work needs a new plan: back to the form, with the reason on top.
+    private func fail(_ message: String) {
+        plan = nil
+        reviewed = nil
+        phase = .failed(message)
+    }
+}
+
+/// Check for Profile Updates: the published built in profiles against the ones in use, then apply. Never automatic.
+@Observable
+final class ProfileRefreshRun {
+    let workbench: Workbench
+    private(set) var phase: ProfileRunPhase = .idle
+    private(set) var answer: ProfileRefresh?
+
+    init(workbench: Workbench) {
+        self.workbench = workbench
+    }
+
+    /// Without a digest the CLI could store other data than the plan showed, so there is no Update.
+    var canApply: Bool { phase == .ready && answer?.status == .available && !CLIClient.expectArguments(answer?.digest).isEmpty }
+
+    /// The first check, and the new one a refused update needs.
+    func load() async { await ask(expect: nil) }
+
+    func apply() async {
+        guard canApply, let digest = answer?.digest else { return }
+        await ask(expect: digest)
+        await workbench.loadProfiles()
+    }
+
+    private func ask(expect digest: String?) async {
+        guard let client = workbench.store.cliClient else { phase = .failed(noCLI); return }
+        phase = digest == nil ? .loading : .running
+        do {
+            let answer = try await client.refreshProfiles(expect: digest)
+            self.answer = answer
+            phase = Self.phase(for: answer, applied: digest != nil)
+        } catch {
+            phase = .failed(error.localizedDescription)
+        }
+    }
+
+    static func phase(for answer: ProfileRefresh, applied: Bool) -> ProfileRunPhase {
+        switch answer.status {
+        case .current, .updated: return .done
+        case .available where !applied: return .ready
+        case .offline: return .failed(answer.error ?? String(localized: "BenchBar could not download the profiles. The ones you have stay in use."))
+        case .invalid: return .failed(answer.error ?? String(localized: "The downloaded profiles did not pass BenchBar's checks. The ones you have stay in use."))
+        case .available: return .failed(answer.error ?? String(localized: "The command line tool did not apply the changes."))
+        case .unknown: return .failed(answer.error ?? String(localized: "This BenchBar does not know the command line tool's answer. Update BenchBar."))
+        }
+    }
+}
+
 extension Workbench {
+    /// `profile edit` and `profile refresh` came with 0.9.1: an older CLI does not list them, so nothing offers them.
+    var offersProfileEdit: Bool { commandState.catalog?.has("profile edit") == true }
+    var offersProfileRefresh: Bool { commandState.catalog?.has("profile refresh") == true }
+
     /// Remove, after the user confirmed: the outcome goes to the pane's banner.
     func removeProfile(_ name: String) async {
         guard let client = store.cliClient else {

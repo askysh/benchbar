@@ -98,7 +98,7 @@ JSON. See [The menu bar app](app.md).
 | Backups | Backs up a site, with or without files, and drops one after a backup. | 0.5.8 | macOS | [The BenchBar window](app.md#the-benchbar-window) |
 | CPU and memory charts | The last ten minutes of a running bench. | 0.5.8 | macOS | [Energy](app.md#energy) |
 | URL scheme | `benchbar://` links for Raycast, Shortcuts and your own scripts. | 0.5.8 | macOS | [URL scheme](reference/url-scheme.md) |
-| Team Profiles | Imports and subscribes to profiles. | 0.6.0 | macOS | [The BenchBar window](app.md#the-benchbar-window) |
+| Team Profiles | Imports, subscribes to, edits and customizes profiles, and checks for updates to the built in ones (editing and updates since 0.9.1). | 0.6.0 | macOS | [The BenchBar window](app.md#the-benchbar-window) |
 | Updates | Checks once a day, with Update Now. | 0.6.0 | macOS | [Updates](app.md#updates) |
 | First run wizard | Creates or adopts a bench on a Mac that has none. | 0.8.0 | macOS | [A new bench from the app](app.md#a-new-bench-from-the-app) |
 | Open as and Find User | Opens a site as a pinned user from the popover or the window. | 0.8.1 | macOS | [Open as a user](app.md#open-as-a-user) |

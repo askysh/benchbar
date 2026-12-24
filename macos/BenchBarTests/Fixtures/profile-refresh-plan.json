@@ -1,0 +1,2 @@
+{"schema_version":1,"status":"available","data_source":"bundled","data_date":null,
+ "changes":[{"profile":"v15-lts","key":"node","from":"22","to":"24"}],"error":null,"digest":"fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff6"}
