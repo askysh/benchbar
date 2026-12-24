@@ -20,7 +20,7 @@ fl_action_label() {
   # Linux words the actions that name a package manager or the service manager
   if fl_is_linux; then
     case "$1" in
-      node_install) printf 'fnm install %s (the Node of profile %s; an older Node is not removed)' "$FL_NODE_MAJOR" "$FL_PROFILE"; return 0 ;;
+      node_install) printf 'fnm install %s (the Node of profile %s; an older Node is not removed)' "$FL_NODE_MAJOR" "${FL_TEAM_PROFILE:-$FL_PROFILE}"; return 0 ;;
       yarn_install) printf 'install yarn under Node %s (npm install -g yarn@%s)' "$FL_NODE_MAJOR" "$FL_PIN_YARN"; return 0 ;;
       wkhtmltopdf_install) printf 'install the patched wkhtmltopdf package (apt, sudo)'; return 0 ;;
       write_plist) printf 'write and load the systemd user unit'; return 0 ;;
@@ -28,7 +28,7 @@ fl_action_label() {
   fi
   case "$1" in
     python_leaves) printf 'mark %s as user-installed' "$FL_PYTHON_FORMULA" ;;
-    node_install) printf 'brew install %s (the Node of profile %s; an older node formula is not removed)' "$FL_NODE_FORMULA" "$FL_PROFILE" ;;
+    node_install) printf 'brew install %s (the Node of profile %s; an older node formula is not removed)' "$FL_NODE_FORMULA" "${FL_TEAM_PROFILE:-$FL_PROFILE}" ;;
     yarn_install) printf 'install yarn under %s (npm install -g yarn@%s)' "$FL_NODE_FORMULA" "$FL_PIN_YARN" ;;
     uv_install) printf 'brew install uv (bench makes the env and installs apps with it)' ;;
     honcho_install) printf 'install honcho into the bench env' ;;
@@ -824,7 +824,7 @@ fl_repair_engine() {
   FL_ENGINE_PLAN_TOKEN=""
   if [[ "${FL_ENGINE_TOKEN_KIND:-}" == "repair" ]]; then
     local token_data=""
-    [[ -z "$token_actions" ]] || token_data="$(printf 'repair\n%s\n%s\n%s\n%s\n' "$FL_BENCH_DIR" "$FL_SITE" "$FL_PROFILE" "$token_actions")"
+    [[ -z "$token_actions" ]] || token_data="$(printf 'repair\n%s\n%s\n%s\n%s\n%s\n%s\n' "$FL_BENCH_DIR" "$FL_SITE" "$FL_PROFILE" "$FL_PYTHON_FORMULA" "$FL_NODE_FORMULA" "$token_actions")"
     fl_plan_apply_check "$token_data" "repair" "benchbar repair --dry-run --json --bench-dir ${FL_BENCH_DIR}"
     [[ -z "$token_data" ]] || fl_plan_token_v FL_ENGINE_PLAN_TOKEN "$token_data"
   fi

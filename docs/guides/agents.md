@@ -227,9 +227,10 @@ decisions only:
 | `profile list`, `check` | `benchbar_profile_list`, `benchbar_profile_check` |
 | `profile create` | `benchbar_profile_create` (writes a file in the profile folder from the bench; no `--dir`) |
 | `profile remove` | `benchbar_profile_remove_plan`, `benchbar_profile_remove` |
-| `profile import`, `subscribe`, `update` | safety: they add or move a source of code that `install --profile` later runs, so an agent would widen what it can install; the CLI's own plan (`--plan`, with `runs_code_from` and a digest) is for a person in a terminal |
+| `profile import`, `subscribe`, `update`, `edit` | safety: they add or move a source of code that `install --profile` later runs, so an agent would widen what it can install; the CLI's own plan (`--plan`, with `runs_code_from` and a digest) is for a person in a terminal |
 | `profile export` | safety: `--out` is a path the agent picks, so it would write a file anywhere; `benchbar_profile_create` covers a profile from a bench in the profile folder |
-| `profile show` | read it with `benchbar_profile_list`; the text form is for people |
+| `profile show` | read it with `benchbar_profile_list`; `profile show NAME --json` is there for a program that edits a profile |
+| `profile refresh` | a person's: it changes which Python, Node and MariaDB the built in profiles install; `benchbar profile refresh --plan --json` in a terminal reads what is newer |
 | `fg` | covered by `benchbar_up`, `benchbar_wait` and `benchbar_logs_tail`: a running bench and its output |
 | `console`, `db` | safety: a shell in a site runs any code or query with the site's access, which no plan can describe; read with `benchbar_site_list`, `benchbar_site_backups`, `benchbar_app_list` |
 | `watch` | interactive by decision: a watcher that never ends is not a tool call, so `benchbar watch` is a terminal command for you; one asset rebuild is the `build` command of the run tool (#257) |

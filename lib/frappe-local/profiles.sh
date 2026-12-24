@@ -5,9 +5,11 @@
 # BenchBar.
 #
 #   benchbar profile list [--json]
-#   benchbar profile show NAME
+#   benchbar profile show NAME [--json]
 #   benchbar profile create NAME --from-bench PATH [--dir DIR]
 #   benchbar profile export | import | subscribe | update | remove | check
+#   benchbar profile edit NAME ...     (profile-edit.sh)
+#   benchbar profile refresh           (profile-data.sh)
 #   benchbar install --profile NAME
 #
 # A built in profile (config/release-profiles.tsv) wins; otherwise NAME is
@@ -27,6 +29,8 @@
 #   bundle = "minimal"               # or [[apps]] entries, never both
 #   site = "acme.localhost"          # optional default site name
 #   scheduler = false                # optional
+#   node = "26"                      # schema 3: another Node than the base's (18 or newer)
+#   python = "3.12"                  # schema 3: another Python (3.10 or newer)
 #   source = "https://..."           # schema 2: where import fetched it
 #   exported_from = "benchbar 0.6.0, 2026-09-29"   # schema 2
 #   [[apps]]
@@ -48,6 +52,9 @@ FL_TEAM_FRAPPE_BRANCH=""
 FL_TEAM_ERPNEXT_BRANCH=""
 FL_TEAM_FRAPPE_COMMIT=""
 FL_TEAM_ERPNEXT_COMMIT=""
+# schema 3 (0.9.1): the Node and Python that replace the base's
+FL_TEAM_NODE=""
+FL_TEAM_PYTHON=""
 FL_TEAM_APPS=()
 FL_TEAM_ERROR=""
 # schema 2 (0.6): where an imported file came from, who exported it, and
@@ -58,7 +65,7 @@ FL_TEAM_EXPORTED_FROM=""
 FL_TEAM_APP_ACCESS=()
 FL_TEAM_APP_REQUIRES=()
 
-FL_TEAM_KEYS="top.schema=i top.base=s top.description=s top.frappe_branch=s top.erpnext_branch=s top.frappe_commit=s top.erpnext_commit=s top.bundle=s top.site=s top.scheduler=b top.source=s top.exported_from=s apps.name=s apps.repo=s apps.branch=s apps.commit=s apps.access=s apps.requires=a"
+FL_TEAM_KEYS="top.schema=i top.base=s top.description=s top.frappe_branch=s top.erpnext_branch=s top.frappe_commit=s top.erpnext_commit=s top.bundle=s top.site=s top.scheduler=b top.source=s top.exported_from=s top.node=s top.python=s apps.name=s apps.repo=s apps.branch=s apps.commit=s apps.access=s apps.requires=a"
 FL_TEAM_REQUIRED="top.base apps.name apps.repo apps.branch"
 
 fl_team_profile_user_dir() { printf '%s/.config/benchbar/profiles' "$HOME"; }
@@ -100,6 +107,11 @@ fl_team_profile_file() {
 # the app name rule of toml.sh, for the entries of a requires list
 fl_team_profile_valid_app() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; }
 
+# the values node and python take: a Node major of 18 or newer, a Python of 3.10 or newer (what
+# Frappe runs on, and what fnm, uv and Homebrew name)
+fl_team_node_ok() { [[ "$1" =~ ^[1-9][0-9][0-9]?$ && "$1" -ge 18 ]]; }
+fl_team_python_ok() { [[ "$1" =~ ^3\.[1-9][0-9]$ ]]; }
+
 fl_team__app_add() {
   FL_TEAM_APPS+=("${1}|${2}|${3}|${4}")
   FL_TEAM_APP_ACCESS+=("$5")
@@ -122,10 +134,10 @@ fl_team_profile_own() {
 }
 
 fl_team_profile_read() {
-  local file="$1" out err mode=strict sec idx key val cur=0 name="" repo="" branch="" commit="" access="" requires="" v2="" r
+  local file="$1" out err mode=strict sec idx key val cur=0 name="" repo="" branch="" commit="" access="" requires="" v2="" v3="" r
   FL_TEAM_BASE=""; FL_TEAM_BUNDLE=""; FL_TEAM_SITE=""; FL_TEAM_SCHEDULER=""; FL_TEAM_DESCRIPTION=""; FL_TEAM_FRAPPE_BRANCH=""
   FL_TEAM_FRAPPE_COMMIT=""; FL_TEAM_ERPNEXT_COMMIT=""; FL_TEAM_ERPNEXT_BRANCH=""
-  FL_TEAM_SCHEMA=""; FL_TEAM_SOURCE=""; FL_TEAM_EXPORTED_FROM=""
+  FL_TEAM_SCHEMA=""; FL_TEAM_SOURCE=""; FL_TEAM_EXPORTED_FROM=""; FL_TEAM_NODE=""; FL_TEAM_PYTHON=""
   FL_TEAM_APPS=(); FL_TEAM_APP_ACCESS=(); FL_TEAM_APP_REQUIRES=(); FL_TEAM_ERROR=""
   err="$(mktemp "${TMPDIR:-/tmp}/benchbar-toml.XXXXXX")"
   ! fl_team_profile_own "$file" || mode=own
@@ -160,7 +172,7 @@ fl_team_profile_read() {
     fi
     case "$key" in
       schema)
-        [[ "$val" == "1" || "$val" == "2" ]] || { FL_TEAM_ERROR="$(basename "$file"): not supported: schema ${val} (this benchbar reads schema 1 and 2)"; return 1; }
+        [[ "$val" == "1" || "$val" == "2" || "$val" == "3" ]] || { FL_TEAM_ERROR="$(basename "$file"): not supported: schema ${val} (this benchbar reads schema 1, 2 and 3)"; return 1; }
         FL_TEAM_SCHEMA="$val" ;;
       source) FL_TEAM_SOURCE="$val"; v2="${v2:-source}" ;;
       exported_from) FL_TEAM_EXPORTED_FROM="$val"; v2="${v2:-exported_from}" ;;
@@ -173,13 +185,23 @@ fl_team_profile_read() {
       bundle) FL_TEAM_BUNDLE="$val" ;;
       site) FL_TEAM_SITE="$val" ;;
       scheduler) FL_TEAM_SCHEDULER="$val" ;;
+      node)
+        fl_team_node_ok "$val" || { FL_TEAM_ERROR="$(basename "$file"): node \"${val}\" (use a major version, 18 or newer, like \"24\")"; return 1; }
+        FL_TEAM_NODE="$val"; v3="${v3:-node}" ;;
+      python)
+        fl_team_python_ok "$val" || { FL_TEAM_ERROR="$(basename "$file"): python \"${val}\" (use 3.10 or newer, like \"3.12\")"; return 1; }
+        FL_TEAM_PYTHON="$val"; v3="${v3:-python}" ;;
     esac
   done <<<"$out"
   [[ "$cur" != "0" ]] && fl_team__app_add "$name" "$branch" "$repo" "$commit" "$access" "$requires"
   # one entry per app: install, export and the app would each pick a different one
   r="$(printf '%s\n' ${FL_TEAM_APPS[@]+"${FL_TEAM_APPS[@]}"} | cut -d'|' -f1 | sort | uniq -d | awk 'NR==1')"
   [[ -z "$r" ]] || { FL_TEAM_ERROR="$(basename "$file"): app \"${r}\" is listed twice in [[apps]]"; return 1; }
-  if [[ -n "$v2" && "$FL_TEAM_SCHEMA" != "2" ]]; then
+  if [[ -n "$v3" && "$FL_TEAM_SCHEMA" != "3" ]]; then
+    FL_TEAM_ERROR="$(basename "$file"): ${v3} needs schema = 3 (node and python are schema 3 keys)"
+    return 1
+  fi
+  if [[ -n "$v2" && "$FL_TEAM_SCHEMA" != "2" && "$FL_TEAM_SCHEMA" != "3" ]]; then
     FL_TEAM_ERROR="$(basename "$file"): ${v2} needs schema = 2 (source, exported_from, access and requires are schema 2 keys)"
     return 1
   fi
@@ -211,6 +233,13 @@ fl_team_apply_branches() {
   fi
 }
 
+# fl_team_apply_toolchain: the team profile's node and python over the base's. MariaDB is never a
+# profile's own: one server serves every bench.
+fl_team_apply_toolchain() {
+  [[ -z "$FL_TEAM_NODE" ]] || { FL_NODE_FORMULA="node@${FL_TEAM_NODE}"; FL_NODE_MAJOR="$FL_TEAM_NODE"; }
+  [[ -z "$FL_TEAM_PYTHON" ]] || { FL_PYTHON_FORMULA="python@${FL_TEAM_PYTHON}"; FL_PYTHON_BIN_NAME="python${FL_TEAM_PYTHON}"; }
+}
+
 # fl_team_profile_load NAME: loads the base profile, then the team's
 # overrides. 1 when there is no such team profile; dies on an invalid one.
 fl_team_profile_load() {
@@ -220,6 +249,7 @@ fl_team_profile_load() {
   fl_team_profile_read "$file" || fl_die "Team profile ${name} (${file}) is invalid: ${FL_TEAM_ERROR}" "Fix the file; benchbar profile show ${name} checks it."
   fl_load_profile "$FL_TEAM_BASE"
   fl_team_apply_branches
+  fl_team_apply_toolchain
   FL_TEAM_PROFILE="$name"; FL_TEAM_PROFILE_FILE="$file"
   FL_PROFILE_LABEL="Team profile ${name} (on ${FL_TEAM_BASE})"
   return 0
@@ -250,15 +280,18 @@ fl_team_profile_files() {
   done < <(fl_team_profile_dirs)
 }
 
-# fl_profile_versions_json_v VAR TSV BASE: the fields "python", "node" and
+# fl_profile_versions_json_v VAR TSV BASE [PYTHON NODE]: the fields "python", "node" and
 # "mariadb" of a profile list entry, from the built in profile BASE (a team
-# profile's base): "3.11", "22" and "10.11"; null for no profile.
+# profile's base) or the team profile's own PYTHON and NODE: "3.11", "22" and
+# "10.11"; null for no profile.
 fl_profile_versions_json_v() {
   local __py="" __nd="" __db="" __row __j1 __j2 __j3
   if [[ -n "$3" ]]; then
     __row="$(awk -F '\t' -v p="$3" 'NR > 1 && $1 == p {print $6 "|" $8 "|" $10; exit}' "$2")"
     IFS='|' read -r __py __nd __db <<<"$__row"
     __py="${__py#python}"
+    [[ -z "${4:-}" ]] || __py="$4"
+    [[ -z "${5:-}" ]] || __nd="$5"
   fi
   fl_json_str_v __j1 "$__py"; fl_json_str_v __j2 "$__nd"; fl_json_str_v __j3 "$__db"
   printf -v "$1" ',"python":%s,"node":%s,"mariadb":%s' "$__j1" "$__j2" "$__j3"
@@ -302,15 +335,44 @@ fl_bundles_json_v() {
   printf -v "$1" '%s]' "$__out"
 }
 
+# fl_profile_kind FILE KIND: the source of a team profile file, as the JSON names it: user,
+# imported, subscribed or path (KIND is the folder's, fl_team_profile_dirs)
+fl_profile_kind() {
+  if [[ "$2" == "user" ]] && fl_profile_file_source "$1" >/dev/null; then printf 'imported'; else printf '%s' "$2"; fi
+}
+
+# fl_profile_kind_of FILE: the same for a file on the lookup path whose folder's kind is not known
+fl_profile_kind_of() {
+  local d
+  d="$(dirname "$1")"
+  if [[ "$d" == "$(fl_team_profile_user_dir)" ]]; then fl_profile_kind "$1" user
+  elif fl_profile_subscription_of "$1" >/dev/null; then printf 'subscribed'
+  else printf 'path'; fi
+}
+
+# fl_profile_editable_json_v VAR KIND VALID: "editable" and "edit_blocked_reason": profile edit
+# changes a file of your own; of any other kind it writes a new profile (--as NEW). An invalid file
+# of your own is not editable either, with no reason here: its error says why.
+fl_profile_editable_json_v() {
+  local __why=null __ed=false
+  case "$2" in
+    user) [[ "$3" != "1" ]] || __ed=true ;;
+    builtin) __why='"built_in"' ;;
+    *) __why="\"$2\"" ;;
+  esac
+  printf -v "$1" ',"editable":%s,"edit_blocked_reason":%s' "$__ed" "$__why"
+}
+
 fl_cmd_profile_list() {
   local json="$1" sep="" rows=() kind name file status err seen=$'\n' p label base tsv shadow skind src sub subjson schema warns=() line
-  local sname surl sdir behind days fetched vers bundles lin
+  local sname surl sdir behind days fetched vers bundles lin ed dsrc dday dtext valid
   tsv="$(fl_config_file release-profiles.tsv)"
+  fl_profile_data_origin_v dsrc dday dtext
   if [[ "$json" == "1" ]]; then
-    printf '{"schema_version":%d,"cli_version":"%s","profiles":[' "$FL_SCHEMA_VERSION" "${FL_VERSION:-0}"
+    printf '{"schema_version":%d,"cli_version":"%s","data_source":"%s","data_date":%s,"profiles":[' "$FL_SCHEMA_VERSION" "${FL_VERSION:-0}" "$dsrc" "$(fl_json_str "$dday")"
     while IFS=$'\t' read -r p label; do
       fl_profile_versions_json_v vers "$tsv" "$p"
-      fl_profile_linux_json_v lin "$p"; vers="${vers}${lin}"
+      fl_profile_linux_json_v lin "$p"; fl_profile_editable_json_v ed builtin 1; vers="${vers}${lin}${ed}"
       printf '%s{"name":%s,"kind":"builtin","source":"builtin","source_url":null,"subscription":null,"shadowed_by":null,"schema":null,"file":%s,"base":null,"label":%s,"frappe_branch":%s,"valid":true,"error":null%s}' \
         "$sep" "$(fl_json_str "$p")" "$(fl_json_str "$tsv")" "$(fl_json_str "$label")" \
         "$(fl_json_str "$(awk -F '\t' -v p="$p" 'NR > 1 && $1 == p {print $3}' "$tsv")")" "$vers"
@@ -318,12 +380,12 @@ fl_cmd_profile_list() {
     done < <(awk -F '\t' 'NR > 1 {printf "%s\t%s\n", $1, $2}' "$tsv")
   else
     rows+=("Profile|Source|Base|Status")
-    while IFS=$'\t' read -r p label; do rows+=("${p}|built in|-|${label}"); done < <(awk -F '\t' 'NR > 1 {printf "%s\t%s\n", $1, $2}' "$tsv")
+    while IFS=$'\t' read -r p label; do rows+=("${p}|${dtext}|-|${label}"); done < <(awk -F '\t' 'NR > 1 {printf "%s\t%s\n", $1, $2}' "$tsv")
   fi
   while IFS=$'\t' read -r kind name file; do
     [[ -n "$name" ]] || continue
     err=""; shadow=""; src=""; subjson="null"; schema=""
-    FL_TEAM_BASE=""; FL_TEAM_SOURCE=""; FL_TEAM_SCHEMA=""; FL_TEAM_DESCRIPTION=""; FL_TEAM_FRAPPE_BRANCH=""
+    FL_TEAM_BASE=""; FL_TEAM_SOURCE=""; FL_TEAM_SCHEMA=""; FL_TEAM_DESCRIPTION=""; FL_TEAM_FRAPPE_BRANCH=""; FL_TEAM_NODE=""; FL_TEAM_PYTHON=""
     if fl_builtin_profile_exists "$name"; then err="shadows the built in profile ${name}; rename the file"; shadow="$tsv"
     elif ! fl_team_profile_valid_name "$name"; then err="the name must be lower case letters, digits, '.', '_' or '-'"
     elif [[ "$seen" == *$'\n'"${name}"$'\t'* ]]; then
@@ -335,8 +397,8 @@ fl_cmd_profile_list() {
     if fl_team_profile_valid_name "$name" && [[ "$seen" != *$'\n'"${name}"$'\t'* ]]; then seen="${seen}${name}"$'\t'"${file}"$'\n'; fi
     base="$FL_TEAM_BASE"; [[ -n "$err" ]] && base=""
     [[ -z "$err" ]] && schema="${FL_TEAM_SCHEMA:-1}"
-    skind="$kind"
-    if [[ "$kind" == "user" ]] && fl_profile_file_source "$file" >/dev/null; then skind="imported"; src="$(fl_profile_file_source "$file")"; fi
+    skind="$(fl_profile_kind "$file" "$kind")"
+    [[ "$skind" != "imported" ]] || src="$(fl_profile_file_source "$file")"
     status="ok"
     if [[ "$kind" == "subscribed" ]] && sub="$(fl_profile_subscription_of "$file")"; then
       IFS=$'\t' read -r sname surl sdir <<<"$sub"
@@ -349,10 +411,12 @@ fl_cmd_profile_list() {
       [[ "${behind:-0}" =~ ^[1-9] ]] && status="ok, ${behind} commit(s) behind: benchbar profile update ${name}"
     fi
     if [[ "$json" == "1" ]]; then
-      fl_profile_versions_json_v vers "$tsv" "$base"
+      fl_profile_versions_json_v vers "$tsv" "$base" "$FL_TEAM_PYTHON" "$FL_TEAM_NODE"
+      valid=0; [[ -n "$err" ]] || valid=1
+      fl_profile_editable_json_v ed "$skind" "$valid"
       # an invalid file was never asked: its "error" says why
       if [[ -z "$err" ]]; then fl_profile_linux_json_v lin "$name"; else lin=',"linux_supported":null,"unsupported_reason":null'; fi
-      vers="${vers}${lin}"
+      vers="${vers}${lin}${ed}"
       printf '%s{"name":%s,"kind":"team","source":"%s","source_url":%s,"subscription":%s,"shadowed_by":%s,"schema":%s,"file":%s,"base":%s,"label":%s,"frappe_branch":%s,"valid":%s,"error":%s%s}' \
         "$sep" "$(fl_json_str "$name")" "$skind" "$(fl_json_str "$src")" "$subjson" "$(fl_json_str "$shadow")" "$(fl_json_num "$schema")" \
         "$(fl_json_str "$file")" "$(fl_json_str "$base")" \
@@ -369,6 +433,7 @@ fl_cmd_profile_list() {
   fl_table "${rows[@]}"
   printf '\n'
   for line in ${warns[@]+"${warns[@]}"}; do fl_warn "shadowed: ${line}"; done
+  [[ -z "$FL_PROFILE_DATA_BAD" ]] || fl_warn "the stored profile data is not used (${FL_PROFILE_DATA_BAD}); benchbar profile refresh fetches it again"
   fl_info "team profiles: $(fl_team_profile_user_dir)/NAME.toml, then subscriptions ($(fl_profile_sources_list))${BENCHBAR_PROFILE_PATH:+, then BENCHBAR_PROFILE_PATH=${BENCHBAR_PROFILE_PATH}}"
 }
 
@@ -379,12 +444,60 @@ fl_profile_mariadb_text() {
   else printf '%s' "$FL_MARIADB_FORMULA"; fi
 }
 
+# fl_profile_apps_json: the [[apps]] of the profile fl_team_profile_read just read
+fl_profile_apps_json() {
+  local i=0 sep="" spec n b r c
+  printf '['
+  for spec in ${FL_TEAM_APPS[@]+"${FL_TEAM_APPS[@]}"}; do
+    IFS='|' read -r n b r c <<<"$spec"
+    # shellcheck disable=SC2086  # requires is a word list
+    printf '%s{"name":%s,"repo":%s,"branch":%s,"commit":%s,"access":%s,"requires":%s}' "$sep" "$(fl_json_str "$n")" "$(fl_json_str "$r")" "$(fl_json_str "$b")" \
+      "$(fl_json_str "$c")" "$(fl_json_str "${FL_TEAM_APP_ACCESS[$i]:-}")" "$(fl_profile_json_list ${FL_TEAM_APP_REQUIRES[$i]:-})"
+    sep=","; i=$((i + 1))
+  done
+  printf ']'
+}
+
+# fl_profile_show_json NAME KIND FILE: profile show --json, for a reader that edits a profile: what
+# the loaded profile installs, what its file sets (values, "" for what it does not) and what the base
+# gives (defaults). KIND builtin has no file of its own: values holds the base (its name) alone.
+fl_profile_show_json() {
+  local name="$1" kind="$2" file="$3" vers lin ed src="" dsrc dday dtext dpy dnd sch="" what=team label base=""
+  fl_profile_data_origin_v dsrc dday dtext
+  if [[ "$kind" == "builtin" ]]; then
+    what=builtin; label="$FL_PROFILE_LABEL"
+    FL_TEAM_BASE="$name"; FL_TEAM_DESCRIPTION=""; FL_TEAM_SITE=""; FL_TEAM_SCHEDULER=""; FL_TEAM_FRAPPE_BRANCH=""; FL_TEAM_ERPNEXT_BRANCH=""
+    FL_TEAM_NODE=""; FL_TEAM_PYTHON=""; FL_TEAM_BUNDLE=""; FL_TEAM_APPS=()
+  else
+    label="$FL_TEAM_DESCRIPTION"; base="$FL_TEAM_BASE"; sch="${FL_TEAM_SCHEMA:-1}"
+    case "$kind" in
+      imported) src="$(fl_profile_file_source "$file")" ;;
+      subscribed) src="$(fl_profile_subscription_of "$file" | cut -f2)" ;;
+    esac
+  fi
+  fl_profile_versions_json_v vers "$(fl_config_file release-profiles.tsv)" "$FL_TEAM_BASE" "$FL_TEAM_PYTHON" "$FL_TEAM_NODE"
+  fl_profile_linux_json_v lin "$name"
+  fl_profile_editable_json_v ed "$kind" 1
+  IFS='|' read -r _ dpy _ dnd _ <<<"$(fl_profile_toolchain "$FL_TEAM_BASE")"
+  printf '{"schema_version":%d,"cli_version":"%s","data_source":"%s","data_date":%s,"name":%s,"kind":"%s","source":"%s","source_url":%s,"schema":%s,"file":%s,"base":%s,"label":%s,"frappe_branch":%s,"erpnext_branch":%s%s%s%s' \
+    "$FL_SCHEMA_VERSION" "${FL_VERSION:-0}" "$dsrc" "$(fl_json_str "$dday")" "$(fl_json_str "$name")" "$what" "$kind" \
+    "$(fl_json_str "$src")" "$(fl_json_num "$sch")" "$(fl_json_str "$file")" "$(fl_json_str "$base")" "$(fl_json_str "$label")" \
+    "$(fl_json_str "$FL_FRAPPE_BRANCH")" "$(fl_json_str "$FL_ERPNEXT_BRANCH")" "$vers" "$lin" "$ed"
+  printf ',"values":{"base":%s,"description":%s,"site":%s,"scheduler":%s,"frappe_branch":%s,"erpnext_branch":%s,"node":%s,"python":%s},"defaults":{"node":%s,"python":%s}' \
+    "$(fl_json_text "$FL_TEAM_BASE")" "$(fl_json_text "$FL_TEAM_DESCRIPTION")" "$(fl_json_text "$FL_TEAM_SITE")" "$(fl_json_text "$FL_TEAM_SCHEDULER")" \
+    "$(fl_json_text "$FL_TEAM_FRAPPE_BRANCH")" "$(fl_json_text "$FL_TEAM_ERPNEXT_BRANCH")" "$(fl_json_text "$FL_TEAM_NODE")" "$(fl_json_text "$FL_TEAM_PYTHON")" \
+    "$(fl_json_text "$dnd")" "$(fl_json_text "${dpy#python}")"
+  printf ',"bundle":%s,"apps":%s}\n' "$(fl_json_str "$FL_TEAM_BUNDLE")" "$(fl_profile_apps_json)"
+}
+
 fl_cmd_profile_show() {
-  local name="$1" file spec n b r c rows=()
-  [[ -n "$name" ]] || fl_die "Usage: benchbar profile show NAME"
+  local name="$1" file spec n b r c rows=() dsrc dday dtext
+  [[ -n "$name" ]] || fl_die "Usage: benchbar profile show NAME [--json]"
   if fl_builtin_profile_exists "$name"; then
     fl_load_profile "$name"
-    fl_table "Field|Value" "profile|${name} (built in)" "label|${FL_PROFILE_LABEL}" "frappe|${FL_FRAPPE_BRANCH}" "erpnext|${FL_ERPNEXT_BRANCH}" \
+    if [[ "${OPT_JSON:-0}" == "1" ]]; then fl_profile_show_json "$name" builtin "$(fl_config_file release-profiles.tsv)"; return 0; fi
+    fl_profile_data_origin_v dsrc dday dtext
+    fl_table "Field|Value" "profile|${name} (${dtext})" "label|${FL_PROFILE_LABEL}" "frappe|${FL_FRAPPE_BRANCH}" "erpnext|${FL_ERPNEXT_BRANCH}" \
       "python|${FL_PYTHON_FORMULA}" "node|${FL_NODE_FORMULA}" "mariadb|$(fl_profile_mariadb_text)" "status|${FL_PROFILE_STATUS}"
     return 0
   fi
@@ -392,11 +505,14 @@ fl_cmd_profile_show() {
   fl_team_profile_read "$file" || fl_die "Team profile ${name} is invalid: ${FL_TEAM_ERROR}" "File: ${file}"
   fl_load_profile "$FL_TEAM_BASE"
   fl_team_apply_branches
-  rows+=("Field|Value" "profile|${name} (team)" "file|${file}" "base|${FL_TEAM_BASE}")
+  fl_team_apply_toolchain
+  if [[ "${OPT_JSON:-0}" == "1" ]]; then fl_profile_show_json "$name" "$(fl_profile_kind_of "$file")" "$file"; return 0; fi
+  fl_profile_data_origin_v dsrc dday dtext
+  rows+=("Field|Value" "profile|${name} (team)" "file|${file}" "base|${FL_TEAM_BASE} (${dtext})")
   [[ -n "$FL_TEAM_DESCRIPTION" ]] && rows+=("description|${FL_TEAM_DESCRIPTION}")
   rows+=("frappe|${FL_FRAPPE_BRANCH}${FL_TEAM_FRAPPE_COMMIT:+ at ${FL_TEAM_FRAPPE_COMMIT}}")
   rows+=("erpnext|${FL_ERPNEXT_BRANCH}${FL_TEAM_ERPNEXT_COMMIT:+, pinned at ${FL_TEAM_ERPNEXT_COMMIT}}")
-  rows+=("python|${FL_PYTHON_FORMULA}" "node|${FL_NODE_FORMULA}" "mariadb|$(fl_profile_mariadb_text)")
+  rows+=("python|${FL_PYTHON_FORMULA}${FL_TEAM_PYTHON:+ (set by this profile)}" "node|${FL_NODE_FORMULA}${FL_TEAM_NODE:+ (set by this profile)}" "mariadb|$(fl_profile_mariadb_text)")
   [[ -n "$FL_TEAM_BUNDLE" ]] && rows+=("bundle|${FL_TEAM_BUNDLE}: $(fl_bundle_apps "$FL_TEAM_BUNDLE")")
   [[ -n "$FL_TEAM_SITE" ]] && rows+=("site|${FL_TEAM_SITE}")
   [[ -n "$FL_TEAM_SCHEDULER" ]] && rows+=("scheduler|${FL_TEAM_SCHEDULER}")
@@ -445,6 +561,30 @@ fl_team_profile_render() {
   done < <(fl_apps_txt)
 }
 
+# fl_write_atomic NEW FILE: FILE gets the bytes of NEW with one rename, so a reader never sees half
+# a file. A link (dotfiles) stays a link: the file it leads to is replaced. An existing file keeps its
+# mode, and one the person may not write is refused, as cp would. A new file in the person's own config
+# folder or the state folder is its owner's (0600); any other one is for a team (a lockfile, an export)
+# and gets the mode the umask gives.
+fl_write_atomic() {
+  local new="$1" file="$2" link tmp i=0 mask
+  mask="$(umask)"
+  case "$file" in "$(fl_profile_config_dir)"/*|"${FL_STATE_DIR:-/nonexistent}"/*) mask=077 ;; esac
+  while [[ -L "$file" && "$i" -lt 20 ]]; do
+    link="$(readlink "$file")" || return 1
+    [[ "$link" == /* ]] || link="$(dirname "$file")/${link}"
+    file="$link"; i=$((i + 1))
+  done
+  tmp="${file}.new.$$"
+  if [[ -f "$file" ]]; then
+    [[ -w "$file" ]] || return 1
+    cp -p "$file" "$tmp" || return 1
+  fi
+  if ( umask "$mask"; cat "$new" >"$tmp" ) && mv -f "$tmp" "$file"; then return 0; fi
+  rm -f "$tmp"
+  return 1
+}
+
 # fl_write_reviewed FILE NEW LABEL: shows the diff, asks, backs up the old
 # file, writes. "unchanged" when they are equal. Shared with lock write.
 fl_write_reviewed() {
@@ -460,7 +600,7 @@ fl_write_reviewed() {
   fl_confirm "Write ${label} to ${file}?" || { fl_warn "Cancelled. Nothing was written."; return 1; }
   if [[ -f "$file" ]]; then fl_backup_file "$file" || return 1; fi
   mkdir -p "$(dirname "$file")" 2>/dev/null || { fl_fail "could not create $(dirname "$file")"; return 1; }
-  cp "$new" "$file" 2>/dev/null || { fl_fail "could not write ${file}; it is as it was"; return 1; }
+  fl_write_atomic "$new" "$file" 2>/dev/null || { fl_fail "could not write ${file}; it is as it was"; return 1; }
   fl_ok "wrote ${file}${FL_LAST_BACKUP:+ (backup: ${FL_LAST_BACKUP})}"
   fl_changed state "$file" "written"
 }
@@ -932,6 +1072,21 @@ fl_profile_json_begin() {
   if [[ "${OPT_JSON:-0}" == "1" ]]; then exec 3>&1 1>&2; else exec 3>&1; fi
 }
 
+# fl_profile_refuse ERROR_ID MESSAGE FIX [NAME]: a refusal of profile edit or refresh. With --json it
+# is one document with error_id, error and fix (docs/json-schema.md, "The result envelope"), the text
+# on stderr; under --jsonl the done line carries them.
+fl_profile_refuse() {
+  FL_ERROR_ID="$1"; FL_ERROR_FIX="$3"
+  if [[ "${OPT_JSON:-0}" == "1" && "${FL_JSONL:-0}" != "1" ]]; then
+    fl_redact_url_v FL_DIE_MESSAGE "$2"
+    fl_fail "$FL_DIE_MESSAGE"
+    printf '%s\n' "$3"
+    fl_doc_emit 1 "$(printf '{"schema_version":%d,"cli_version":"%s","name":%s,"fix":%s}' "$FL_SCHEMA_VERSION" "${FL_VERSION:-0}" "$(fl_json_str "${4:-}")" "$(fl_json_str "$3")")"
+    exit 1
+  fi
+  fl_die "$2" "$3"
+}
+
 # fl_profile_need NAME: reads the team profile NAME (FL_PROFILE_FILE);
 # dies with the reason otherwise
 FL_PROFILE_FILE=""
@@ -1052,8 +1207,11 @@ fl_profile_export_render() {
   local name="$1" i=0 req r sep
   printf '# Team profile %s, exported by benchbar %s on %s.\n' "$name" "${FL_VERSION:-0}" "$(date +%Y-%m-%d)"
   printf '# Add it with: benchbar profile import FILE_OR_HTTPS_URL\n'
-  printf 'schema = 2\n'
+  # a copy with a node or python of its own is a schema 3 file, which an older benchbar refuses by name
+  if [[ -n "${FL_TEAM_NODE}${FL_TEAM_PYTHON}" ]]; then printf 'schema = 3\n'; else printf 'schema = 2\n'; fi
   printf 'base = "%s"\n' "$FL_TEAM_BASE"
+  [[ -n "$FL_TEAM_NODE" ]] && printf 'node = "%s"\n' "$FL_TEAM_NODE"
+  [[ -n "$FL_TEAM_PYTHON" ]] && printf 'python = "%s"\n' "$FL_TEAM_PYTHON"
   [[ -n "$FL_TEAM_DESCRIPTION" ]] && printf 'description = "%s"\n' "$FL_TEAM_DESCRIPTION"
   [[ -n "$FL_TEAM_FRAPPE_BRANCH" ]] && printf 'frappe_branch = "%s"\n' "$FL_TEAM_FRAPPE_BRANCH"
   [[ -n "$FL_TEAM_ERPNEXT_BRANCH" ]] && printf 'erpnext_branch = "%s"\n' "$FL_TEAM_ERPNEXT_BRANCH"
@@ -1233,11 +1391,14 @@ fl_profile_fetch() {
   return 0
 }
 
-# fl_profile_with_source IN SOURCE OUT: IN with schema = 2 and source =
-# SOURCE at the top (replacing its own)
+# fl_profile_with_source IN SOURCE OUT: IN with schema = 2 (or its own, when that is newer) and
+# source = SOURCE at the top (replacing its own)
 fl_profile_with_source() {
-  awk -v src="$2" '
-    function head() { print "schema = 2"; print "source = \"" src "\""; done = 1 }
+  local schema
+  schema="$(awk '/^[ \t]*\[/ {exit} /^[ \t]*schema[ \t]*=[ \t]*[0-9]+/ {sub(/^[^=]*=[ \t]*/, ""); print $0 + 0; exit}' "$1")"
+  [[ "$schema" =~ ^[0-9]+$ && "$schema" -gt 2 ]] || schema=2
+  awk -v src="$2" -v schema="$schema" '
+    function head() { print "schema = " schema; print "source = \"" src "\""; done = 1 }
     !done && /^[ \t]*(#.*)?$/ { print; next }
     !done { head() }
     /^[ \t]*\[/ { intable = 1 }
@@ -1806,8 +1967,10 @@ fl_cmd_profile() {
     import) fl_cmd_profile_import "$@" ;;
     subscribe) fl_cmd_profile_subscribe "$@" ;;
     update) fl_cmd_profile_update "$@" ;;
+    edit) fl_cmd_profile_edit "$@" ;;
+    refresh) fl_cmd_profile_refresh "$@" ;;
     remove) fl_cmd_profile_remove "$@" ;;
     check) fl_cmd_profile_check "${1:-}" ;;
-    *) fl_die "Unknown profile command: ${sub}" "Use: benchbar profile list | show | create | export | import | subscribe | update | remove | check" ;;
+    *) fl_die "Unknown profile command: ${sub}" "Use: benchbar profile list | show | create | edit | export | import | subscribe | update | remove | check | refresh" ;;
   esac
 }

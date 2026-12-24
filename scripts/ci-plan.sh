@@ -98,7 +98,7 @@ if [[ "$files_given" == 0 ]]; then
   case "$BASE_SHA" in
     "" | 0000000000000000000000000000000000000000) ;;
     *) if git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
-         files="$(git diff --name-only "$BASE_SHA" HEAD | tr '\n' ' ')"; files_known=1
+         files="$(git diff --no-renames --name-only "$BASE_SHA" HEAD | tr '\n' ' ')"; files_known=1
        fi ;;
   esac
 else

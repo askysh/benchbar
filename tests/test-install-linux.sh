@@ -96,7 +96,7 @@ fresh_machine() {
 # refused with the reason before anything runs. v16-lts is not one (see below);
 # one whose MariaDB range excludes what apt gives is
 cp -R "$FL_CONFIG_DIR" "$TMP_DIR/config-future"
-printf 'v17-future\tFuture\tversion-17\tversion-17\tpython@3.15\tpython3.15\tnode@26\t26\tmariadb@12.0\t12.0\tsupported\t2031\tno\t11.4\t12.0\t5.30.0\n' >>"$TMP_DIR/config-future/release-profiles.tsv"
+printf 'v17-future\tFuture\tversion-17\tversion-17\tpython@3.15\tpython3.15\tnode@26\t26\tmariadb@12.0\t12.0\tsupported\t2031\tno\t11.4\t12.0\t5.30.0\t1\n' >>"$TMP_DIR/config-future/release-profiles.tsv"
 fresh_machine
 FL_CONFIG_DIR="$TMP_DIR/config-future" run00 --profile v17-future --yes
 assert_eq "1" "$CODE" "$OUT"

@@ -87,6 +87,8 @@ main_ahead() {
       docs) mkdir -p docs; echo "a fixed typo" >docs/fix.md ;;
       docs2) echo "more docs" >site-note.md ;;
       code) mkdir -p lib; echo hotfix >lib/y.sh ;;
+      fragment) echo "- a note" >changelog.d/9-x.md; mkdir -p config; echo newer >config/release-profiles.tsv ;;
+      data) mkdir -p config; echo newer >config/release-profiles.tsv ;;
     esac
     g add -A; g commit -q -m "fix on main ($1)"
     git push -q origin main 2>/dev/null
@@ -145,7 +147,7 @@ assert_not_contains "$(cat "$GIT_LOG")" "merge "
 # ---- main ahead by docs only: sync (one merge commit into next-release), then the fast forward
 setup; main_ahead docs; ci default "completed success"
 run --yes; assert_eq 0 "$CODE" "$OUT"
-assert_contains "$OUT" "main has 1 docs commit(s) next-release has not"
+assert_contains "$OUT" "main has 1 docs or profile data commit(s) next-release has not"
 assert_contains "$OUT" "next-release is at"
 assert_contains "$OUT" "main is at"
 M="$(remote_next)"
@@ -168,7 +170,7 @@ runin "n"; assert_eq 1 "$CODE"; assert_contains "$OUT" "Cancelled"; assert_eq 0 
 runin $'y\nn'; assert_eq 1 "$CODE"; assert_eq 1 "$(pushed_next)"; assert_eq 0 "$(pushed)"; assert_eq "$MAIN1" "$(remote_main)"
 # then main is behind next-release: the second run is a plain fast forward with no sync
 : >"$GIT_LOG"; M="$(remote_next)"
-run --yes; assert_eq 0 "$CODE" "$OUT"; assert_not_contains "$OUT" "docs commit(s)"; assert_eq 0 "$(pushed_next)"; assert_eq "$M" "$(remote_main)"
+run --yes; assert_eq 0 "$CODE" "$OUT"; assert_not_contains "$OUT" "commit(s) next-release has not"; assert_eq 0 "$(pushed_next)"; assert_eq "$M" "$(remote_main)"
 
 # the merge has no CI result yet: the run stops after the sync, main untouched, the second run passes
 setup; main_ahead docs; ci "$NEXT" "completed success"
@@ -177,6 +179,22 @@ assert_eq 1 "$(pushed_next)"; assert_eq 0 "$(pushed)"; assert_eq "$MAIN1" "$(rem
 M="$(remote_next)"; ci "$M" "completed success"
 run --yes; assert_eq 0 "$CODE" "$OUT"; assert_eq "$M" "$(remote_main)"
 
+# the table of built in profiles may be on main too, but it is code to CI: the green of next-release says
+# nothing about the merge that brings it, which needs a green result of its own
+setup; main_ahead data; ci "$NEXT" "completed success"
+run --dry-run; assert_eq 0 "$CODE" "$OUT"; assert_contains "$OUT" "start the real installs on it too"
+run --yes; assert_eq 1 "$CODE"; assert_contains "$OUT" "Wait for \"CI result\" on next-release"
+assert_eq 1 "$(pushed_next)"; assert_eq 0 "$(pushed)"
+M="$(remote_next)"; ci "$M" "completed success"
+run --yes; assert_eq 0 "$CODE" "$OUT"; assert_eq "$M" "$(remote_main)"
+assert_eq "newer" "$(/usr/bin/git --git-dir="$G/remote.git" show "main:config/release-profiles.tsv")"
+
+# why such a pull request carries no changelog fragment (maintainers/releasing.md): next-release has folded
+# its own, and the merge would bring one more. Refused before anything is pushed, with the way out
+setup; main_ahead fragment; ci default "completed success"
+run --yes; assert_eq 1 "$CODE"; assert_contains "$OUT" "9-x.md"; assert_contains "$OUT" "came with main"
+assert_eq 0 "$(pushed_next)"; assert_eq 0 "$(pushed)"; assert_eq "$NEXT" "$(remote_next)"
+
 # next-release itself red: refused before the sync, nothing pushed
 setup; main_ahead docs; ci "$NEXT" "completed failure"
 run --yes; assert_eq 1 "$CODE"; assert_contains "$OUT" "CI result is failure on ${NEXT:0:9}"
@@ -184,7 +202,7 @@ assert_eq 0 "$(pushed_next)"; assert_eq 0 "$(pushed)"; assert_eq "$NEXT" "$(remo
 
 # two docs commits on main
 setup; main_ahead docs; main_ahead docs2; ci default "completed success"
-run --yes; assert_eq 0 "$CODE" "$OUT"; assert_contains "$OUT" "2 docs commit(s)"
+run --yes; assert_eq 0 "$CODE" "$OUT"; assert_contains "$OUT" "2 docs or profile data commit(s)"
 assert_eq "$(remote_next)" "$(remote_main)"
 
 # ---- main ahead by a code commit: refused, nothing pushed, nothing merged
@@ -213,7 +231,7 @@ assert_not_contains "$(cat "$GIT_LOG")" "commit-tree"
 # ---- --dry-run with main ahead: shows the sync, pushes nothing, moves nothing
 setup; main_ahead docs; ci default "completed success"
 run --dry-run; assert_eq 0 "$CODE" "$OUT"
-assert_contains "$OUT" "sync     main has 1 docs commit(s) next-release has not; one merge commit"
+assert_contains "$OUT" "sync     main has 1 docs or profile data commit(s) next-release has not; one merge commit"
 assert_contains "$OUT" "fix on main (docs)"
 assert_contains "$OUT" ":refs/heads/next-release   (a fast forward of next-release"
 assert_contains "$OUT" ":refs/heads/main   (no force"

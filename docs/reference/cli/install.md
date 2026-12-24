@@ -65,7 +65,7 @@ phase scripts: no other program started by the install sees them.
 | `--dry-run` | Print the plan of every phase, change nothing. With `--json` the plan line carries a `token` |
 | `--apply TOKEN` | Run exactly the plan that token was made for, with `--yes`. Refused before any dialog or step, with nothing changed, when the plan is another one now (`The install plan changed since it was shown`) or the token is older than an hour. Without a token the run is as before |
 | `--frappe-commit SHA`, `--erpnext-commit SHA` | Pin frappe or erpnext to a commit (7 to 40 hex characters; a team profile can say `frappe_commit` and `erpnext_commit`). The flag wins over the profile. A pinned clone is fetched without its first build, the commit is checked out, and one build follows. A commit the clone does not reach stops the install before anything is built or created |
-| `--offline` | Skip the remote branch checks of both phase scripts (also `OFFLINE=1` or `BENCHBAR_OFFLINE=1`) |
+| `--offline` | Skip the refresh of the built in profiles and the remote branch checks of both phase scripts (also `OFFLINE=1` or `BENCHBAR_OFFLINE=1`) |
 | `--allow-unsupported-distro` | Linux only: try a system other than Ubuntu 24.04, the one the install is tested on and supports. Without it the install stops before it installs any package (also `BENCHBAR_ALLOW_UNSUPPORTED_DISTRO=1`, for `00-linux-system-deps.sh`) |
 | `--allow-windows-fs` | WSL only: accept a bench on the Windows file system (`/mnt/c`, drvfs, 9p). Refused by default: it is very slow, file watching does not work and permissions break |
 | `-y`, `--yes` | Accept every default and confirmation, including the `sudo` line for `/etc/hosts`; the passwords must be in the environment |
@@ -246,7 +246,7 @@ JSON: `document` is one JSON line, `stream` is JSON lines ending in a `done` lin
 | `install` | `--ttl` | `DAYS` | With --scratch: days until the bench expires, 1 to 90 (default 7). |
 | `install` | `--autostart` | `on\|off` | Whether the new bench starts when you log in (benchbar autostart on\|off changes it later). Without it a Mac or Linux machine with 8 GB of RAM or less gets off, a larger one on; a terminal is asked. A bench that exists keeps its setting unless this is given. |
 | `install` | `--allow-unsupported-distro` |  | Linux only: try a system other than Ubuntu 24.04, the one the install is tested on and supports. Without it the install stops before it installs any package. |
-| `install` | `--offline` |  | Skip the remote branch checks. |
+| `install` | `--offline` |  | Skip the remote branch checks and the refresh of the built in profiles. |
 | `install` | `--frappe-commit` | `SHA` | Pin the frappe clone to this commit (or FRAPPE_COMMIT, or frappe_commit in a team profile). A commit the clone does not reach stops the install before anything is built. |
 | `install` | `--erpnext-commit` | `SHA` | Pin the erpnext clone to this commit (or erpnext_commit in a team profile). A commit the clone does not reach stops the install before anything is built. |
 | `install` | `--dry-run` |  | Print the plan, change nothing. With --json the plan line carries its token. |
