@@ -1,6 +1,6 @@
 ---
 title: "What's new"
-description: "What changed for you in each BenchBar release from 0.8.0, and what to do when you update to 0.9.0: new defaults, upgrade notes and links to the guides."
+description: "What changed for you in each BenchBar release from 0.8.0, and what to do when you update: new defaults, upgrade notes and links to the guides."
 ---
 
 This page lists what changed for people who use BenchBar, one section per
@@ -9,6 +9,53 @@ change, written for contributors, is the
 [CHANGELOG](https://github.com/askysh/benchbar/blob/main/CHANGELOG.md).
 The [Features](features.md) page lists every feature with the version it
 came in.
+
+## 0.9.1 (coming)
+
+0.9.1 fixes the network protection of a Mac, which 0.9.0 could not turn on,
+and moves v15 benches to a Node that Homebrew still supports. You can now
+edit a profile in the app, and the built in ones stay current without a new
+BenchBar.
+
+### Upgrade notes
+
+- **macOS, if you use network protection:** run `benchbar lan-guard install`
+  again, or **Turn on network protection** in the app. In 0.9.0 macOS refused
+  the rules, so the bench ports stayed open on your network. `benchbar lan-guard
+  status` says whether the protection is on.
+- **v15 benches:** run `benchbar repair` once per bench. It installs Node 24 and
+  switches the bench to it. Until then the bench keeps running on Node 22, which
+  Homebrew has deprecated. Node 22 is not removed.
+- **Small computers:** a new install on a computer with 8 GB of RAM or less no
+  longer starts the bench at login. A bench you have keeps its setting, and
+  `benchbar doctor` tells you what it costs.
+
+### Profiles you can change
+
+- **Edit a profile** (macOS, Linux, Windows): Team Profiles in the app has
+  **Edit...** for a profile you wrote and **Customize...** for a copy of any
+  other one. In a terminal it is `benchbar profile edit NAME`. You see what
+  changes, and whose code an install would run, before it is saved. No bench
+  changes until you run `benchbar repair`.
+- **Your own Node and Python** (macOS, Linux, Windows): a team profile can name them. Everyone
+  who shares such a profile needs 0.9.1.
+- **Newer versions without an update** (macOS, Linux, Windows): **Check for
+  Profile Updates**, or `benchbar profile refresh`, brings newer Python, Node
+  and MariaDB versions for the built in profiles. `benchbar install` looks for
+  them by itself.
+- More: [Teams](guides/teams.md).
+
+### Agents ask you in BenchBar
+
+When an agent's program cannot show you a question, BenchBar asks you itself: a
+notification on macOS and Windows, and `benchbar approvals` in a terminal. You
+see the whole plan and choose Approve or Reject. More:
+[Agents](guides/agents.md).
+
+### Windows
+
+`benchbar.exe` is built with Go 1.27.5, which fixes four security problems of
+the version before.
 
 ## 0.9.0 (2026-11-30)
 
