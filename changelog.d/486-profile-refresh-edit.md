@@ -6,6 +6,7 @@
 - `benchbar profile show NAME --json` prints one profile with what its file sets and what its base gives, and `profile list --json` says whether a profile can be edited and why not (#486).
 - The token of `benchbar install` and `benchbar repair` covers the Python and Node of the profile, so a plan made before the profile changed is refused (#486).
 
+- `benchbar repair` installs the profile's Python with Homebrew when it is missing, as it did with uv on Linux, before it rebuilds the env. On Linux the systemd unit and the shell block name the Node that the same repair installed, so one repair is enough (#486).
 - The shell block keeps the MariaDB of the default bench. Setting up or repairing another bench could point it at a MariaDB that no bench runs (#486).
 
 ### Install

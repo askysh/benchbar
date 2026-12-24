@@ -18,6 +18,8 @@ commit() { ( cd "$R"; g add -A; g commit -q -m "$1" ); }
 # ---- no release in the clone: nothing to compare with
 table 22 1 24 1; commit base
 run; assert_eq "0" "$CODE" "$OUT"; assert_contains "$OUT" "skipped"
+# where the history is (CI's plan job) that is a failure: a check that compares nothing must not pass
+run --require; assert_eq "2" "$CODE" "$OUT"; assert_contains "$OUT" "no release tag"
 ( cd "$R"; g tag v1.0.0 )
 run; assert_eq "0" "$CODE" "$OUT"
 # ---- a changed row needs more than the largest revision of the release, not only more than its own
@@ -35,6 +37,24 @@ table 24 2 28 3; run; assert_eq "0" "$CODE" "$OUT"
 run HEAD; assert_eq "1" "$CODE" "$OUT"
 printf 'profile\tnode\na\t20\n' >"$R/config/release-profiles.tsv"; commit old; ( cd "$R"; g tag v1.1.0 )
 table 22 1 24 1; run; assert_eq "0" "$CODE" "$OUT"
+
+# ---- a second fix on main before the next release: new against the release, and the same number again
+# against main, so whoever stored the first fix would stay on it. A pull request is compared with its base
+table 22 1 24 1; commit base2; ( cd "$R"; g tag v1.2.0 )
+table 24 2 24 1; commit "first fix"; ( cd "$R"; g branch published )
+table 26 2 24 1
+run --require; assert_eq "0" "$CODE" "$OUT"
+run published; assert_eq "1" "$CODE" "$OUT"; assert_contains "$OUT" "so give it 3"
+table 26 3 24 1; run published; assert_eq "0" "$CODE" "$OUT"
+run --require nosuchref; assert_eq "2" "$CODE" "$OUT"
+# CI does both, in the job that has the whole history and the tags
+JOB="$(sed -n '/^  changes:$/,/^  cli-macos:$/p' "$ROOT/.github/workflows/ci.yml")"
+assert_contains "$JOB" "fetch-depth: 0"
+assert_contains "$JOB" "scripts/check-profile-revisions.sh --require"
+# shellcheck disable=SC2016  # the workflow's own text
+assert_contains "$JOB" 'BASE_REF: ${{ github.event.pull_request.base.ref }}'
+# shellcheck disable=SC2016  # the workflow's own text
+assert_contains "$JOB" 'scripts/check-profile-revisions.sh "origin/$BASE_REF"'
 
 # ---- this repository's table against its last release, when the clone has it
 OUT="$(bash "$CHECK" 2>&1)" || fail "config/release-profiles.tsv: $OUT"

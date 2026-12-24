@@ -604,9 +604,10 @@
           }
         },
         "digest": {"type": ["string", "null"]},
+        "warnings": {"type": "array", "items": {"type": "string"}},
         "error": {"type": ["string", "null"]}
       },
-      "required": ["schema_version", "status", "data_source", "data_date", "changes", "digest", "error"],
+      "required": ["schema_version", "status", "data_source", "data_date", "changes", "digest", "warnings", "error"],
       "x-doc": ["`benchbar profile refresh --plan --json`"],
       "x-since": "0.9.1"
     },

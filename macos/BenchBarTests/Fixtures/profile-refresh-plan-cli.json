@@ -1,1 +1,1 @@
-{"schema_version":1,"cli_version":"0.9.0","status":"available","data_source":"bundled","data_date":null,"changes":[{"profile":"v15-lts","key":"node","from":"22","to":"28"}],"digest":"a156aadf3e6941a823fc831b6d5d18ce0d781a383f5848fe1e2c115fb2d31692","error":null}
+{"schema_version":1,"cli_version":"0.9.0","status":"available","data_source":"bundled","data_date":null,"changes":[{"profile":"v15-lts","key":"node","from":"22","to":"28"}],"digest":"a156aadf3e6941a823fc831b6d5d18ce0d781a383f5848fe1e2c115fb2d31692","warnings":[],"error":null}

@@ -33,7 +33,11 @@ fl_action_label() {
     uv_install) printf 'brew install uv (bench makes the env and installs apps with it)' ;;
     honcho_install) printf 'install honcho into the bench env' ;;
     honcho_setuptools) printf "install setuptools into honcho's venv" ;;
-    env_rebuild) printf 'rebuild the bench env (old env moved aside)' ;;
+    env_rebuild)
+      if fl_env_python_missing; then
+        if fl_is_linux; then printf 'uv python install %s, then ' "${FL_PYTHON_BIN_NAME#python}"; else printf 'brew install %s, then ' "$FL_PYTHON_FORMULA"; fi
+      fi
+      printf 'rebuild the bench env (old env moved aside)' ;;
     env_setuptools) printf "install 'setuptools<70' into the bench env (pkg_resources for Frappe v15)" ;;
     node_requirements) printf 'bench setup requirements --node' ;;
     build) printf 'bench build' ;;
@@ -105,6 +109,13 @@ act_honcho_setuptools() {
   fi
 }
 
+# fl_env_python_missing: the profile's Python is nowhere yet and can be installed without sudo, by uv on
+# Linux and Homebrew on a Mac (a profile that moved, or profile edit --set python=3.N)
+fl_env_python_missing() {
+  [[ ! -x "$(fl_python_bin)" ]] || return 1
+  if fl_is_linux; then command -v uv >/dev/null 2>&1; else command -v brew >/dev/null 2>&1; fi
+}
+
 # The env is rebuilt with the profile's Python. Two refusals come first: a
 # profile that is only the default (no profile matches this bench's Frappe,
 # so its Python is a guess) and a running bench (its processes run from the
@@ -126,12 +137,13 @@ act_env_rebuild() {
     return 1
   fi
   py="$(fl_python_bin)"
-  # Linux: the profile's Python comes from uv, which can fetch it now (no sudo)
-  if fl_is_linux && [[ ! -x "$py" ]] && command -v uv >/dev/null 2>&1; then
-    fl_run_long "uv python install ${FL_PYTHON_BIN_NAME#python}" uv python install "${FL_PYTHON_BIN_NAME#python}" || return 1
+  if fl_env_python_missing; then
+    if fl_is_linux; then fl_run_long "uv python install ${FL_PYTHON_BIN_NAME#python}" uv python install "${FL_PYTHON_BIN_NAME#python}" || return 1
+    else fl_run_long "brew install ${FL_PYTHON_FORMULA}" brew install "$FL_PYTHON_FORMULA" || return 1; fi
+    # (a dry run goes on with where it will be)
     py="$(fl_python_bin)"
-  fi
-  [[ -x "$py" ]] || py="$(command -v "$FL_PYTHON_BIN_NAME" || true)"
+    [[ -x "$py" || "${FL_DRY_RUN:-0}" == "1" ]] || py="$(command -v "$FL_PYTHON_BIN_NAME" || true)"
+  elif [[ ! -x "$py" ]]; then py="$(command -v "$FL_PYTHON_BIN_NAME" || true)"; fi
   [[ -n "$py" ]] || { fl_fail "${FL_PYTHON_BIN_NAME} not found; run $(fl_is_linux && printf '00-linux-system-deps.sh' || printf '00-mac-system-deps.sh') first"; return 1; }
   fl_bench_env_exports
   # the rebuild is "bench setup env", which runs "uv venv": with no bench

@@ -403,8 +403,9 @@ fl_profile_path_exports() {
       # a profile on the loaded one's base: the MariaDB in use stays (a bench's pin, a running server)
       [[ "$base" == "$FL_PROFILE" ]] || db="$table_db"
     fi
-    [[ -z "${2:-}" ]] || db="$2"
   fi
+  # the default bench's own, also when both benches are on one profile and only one has a record
+  [[ -z "${2:-}" ]] || db="$2"
   cat <<EOF
 export PATH="${FL_BREW_PREFIX}/opt/${py}/bin:\$PATH"
 export PATH="${FL_BREW_PREFIX}/opt/${node}/bin:\$PATH"

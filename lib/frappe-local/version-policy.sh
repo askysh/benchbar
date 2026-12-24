@@ -48,7 +48,8 @@ fl_config_file() {
 # is newer is their revision, never where they came from: a row's revision is raised with every change
 # of the row to the table's largest plus one, and the largest is the table's. A checkout of next-release
 # or a release candidate is often ahead of the main branch the copy came from, so a stored copy counts
-# only while its revision is larger than the bundled table's.
+# only while its revision is larger than the bundled table's, and only when no row of it is behind the
+# bundled one (fl_profile_data_conflict_v): two branches can both have moved on.
 # It is validated again on every read (its values pick
 # what gets installed), once per process: the entry point and the phase scripts call
 # fl_profile_data_prime in their own shell, because most readers run in a $( ). Without a stored copy
@@ -88,6 +89,29 @@ fl_profile_data_revision_v() {
   printf -v "$1" '%s' "$__max"
 }
 
+# fl_profile_data_conflict_v VAR HERE THERE: why the table THERE, newer as a whole, may not replace HERE;
+# empty when it may. Two branches can both have moved on: a row that is at a lower revision there would
+# go back, and one that differs at the same revision does not say which is newer. The first such row is
+# named. In bash: a stored copy is checked at every start. Both files have passed the check above.
+fl_profile_data_conflict_v() {
+  local __here="" __l __name __old __r __o __nl=$'\n' __tab=$'\t'
+  printf -v "$1" ''
+  IFS= read -r -d '' __here <"$2" || true
+  while IFS= read -r __l; do
+    __name="${__l%%"$__tab"*}"
+    [[ "$__name" != "profile" && "$__here" == *"${__nl}${__name}${__tab}"* ]] || continue
+    __old="${__here#*"${__nl}${__name}${__tab}"}"; __old="${__name}${__tab}${__old%%"$__nl"*}"
+    __r="${__l##*"$__tab"}"; __o="${__old##*"$__tab"}"
+    if [[ "$__r" -lt "$__o" ]]; then
+      printf -v "$1" '%s is at revision %s in it and at %s here' "$__name" "$__r" "$__o"
+      return 0
+    elif [[ "$__r" == "$__o" && "$__l" != "$__old" ]]; then
+      printf -v "$1" '%s is another one at the same revision (%s) here' "$__name" "$__r"
+      return 0
+    fi
+  done <"$3"
+}
+
 fl_profile_data_prime() {
   local f="" bundled mine base
   FL_PROFILE_DATA_PRIMED=1; FL_PROFILE_DATA_FILE=""; FL_PROFILE_DATA_BAD=""
@@ -101,7 +125,10 @@ fl_profile_data_prime() {
   [[ -z "$FL_PROFILE_DATA_BAD" ]] || return 0
   # a good copy that is not newer (any more) is no problem and is not used
   fl_profile_data_revision_v mine "$f"; fl_profile_data_revision_v base "$bundled"
-  [[ "$mine" -le "$base" ]] || FL_PROFILE_DATA_FILE="$f"
+  [[ "$mine" -gt "$base" ]] || return 0
+  # newer as a whole, but this checkout has moved on in a row of its own
+  fl_profile_data_conflict_v FL_PROFILE_DATA_BAD "$bundled" "$f"
+  [[ -n "$FL_PROFILE_DATA_BAD" ]] || FL_PROFILE_DATA_FILE="$f"
   return 0
 }
 

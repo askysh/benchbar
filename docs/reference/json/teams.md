@@ -174,7 +174,7 @@ profiles. `--plan` stores nothing and exits 0 whatever it finds.
 
 ```json
 {"schema_version":1,"cli_version":"0.9.1","status":"available","data_source":"bundled","data_date":null,
- "changes":[{"profile":"v15-lts","key":"node","from":"22","to":"24"}],"digest":"41d2e7...64 hex characters","error":null}
+ "changes":[{"profile":"v15-lts","key":"node","from":"22","to":"24"}],"digest":"41d2e7...64 hex characters","warnings":[],"error":null}
 ```
 
 | Field | Type | Notes |
@@ -183,6 +183,7 @@ profiles. `--plan` stores nothing and exits 0 whatever it finds.
 | `data_source`, `data_date` | string, string or null | the table in use after this run, as in [`profile list --json`](#benchbar-profile-list---json) |
 | `changes` | array | what differs from the table in use: `profile`, `key` (`python`, `node`, `mariadb`, or a column of the table), `from` and `to` (`""` in a profile that is new) |
 | `digest` | string or null | SHA-256 of the published table; `null` when there is nothing to apply |
+| `warnings` | array | sentences for a person, empty when there are none: a published table that differs and is not used, because its revision is the same or because a profile in it is behind (`status` is `current` then) |
 | `error` | string or null | why it is `offline` or `invalid` |
 
 `profile refresh --expect DIGEST --yes --json` stores it and prints the same

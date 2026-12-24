@@ -462,7 +462,7 @@ fl_profile_apps_json() {
 # the loaded profile installs, what its file sets (values, "" for what it does not) and what the base
 # gives (defaults). KIND builtin has no file of its own: values holds the base (its name) alone.
 fl_profile_show_json() {
-  local name="$1" kind="$2" file="$3" vers lin ed src="" dsrc dday dtext dpy dnd sch="" what=team label base=""
+  local name="$1" kind="$2" file="$3" vers lin ed src="" dsrc dday dtext dpy dnd row sch="" what=team label base=""
   fl_profile_data_origin_v dsrc dday dtext
   if [[ "$kind" == "builtin" ]]; then
     what=builtin; label="$FL_PROFILE_LABEL"
@@ -478,7 +478,8 @@ fl_profile_show_json() {
   fl_profile_versions_json_v vers "$(fl_config_file release-profiles.tsv)" "$FL_TEAM_BASE" "$FL_TEAM_PYTHON" "$FL_TEAM_NODE"
   fl_profile_linux_json_v lin "$name"
   fl_profile_editable_json_v ed "$kind" 1
-  IFS='|' read -r _ dpy _ dnd _ <<<"$(fl_profile_toolchain "$FL_TEAM_BASE")"
+  row="$(fl_profile_toolchain "$FL_TEAM_BASE")"
+  IFS='|' read -r _ dpy _ dnd _ <<<"$row"
   printf '{"schema_version":%d,"cli_version":"%s","data_source":"%s","data_date":%s,"name":%s,"kind":"%s","source":"%s","source_url":%s,"schema":%s,"file":%s,"base":%s,"label":%s,"frappe_branch":%s,"erpnext_branch":%s%s%s%s' \
     "$FL_SCHEMA_VERSION" "${FL_VERSION:-0}" "$dsrc" "$(fl_json_str "$dday")" "$(fl_json_str "$name")" "$what" "$kind" \
     "$(fl_json_str "$src")" "$(fl_json_num "$sch")" "$(fl_json_str "$file")" "$(fl_json_str "$base")" "$(fl_json_str "$label")" \

@@ -31,7 +31,7 @@ table can come without a new BenchBar: `benchbar profile refresh` and
 folder (`profile-data/VERSION/release-profiles.tsv`), for that version of
 benchbar. The `revision` column orders the tables: the largest one in a table
 is its revision, and a table is used only while its revision is higher than
-that of the table benchbar came with. Every value is checked when it is
+that of the table benchbar came with and no profile in it is behind. Every value is checked when it is
 fetched and each time it is read; a table that fails is not used. `benchbar
 profile list` says where the table in use came from.
 
