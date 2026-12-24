@@ -490,7 +490,7 @@ assert_eq "0" "$CODE" "$OUT"
 assert_calls_contain '^uv python install 3\.14$'
 assert_calls_contain '^fnm install 24$'
 assert_calls_not_contain '^uv python install 3\.11$'
-assert_calls_not_contain '^fnm install 24$'
+assert_calls_not_contain '^fnm install 22$'
 assert_contains "$OUT" "[OK] python3.14 - 3.14.9"
 assert_contains "$OUT" "[OK] node - v24."
 assert_contains "$OUT" "[OK] mariadb - 10.11.14"

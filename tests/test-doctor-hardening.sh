@@ -108,7 +108,7 @@ OUT="$("$ROOT/scripts/check-profile-formulae.sh" 2>&1)"; CODE=$?
 set -e
 assert_eq "0" "$CODE" "$OUT"
 assert_contains "$OUT" "[OK] node@24 (profile v15-lts)"
-assert_contains "$OUT" "[OK] node@24 (profile v16-lts)"
+assert_eq "1" "$(grep -c "node@24" <<<"$OUT")" "(a formula both profiles name is checked once)"
 mkdir -p "$MOCK_STATE/brew-info"
 printf '{"formulae":[{"name":"node@24","deprecated":true,"deprecation_date":"2025-10-28","disabled":false,"disable_date":"2026-10-28"}],"casks":[]}\n' >"$MOCK_STATE/brew-info/node@24.json"
 reset_calls
