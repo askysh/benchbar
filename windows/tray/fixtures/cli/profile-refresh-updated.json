@@ -1,1 +1,1 @@
-{"schema_version":1,"status":"updated","data_source":"refreshed","data_date":"2026-12-24","changes":[{"profile":"v15-lts","key":"node","from":"22","to":"24"}],"error":null}
+{"schema_version":1,"status":"updated","data_source":"refreshed","data_date":"2026-12-24","changes":[{"profile":"v15-lts","key":"node","from":"22","to":"24"}],"error":null,"digest":"7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e"}

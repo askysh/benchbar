@@ -6046,7 +6046,7 @@ BenchBar opens again after you sign in and carries on with the setup.</value>
     <value>{0} is in the list twice.</value>
   </data>
   <data name="ProfileEditBadRepo" xml:space="preserve">
-    <value>{0} needs an https, ssh or git@host:owner/repo address without a user name or token.</value>
+    <value>{0} needs an https, ssh or git@host:owner/repo address without a user name, a token or a '#'.</value>
   </data>
   <data name="ProfileEditReviewTitle" xml:space="preserve">
     <value>Changes to {0}</value>
@@ -6152,8 +6152,5 @@ BenchBar opens again after you sign in and carries on with the setup.</value>
   </data>
   <data name="ProfileRefreshDoneLine" xml:space="preserve">
     <value>For a bench you have, benchbar doctor shows what differs.</value>
-  </data>
-  <data name="ProfileRefreshOther" xml:space="preserve">
-    <value>The published profiles changed after you looked. This is what was stored:</value>
   </data>
 </root>

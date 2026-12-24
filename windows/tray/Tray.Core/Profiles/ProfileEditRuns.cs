@@ -106,23 +106,11 @@ public sealed class ProfileEditRun : ProfileRun
         }
         _details = details;
         var needsName = !(details.Editable ?? _profile.IsEditable);
-        var apps = details.Apps ?? await AppsFromPlanAsync(needsName, ct).ConfigureAwait(true);
+        var apps = details.Apps ?? (IsBuiltIn ? [] : null);
         AppsKnown = apps is not null;
         Form = new ProfileEditForm(OriginalValues(), apps ?? [], needsName, _all.Select(p => p.Name));
         Phase = ProfileRunPhase.Ready;
         Raise();
-    }
-
-    /// <summary>
-    /// The apps when <c>profile show</c> does not list them: a plan with no change names every app. It needs a profile that can be edited
-    /// in place, because another one is refused without a new name. A built in profile has none.
-    /// </summary>
-    private async Task<IReadOnlyList<ProfilePlanApp>?> AppsFromPlanAsync(bool needsName, CancellationToken ct)
-    {
-        if (IsBuiltIn) return [];
-        if (needsName) return null;
-        var result = await Cli.RunJsonAsync(PlanArgs(Name, []), null, CliTimeouts.Plan, ProfileEditPlan.Parse, ct).ConfigureAwait(true);
-        return result.Ok ? result.Value!.Apps : null;
     }
 
     public void Touched() => Raise();
@@ -179,58 +167,63 @@ public sealed class ProfileEditRun : ProfileRun
     private static string? Why<T>(CliResult<T> result) => result.Done?.Explained ?? result.Error;
 }
 
-/// <summary>Check for Profile Updates: what the published table of built in profiles changes, then store it.</summary>
+/// <summary>Check for Profile Updates: what the published table of built in profiles changes, then store exactly that.</summary>
 public sealed class ProfileRefreshRun : ProfileRun
 {
     public ProfileRefreshRun(ICliClient cli, IWslHost wsl) : base(cli, wsl) { }
 
     public ProfileRefresh? Plan { get; private set; }
 
-    public ProfileRefresh? Result { get; private set; }
+    public bool HasUpdate => Plan is { Status: ProfileRefreshStatus.Available };
 
-    public bool CanApply => Phase == ProfileRunPhase.Ready && Plan is { Status: ProfileRefreshStatus.Available };
-
-    /// <summary>The refresh has no digest, so the table may have changed after the review: true when what was stored is not what was shown.</summary>
-    public bool StoredOtherChanges => Result is { Changes.Count: > 0 } r && Plan is { } p && !r.Changes.SequenceEqual(p.Changes);
+    /// <summary>Without a digest the CLI could not tell that the published table changed since the review, so nothing is stored.</summary>
+    public bool CanApply => Phase == ProfileRunPhase.Ready && HasUpdate && ExpectArgs(Plan!.Digest).Length > 0;
 
     public static string[] PlanArgs() => ["profile", "refresh", "--plan", "--json"];
 
-    public static string[] ApplyArgs() => ["profile", "refresh", "--yes", "--json"];
+    public static string[] ApplyArgs(string? digest) => ["profile", "refresh", .. ExpectArgs(digest), "--yes", "--json"];
 
     public async Task LoadAsync(CancellationToken ct = default)
     {
-        if (IsBusy) return;
-        if (await AskAsync(PlanArgs(), ProfileRunPhase.Loading, ct).ConfigureAwait(true) is not { } plan) return;
-        Plan = plan;
-        Phase = ProfileRunPhase.Ready;
-        Raise();
+        if (!IsBusy) await ReviewAsync(null, ct).ConfigureAwait(true);
     }
 
     public async Task ApplyAsync(CancellationToken ct = default)
     {
         if (!CanApply) return;
-        if (await AskAsync(ApplyArgs(), ProfileRunPhase.Running, ct).ConfigureAwait(true) is not { } result) return;
-        if (result.Status == ProfileRefreshStatus.Available)
+        var (result, problem) = await AskAsync(ApplyArgs(Plan!.Digest), ProfileRunPhase.Running, ct).ConfigureAwait(true);
+        if (result?.Problem is { } said) Fail(said);
+        else if (problem is not null) await ReviewAsync(problem, ct).ConfigureAwait(true);
+        else if (result!.Status == ProfileRefreshStatus.Available) await ReviewAsync(UiText.Get("ProfileRefreshNotStored"), ct).ConfigureAwait(true);
+        else
         {
-            Fail(UiText.Get("ProfileRefreshNotStored"));
+            Phase = ProfileRunPhase.Done;
+            Raise();
+        }
+    }
+
+    /// <summary>Reads the plan. After a refused apply <paramref name="refused"/> says why, and the review shows what is published now.</summary>
+    private async Task ReviewAsync(string? refused, CancellationToken ct)
+    {
+        var (plan, problem) = await AskAsync(PlanArgs(), ProfileRunPhase.Loading, ct).ConfigureAwait(true);
+        if (problem is not null)
+        {
+            Fail(problem);
             return;
         }
-        Result = result;
-        Phase = ProfileRunPhase.Done;
+        Plan = plan;
+        Error = refused;
+        Phase = ProfileRunPhase.Ready;
         Raise();
     }
 
-    /// <summary>One call; null when it failed, and then the phase and the error say so.</summary>
-    private async Task<ProfileRefresh?> AskAsync(string[] args, ProfileRunPhase busy, CancellationToken ct)
+    /// <summary>One call: its document, and why it failed. Offline and invalid come with a document that says more than the exit code.</summary>
+    private async Task<(ProfileRefresh? Value, string? Problem)> AskAsync(string[] args, ProfileRunPhase busy, CancellationToken ct)
     {
         Phase = busy;
         Error = null;
         Raise();
         var result = await Cli.RunJsonAsync(args, null, CliTimeouts.Plan, ProfileRefresh.Parse, ct).ConfigureAwait(true);
-        // offline and invalid come with a document, whatever the exit code is, and that document says more than the exit code
-        var problem = result.Value?.Problem ?? (result.Ok ? null : result.Done?.Explained ?? result.Error ?? UiText.Get("ProfileCommandFailed"));
-        if (problem is null) return result.Value;
-        Fail(problem);
-        return null;
+        return (result.Value, result.Value?.Problem ?? (result.Ok ? null : result.Done?.Explained ?? result.Error ?? UiText.Get("ProfileCommandFailed")));
     }
 }

@@ -323,16 +323,12 @@ internal sealed class RefreshProfilesSheet : SheetWindow
                 return;
             case ProfileRunPhase.Done:
                 Headline(UiText.Get("ProfileRefreshDone"), UiText.Get("ProfileRefreshDoneLine"));
-                if (_run.StoredOtherChanges)
-                {
-                    Line(UiText.Get("ProfileRefreshOther"), brush: Ui.StepBrush(InstallStepStatus.Warning));
-                    Changes(_run.Result!);
-                }
                 Bar(UiText.Get("ProfileDone"), () => End(true), primary: true);
                 return;
         }
         if (_run.Plan is not { } plan) return;
-        if (_run.Phase == ProfileRunPhase.Ready && !_run.CanApply)
+        if (_run.Error is { } refused) Ui.Live(Line(refused, brush: Ui.CriticalBrush));
+        if (!_run.HasUpdate)
         {
             Headline(UiText.Get("ProfileRefreshCurrent"), plan.DataDate is { Length: > 0 } date ? UiText.Format("ProfileRefreshDate", date) : null);
             Bar(UiText.Get("ProfileClose"), () => End(false), primary: true, cancel: true);
@@ -341,9 +337,11 @@ internal sealed class RefreshProfilesSheet : SheetWindow
         var running = _run.Phase == ProfileRunPhase.Running;
         if (running) Busy(UiText.Get("ProfileUpdating"));
         Changes(plan);
+        if (!running && !_run.CanApply) Failure(UiText.Get("ProfileEditNoDigest"));
         Note(UiText.Get("ProfileRefreshNote"));
         Bar(UiText.Get("Cancel"), () => End(false), cancel: true, enabled: !running);
-        Bar(UiText.Get("ProfileRefreshApply"), () => _run.ApplyAsync().Forget(), primary: true, enabled: _run.CanApply);
+        Bar(UiText.Get("ProfileRefreshApply"), () => _run.ApplyAsync().Forget(), primary: true, enabled: _run.CanApply,
+            isDefault: _run.Error is null); // after a refusal the plan is a new one: a held Enter must not store it unread
     });
 
     private void Changes(ProfileRefresh refresh)

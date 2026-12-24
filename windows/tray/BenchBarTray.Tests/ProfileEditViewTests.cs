@@ -135,7 +135,7 @@ public class ProfileEditViewTests
         var (view, runner, _) = Page();
         runner.On("profile", "show").Print(Fixture("profile-show-no-apps.json"));
         var plan = runner.On(a => a[1] == "edit" && a.Contains("--set")).Print(Fixture("profile-edit-plan.json"));
-        var sheet = view.Edit(Profile(view, "mine")); // the plan with no change is not answered
+        var sheet = view.Edit(Profile(view, "mine"));
         Assert.Contains(Texts(sheet), t => t.StartsWith("The CLI did not list this profile's apps."));
         plan.Hold();
         Box(sheet, "Node").Text = "26";
@@ -151,7 +151,7 @@ public class ProfileEditViewTests
     {
         var (view, runner, _) = Page();
         var plan = runner.On("profile", "refresh", "--plan").Print(Fixture("profile-refresh-available.json"));
-        runner.On("profile", "refresh", "--yes").Print(Fixture("profile-refresh-updated.json"));
+        var apply = runner.On("profile", "refresh", "--expect").Print(Fixture("profile-refresh-updated.json"));
         var sheet = view.CheckForUpdates();
         Assert.Equal(["Cancel", "Update Profiles"], sheet.ButtonLabels);
         Assert.Contains("v15-lts", sheet.Lines);
@@ -160,6 +160,16 @@ public class ProfileEditViewTests
         Click(sheet.BarButton("Update Profiles"));
         Assert.Contains("Profiles are updated", sheet.Lines);
         Assert.Equal(["Done"], sheet.ButtonLabels);
+
+        apply.Lines.Clear();
+        apply.Fail(1, "The published profiles changed since the review.");
+        var refused = view.CheckForUpdates();
+        Assert.True(refused.BarButton("Update Profiles").IsDefault);
+        Click(refused.BarButton("Update Profiles"));
+        Assert.Contains(refused.Lines, l => l.Contains("changed since the review"));
+        Assert.Contains("node: 22 to 24", refused.Lines); // the review again
+        Assert.True(refused.BarButton("Update Profiles").IsEnabled);
+        Assert.False(refused.BarButton("Update Profiles").IsDefault);
 
         plan.Lines.Clear();
         plan.Print(Fixture("profile-refresh-current.json"));

@@ -189,7 +189,13 @@ public class ProfileEditTests
         Refused("acme_ecr needs an https", f => f.Apps[1].Repo = "file:///x");
         Refused("in the list twice", f => Add(f, "erpnext", "https://github.com/frappe/erpnext", "main"));
         Refused("not an app name", f => Add(f, "a b", "https://github.com/frappe/x", "main"));
-        Refused("x needs a branch", f => Add(f, "x", "https://github.com/frappe/x", "a#b"));
+        Refused("x needs a branch", f => Add(f, "x", "https://github.com/frappe/x", "a b"));
+        Refused("a '#'", f => Add(f, "x", "https://github.com/frappe/x#main", "main"));
+
+        var hash = Form();
+        Add(hash, "x", "https://github.com/frappe/x", "fix/#12"); // split at the first '#', and the address has none
+        Assert.Null(hash.Problem());
+        Assert.Equal(["--add", "x=https://github.com/frappe/x#fix/#12"], hash.Arguments());
 
         var half = Form();
         half.AddApp().Name = "hrms";
@@ -333,22 +339,34 @@ public class ProfileEditTests
     }
 
     [Fact]
-    public async Task WithoutAppsInShowAPlanWithNoChangeNamesThem()
+    public async Task ShowWithoutAppsSaysTheyAreNotKnownAndAsksNothingElse()
     {
         var (client, runner) = Cli();
         runner.On("profile", "show").Print(Lines("profile-show-no-apps.json"));
-        var plan = runner.On("profile", "edit").Print(Lines("profile-edit-plan-unchanged.json"));
         var run = Run(client, "mine");
         await run.LoadAsync(Ct);
-        Assert.Equal(["profile", "edit", "mine", "--plan", "--json"], runner.Runs[1].Args);
-        Assert.Equal(["erpnext", "acme_ecr"], run.Form!.Apps.Select(a => a.Name));
+        Assert.Single(runner.Runs);
+        Assert.True(run.IsForm);
+        Assert.False(run.AppsKnown);
+        Assert.Empty(run.Form!.Apps);
+    }
 
-        plan.Fail(1, "nothing to change");
-        var refused = Run(client, "mine");
-        await refused.LoadAsync(Ct);
-        Assert.True(refused.IsForm);
-        Assert.False(refused.AppsKnown);
-        Assert.Empty(refused.Form!.Apps);
+    [Fact]
+    public async Task APlainCopyUnderANewNameCanBeSaved()
+    {
+        var (client, runner) = Cli();
+        runner.On("profile", "show").Print(Lines("profile-show-imported.json"));
+        runner.On(a => a[1] == "edit" && a.Contains("--plan")).Print("""{"schema_version":1,"name":"shared","target":"copy","file":"/f/copy.toml","creates":true,"base":"v15-lts","changes":[],"apps":[],"unchanged":false,"digest":"DIGEST"}""".Replace("DIGEST", Digest));
+        runner.On(a => a[1] == "edit" && a.Contains("--yes")).Print(Lines("profile-edit-result.json"));
+        var run = Run(client, "shared");
+        await run.LoadAsync(Ct);
+        Assert.Equal(["erpnext"], run.Form!.Apps.Select(a => a.Name));
+        run.Form.SaveAs = "copy";
+        await run.ReviewAsync(Ct);
+        Assert.True(run.CanSave);
+        await run.SaveAsync(Ct);
+        Assert.Equal(["profile", "edit", "shared", "--as", "copy", "--expect", Digest, "--yes", "--json"], runner.Runs[^1].Args);
+        Assert.Equal(ProfileRunPhase.Done, run.Phase);
     }
 
     [Fact]
@@ -380,27 +398,56 @@ public class ProfileEditTests
 
     // --- refresh ---
 
+    private const string RefreshDigest = "7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e7c2e";
+
     [Fact]
-    public async Task RefreshPlansThenStores()
+    public async Task RefreshPlansThenStoresTheReviewedDigest()
     {
         var (client, runner) = Cli();
         runner.On("profile", "refresh", "--plan").Print(Lines("profile-refresh-available.json"));
-        var apply = runner.On("profile", "refresh", "--yes").Print(Lines("profile-refresh-updated.json"));
+        runner.On("profile", "refresh", "--expect").Print(Lines("profile-refresh-updated.json"));
         var run = new ProfileRefreshRun(client, new FakeWsl());
         await run.LoadAsync(Ct);
         Assert.Equal(["profile", "refresh", "--plan", "--json"], runner.Runs[0].Args);
         Assert.True(run.CanApply);
         await run.ApplyAsync(Ct);
-        Assert.Equal(["profile", "refresh", "--yes", "--json"], runner.Runs[1].Args);
+        Assert.Equal(["profile", "refresh", "--expect", RefreshDigest, "--yes", "--json"], runner.Runs[1].Args);
         Assert.Equal(ProfileRunPhase.Done, run.Phase);
-        Assert.False(run.StoredOtherChanges);
+    }
 
-        apply.Lines.Clear();
-        apply.Print(Lines("profile-refresh-updated.json")[0].Replace("\"to\":\"24\"", "\"to\":\"26\""));
-        var other = new ProfileRefreshRun(client, new FakeWsl());
-        await other.LoadAsync(Ct);
-        await other.ApplyAsync(Ct);
-        Assert.True(other.StoredOtherChanges);
+    [Fact]
+    public async Task ARefusedRefreshReadsThePlanAgainAndSaysWhy()
+    {
+        var (client, runner) = Cli();
+        var plan = runner.On("profile", "refresh", "--plan").Print(Lines("profile-refresh-available.json"));
+        var apply = runner.On("profile", "refresh", "--expect").Print("""{"schema_version":1,"exit":1,"error":"The published profiles changed since the review."}""").Fail(1).Hold();
+        var run = new ProfileRefreshRun(client, new FakeWsl());
+        await run.LoadAsync(Ct);
+        var applying = run.ApplyAsync(Ct);
+        await apply.Started.Task;
+        var newer = new string('a', 64);
+        plan.Lines.Clear();
+        plan.Print(Lines("profile-refresh-available.json")[0].Replace(RefreshDigest, newer).Replace("\"to\":\"24\"", "\"to\":\"26\""));
+        apply.Release();
+        await applying;
+        Assert.Equal(3, runner.Runs.Count);
+        Assert.Equal(ProfileRunPhase.Ready, run.Phase);
+        Assert.Contains("changed since the review", run.Error);
+        Assert.Equal((newer, "26"), (run.Plan!.Digest, run.Plan.Changes[0].Change.To));
+        Assert.True(run.CanApply);
+    }
+
+    [Fact]
+    public async Task AnUpdateWithoutADigestIsNotStored()
+    {
+        var (client, runner) = Cli();
+        runner.On("profile", "refresh").Print(Lines("profile-refresh-available.json")[0].Replace("\"" + RefreshDigest + "\"", "null"));
+        var run = new ProfileRefreshRun(client, new FakeWsl());
+        await run.LoadAsync(Ct);
+        Assert.True(run.HasUpdate);
+        Assert.False(run.CanApply);
+        await run.ApplyAsync(Ct);
+        Assert.Single(runner.Runs);
     }
 
     [Theory]
@@ -434,7 +481,7 @@ public class ProfileEditTests
         var again = new ProfileRefreshRun(client, new FakeWsl());
         await again.LoadAsync(Ct);
         await again.ApplyAsync(Ct);
-        Assert.Equal(ProfileRunPhase.Failed, again.Phase);
+        Assert.Equal(ProfileRunPhase.Ready, again.Phase);
         Assert.Contains("were not updated", again.Error);
     }
 }

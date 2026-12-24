@@ -584,4 +584,4 @@ One line per non obvious choice. The 0.8.0 spike that chose WPF over WinUI was d
 
 ## Edit and refresh profiles (#488)
 
-- **Edit sends only the flags for what the person changed, taken once at Review, and Save repeats them with the plan's digest.** The form never becomes a file in the tray. A refused save goes back to the form, because the plan may be out of date, and without a digest there is no Save. Save is not the default button and Back takes the focus, so a held Enter cannot save an unread plan. The apps come from `profile show`, else from a plan with no change.
+- **Edit sends only the flags for what the person changed, taken once at Review, and Save repeats them with the plan's digest.** The form never becomes a file in the tray. A refused save goes back to the form, because the plan may be out of date, and without a digest there is no Save. Save is not the default button and Back takes the focus, so a held Enter cannot save an unread plan. A refresh works the same way with its own digest, and a refusal there reads the plan again.

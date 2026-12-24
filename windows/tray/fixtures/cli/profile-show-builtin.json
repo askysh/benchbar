@@ -1,1 +1,1 @@
-{"schema_version":1,"cli_version":"0.9.1","name":"v15-lts","editable":false,"edit_blocked_reason":"built_in","values":{"base":"","description":"","site":"","scheduler":"","frappe_branch":"","erpnext_branch":"","node":"","python":""},"defaults":{"node":"24","python":"3.11"}}
+{"schema_version":1,"cli_version":"0.9.1","name":"v15-lts","editable":false,"edit_blocked_reason":"built_in","values":{"base":"","description":"","site":"","scheduler":"","frappe_branch":"","erpnext_branch":"","node":"","python":""},"defaults":{"node":"24","python":"3.11"},"apps":[]}

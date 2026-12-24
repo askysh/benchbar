@@ -91,7 +91,7 @@ public enum ProfileRefreshStatus { Unknown, Current, Available, Updated, Offline
 public sealed record ProfileDataChange(string Profile, ProfileKeyChange Change);
 
 /// <summary><c>profile refresh --plan --json</c>, and with <c>--yes</c> the same document after the write.</summary>
-public sealed record ProfileRefresh(ProfileRefreshStatus Status, string? DataDate, IReadOnlyList<ProfileDataChange> Changes, string? Error)
+public sealed record ProfileRefresh(ProfileRefreshStatus Status, string? DataDate, IReadOnlyList<ProfileDataChange> Changes, string? Error, string? Digest)
 {
     public static ProfileRefresh Parse(JsonObject o)
     {
@@ -106,7 +106,7 @@ public sealed record ProfileRefresh(ProfileRefreshStatus Status, string? DataDat
             "invalid" => ProfileRefreshStatus.Invalid,
             _ => ProfileRefreshStatus.Unknown,
         }, JsonRead.Str(o, "data_date"), ProfileEditJson.Objects(o, "changes").Select(c => new ProfileDataChange(ProfileEditJson.Text(c, "profile"),
-            new ProfileKeyChange(ProfileEditJson.Text(c, "key"), ProfileEditJson.Text(c, "from"), ProfileEditJson.Text(c, "to")))).ToList(), error);
+            new ProfileKeyChange(ProfileEditJson.Text(c, "key"), ProfileEditJson.Text(c, "from"), ProfileEditJson.Text(c, "to")))).ToList(), error, JsonRead.Str(o, "digest"));
     }
 
     /// <summary>Why this answer is a failure, or null when it is not one.</summary>
@@ -289,12 +289,13 @@ public static class ProfileEditRule
     /// <summary>A Python version, 3.10 or newer.</summary>
     public static bool IsPython(string text) => text.StartsWith("3.", StringComparison.Ordinal) && Number(text[2..]) >= OldestPythonMinor;
 
+    /// <summary>A <c>#</c> is fine: the CLI splits <c>APP=URL#BRANCH</c> at the first one, and an address has none.</summary>
     public static bool IsBranch(string text) => ProfileExportChoices.IsBranch(text) && !HasReserved(text);
 
     /// <summary>An https, ssh or user@host address without a login in it: the file is shared.</summary>
     public static bool IsRepo(string text)
     {
-        if (!ProfileSourceRule.IsGitUrl(text) || HasReserved(text)) return false;
+        if (!ProfileSourceRule.IsGitUrl(text) || HasReserved(text) || text.Contains('#')) return false;
         return !text.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || new Uri(text).UserInfo.Length == 0;
     }
 
@@ -305,7 +306,7 @@ public static class ProfileEditRule
     /// <summary>One line without a quote or a backslash: the profile reader knows no escapes.</summary>
     public static bool IsPlainText(string text) => !text.Any(c => char.IsControl(c) || c is '"' or '\\');
 
-    private static bool HasReserved(string text) => !IsPlainText(text) || text.Any(c => c is '#' or '|');
+    private static bool HasReserved(string text) => !IsPlainText(text) || text.Contains('|');
 
     private static int Number(string text) =>
         text.Length > 0 && text[0] != '0' && text.All(char.IsAsciiDigit) && int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0;
