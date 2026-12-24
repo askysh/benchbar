@@ -563,7 +563,7 @@ fl_team_profile_render() {
 
 # fl_write_atomic NEW FILE: FILE gets the bytes of NEW with one rename, so a reader never sees half
 # a file. A link (dotfiles) stays a link: the file it leads to is replaced. An existing file keeps its
-# mode, and one the person may not write is refused, as cp would.
+# mode, and one the person may not write is refused, as cp would. A new file is its owner's (0600).
 fl_write_atomic() {
   local new="$1" file="$2" link tmp i=0
   while [[ -L "$file" && "$i" -lt 20 ]]; do
@@ -576,7 +576,7 @@ fl_write_atomic() {
     [[ -w "$file" ]] || return 1
     cp -p "$file" "$tmp" || return 1
   fi
-  if cat "$new" >"$tmp" && mv -f "$tmp" "$file"; then return 0; fi
+  if ( umask 077; cat "$new" >"$tmp" ) && mv -f "$tmp" "$file"; then return 0; fi
   rm -f "$tmp"
   return 1
 }

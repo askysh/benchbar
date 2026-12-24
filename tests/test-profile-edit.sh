@@ -186,6 +186,10 @@ export BENCHBAR_PROFILE_PATH="$TMP_DIR/pathdir"
 refused profile_edit_path "comes from BENCHBAR_PROFILE_PATH" onpath --set site=x
 refused profile_edit_subscribed "https://github.com/acme/cfg" subbed --set site=x
 soft_asserts off; soft_checkpoint
+mkdir -p "$TMP_DIR/tmpd"
+TMPDIR="$TMP_DIR/tmpd" BENCHBAR_NONINTERACTIVE=1 run_fm profile edit shared --as mine --set site=mine.localhost
+assert_eq "1" "$CODE" "(nobody can answer) $OUT"; assert_no_file "$USER_DIR/mine.toml"
+[[ -z "$(ls "$TMP_DIR/tmpd")" ]] || fail "an edit that stopped left $(ls "$TMP_DIR/tmpd")"
 run_js profile edit shared --as mine --set site=mine.localhost --yes --json
 assert_eq "0" "$CODE" "$OUT $ERR"
 assert_eq "shared mine True $USER_DIR/mine.toml" "$(ex '" ".join(str(d[k]) for k in ("name", "target", "creates", "file"))')"

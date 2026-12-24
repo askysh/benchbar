@@ -26,6 +26,7 @@ PD_ERROR=""
 PD_CHANGES=""    # PROFILE\037KEY\037FROM\037TO per line
 PD_NEW=""        # the downloaded table, a temp file
 PD_SUM=""        # its sha256, once it passed
+PD_PREVIEW=""    # the download a dry run plans with, this process's own file
 
 fl_profile_data_drop() { [[ -z "$PD_NEW" ]] || rm -f "$PD_NEW"; PD_NEW=""; }
 
@@ -103,7 +104,7 @@ fl_profile_data_changes_text() {
 
 # fl_profile_data_auto: the refresh of install and doctor --fetch. It never fails and never asks.
 # A dry run stores nothing: the table it downloaded is this run's only (its phase scripts get the
-# file through FL_PROFILE_DATA_PREVIEW, and fl_profile_data_preview_drop takes it away at the end),
+# file through FL_PROFILE_DATA_PREVIEW, and fl_profile_data_on_exit takes it away at the end),
 # so its plan and its token are those of the real run. FL_PROFILE_DATA_NOTE is the line for the plan
 # when something changed.
 FL_PROFILE_DATA_NOTE=""
@@ -115,6 +116,7 @@ fl_profile_data_auto() {
     available)
       if [[ "${FL_DRY_RUN:-0}" == "1" ]]; then
         FL_PROFILE_DATA_NOTE="built in profile data: newer, used in this plan and stored by the real run: $(fl_profile_data_changes_text)"
+        PD_PREVIEW="$PD_NEW"
         FL_PROFILE_DATA_PREVIEW="$PD_NEW"; export FL_PROFILE_DATA_PREVIEW
         PD_NEW=""
         fl_profile_data_prime
@@ -132,7 +134,7 @@ fl_profile_data_auto() {
 # fl_profile_data_on_exit: the temp files, however the run ends (the exit trap)
 fl_profile_data_on_exit() {
   fl_profile_data_drop
-  [[ -z "${FL_PROFILE_DATA_NOTE:-}" || -z "${FL_PROFILE_DATA_PREVIEW:-}" ]] || rm -f "$FL_PROFILE_DATA_PREVIEW"
+  [[ -z "$PD_PREVIEW" ]] || rm -f "$PD_PREVIEW"
   return 0
 }
 

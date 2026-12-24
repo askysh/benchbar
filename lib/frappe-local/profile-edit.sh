@@ -35,6 +35,9 @@ fl__pe_cleanup() {
   PE_TMP=""
 }
 
+# fl_profile_edit_on_exit: the temp folder, however the run ends (the exit trap)
+fl_profile_edit_on_exit() { fl__pe_cleanup; }
+
 fl__pe_is_key() { [[ -n "$1" && " ${FL_PE_KEYS} " == *" $1 "* ]]; }
 
 # fl__pe_app_index NAME: PE_I, the index of the app in the profile as it is; 1 when it has none

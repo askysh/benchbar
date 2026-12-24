@@ -52,7 +52,8 @@ the apply tool with the same arguments and the token (the CLI form is
 - `benchbar_profile_create` writes a team profile from a bench;
   `benchbar_profile_remove_plan` / `benchbar_profile_remove` move an import
   or subscription aside. Adding a source of code (`profile import`,
-  `subscribe`, `update`) is the person's, in a terminal.
+  `subscribe`, `update`, `edit`) is the person's, in a terminal, and so is
+  `profile refresh` (newer versions for the built in profiles).
 - `benchbar_site_backup`, then `benchbar_site_restore_plan` /
   `benchbar_site_restore` (`new: true` for a copy of a site for QA,
   `no_migrate` to stop before migrate).

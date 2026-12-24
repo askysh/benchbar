@@ -219,7 +219,7 @@ fl_platform_load service
 if [[ "$FL_LEAN" == "1" ]]; then
   fl_pull_on_exit() { :; }; fl_share_on_exit() { :; }; fl_bench_redis_down() { :; }
   fl_sp_listener_stop() { :; }; fl_sudo_end() { :; }; fl_backups_keep_on_exit() { :; }
-  fl_lease_gate() { :; }; fl_profile_data_on_exit() { :; }
+  fl_lease_gate() { :; }; fl_profile_data_on_exit() { :; }; fl_profile_edit_on_exit() { :; }
 fi
 
 OPT_BENCH_DIR=""
@@ -445,6 +445,8 @@ fl_cleanup() {
   fl_facts_end
   # the downloaded profile table, when it was not stored
   fl_profile_data_on_exit
+  # the temp folder of a profile edit that stopped before its end
+  fl_profile_edit_on_exit
   # the temp logs of a long command, when a signal ended the run
   fl_tmp_cleanup
   # install --json and adopt --json: always the last line, after the lock is free
