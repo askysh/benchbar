@@ -10,12 +10,12 @@ namespace BenchBar.Tray.Tests;
 /// <summary>Edit, Customize and Check for Profile Updates (#488): offered only when the CLI lists the commands, every control named, the review before the save.</summary>
 public class ProfileEditViewTests
 {
-    private static (ProfilesView View, ScriptedStreamRunner Runner, List<string> Revealed) Page(bool commands = true)
+    private static (ProfilesView View, ScriptedStreamRunner Runner, List<string> Revealed) Page(bool commands = true, Func<string, string>? list = null)
     {
         SynchronizationContext.SetSynchronizationContext(null);
         var (services, runner) = ScriptedServices();
         runner.On("commands").Print(Fixture(commands ? "commands-profile-edit.json" : "commands.json"));
-        runner.On("profile", "list").Print(Fixture("profile-list.json"));
+        runner.On("profile", "list").Print(Fixture("profile-list.json").Select(list ?? (l => l)).ToArray());
         runner.On("list").Print(Fixture("scan-list.json"));
         var revealed = new List<string>();
         var view = new ProfilesView(services, new ViewWsl()) { ShowSheet = _ => { }, Distro = () => "Ubuntu", RevealWindowsPath = revealed.Add };
@@ -48,10 +48,37 @@ public class ProfileEditViewTests
         Assert.Equal("Customize...", Menu(view, "shared")[0].Header);
         Assert.Equal("Customize...", Menu(view, "acme")[0].Header);
         Assert.Equal(["Customize..."], Menu(view, "v15-lts").Select(i => i.Header));
-        Assert.False(Menu(view, "broken")[0].IsEnabled);
+        Assert.DoesNotContain(Menu(view, "broken"), i => (string)i.Header is "Edit..." or "Customize...");
         Assert.Equal(6, view.ButtonLabels.Count);
         Assert.Equal("Check for Profile Updates", view.BuildAddMenu().Items.OfType<MenuItem>().Last().Header);
         AssertEveryControlIsNamed(view);
+    });
+
+    [Fact]
+    public void AnOwnProfileThatDoesNotParseHasNoEditAndItsRowSaysWhy() => Sta.Run(() =>
+    {
+        const string error = "mine.toml:3: not supported: unknown key colour";
+        var (view, _, _) = Page(list: l => l.Contains("\"name\":\"mine\"") ? l.Replace("\"valid\":true,\"error\":null", "\"valid\":false,\"error\":\"" + error + "\",\"editable\":false,\"edit_blocked_reason\":null") : l);
+        Assert.False(Profile(view, "mine").Valid);
+        Assert.DoesNotContain(Menu(view, "mine"), i => (string)i.Header is "Edit..." or "Customize...");
+        Assert.Contains(error, view.Lines);
+    });
+
+    [Fact]
+    public void TheWarningsComeFirstInTheReviewAndAreReadWithTheButtons() => Sta.Run(() =>
+    {
+        var (view, runner, _) = Page();
+        runner.On("profile", "show").Print(Fixture("profile-show-cli.json"));
+        runner.On("profile", "edit").Print(Fixture("profile-edit-plan-cli.json").Select(l => l.Replace("\"warnings\":[]", "\"warnings\":[\"node and python make this a schema 3 file\"]")).ToArray());
+        var sheet = view.Edit(Profile(view, "mine"));
+        Box(sheet, "Node").Text = "28";
+        Click(sheet.BarButton("Review"));
+        const string warning = "Node and python make this a schema 3 file.";
+        var lines = sheet.Lines.ToList();
+        Assert.InRange(lines.IndexOf(warning), 0, lines.IndexOf("Node: 26 to 28") - 1);
+        Assert.Contains("Pinned commit of acme: not set any more (was 0123abc)", lines);
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(Walk(sheet).OfType<TextBlock>().Single(t => t.Text == warning)));
+        foreach (var label in new[] { "Back", "Save" }) Assert.StartsWith(warning + " No app you have comes from here yet", AutomationProperties.GetHelpText(sheet.BarButton(label)));
     });
 
     [Fact]
@@ -92,13 +119,13 @@ public class ProfileEditViewTests
         Assert.Equal(["profile", "edit", "mine", .. flags, "--plan", "--json"], runner.Runs[^1].Args);
         Assert.Equal(["Back", "Cancel", "Save"], sheet.ButtonLabels);
         Assert.False(sheet.BarButton("Save").IsDefault); // a held Enter does not save
-        Assert.Contains("node: 24 to 26", sheet.Lines);
+        Assert.Contains("Node: 24 to 26", sheet.Lines);
         Assert.Contains("Change acme_ecr: git@github.com:acme/acme_ecr.git @ release", sheet.Lines);
         Assert.Contains("Was: git@github.com:acme/acme_ecr.git @ main", sheet.Lines);
         Assert.Contains("Add hrms: https://github.com/other/hrms @ version-15", sheet.Lines);
-        Assert.Contains("Setting up a bench from this profile runs code from: github.com/acme, github.com/other", sheet.Lines);
-        Assert.Contains("New in this profile, so check that you trust them: github.com/other", sheet.Lines);
-        Assert.Contains("The comments in the file are not kept.", sheet.Lines);
+        Assert.Contains("The added and changed apps run code from here when a bench is set up: github.com/acme, github.com/other", sheet.Lines);
+        Assert.Contains("No app you have comes from here yet, so check that you trust it: github.com/other", sheet.Lines);
+        Assert.Single(sheet.Lines, l => l == "A comment that belongs to a line that goes is dropped with it."); // the CLI's warning, not said twice
 
         Click(sheet.BarButton("Back"));
         Assert.Equal("26", Box(sheet, "Node").Text);
@@ -133,7 +160,7 @@ public class ProfileEditViewTests
     public void ThePlanAndTheSaveShowThatTheyRun() => Sta.Run(() =>
     {
         var (view, runner, _) = Page();
-        runner.On("profile", "show").Print(Fixture("profile-show-no-apps.json"));
+        runner.On("profile", "show").Print(Fixture("profile-no-apps.json"));
         var plan = runner.On(a => a[1] == "edit" && a.Contains("--set")).Print(Fixture("profile-edit-plan.json"));
         var sheet = view.Edit(Profile(view, "mine"));
         Assert.Contains(Texts(sheet), t => t.StartsWith("The CLI did not list this profile's apps."));
@@ -155,7 +182,7 @@ public class ProfileEditViewTests
         var sheet = view.CheckForUpdates();
         Assert.Equal(["Cancel", "Update Profiles"], sheet.ButtonLabels);
         Assert.Contains("v15-lts", sheet.Lines);
-        Assert.Contains("node: 22 to 24", sheet.Lines);
+        Assert.Contains("Node: 22 to 24", sheet.Lines);
         AssertEveryControlIsNamed(sheet);
         Click(sheet.BarButton("Update Profiles"));
         Assert.Contains("Profiles are updated", sheet.Lines);
@@ -167,14 +194,15 @@ public class ProfileEditViewTests
         Assert.True(refused.BarButton("Update Profiles").IsDefault);
         Click(refused.BarButton("Update Profiles"));
         Assert.Contains(refused.Lines, l => l.Contains("changed since the review"));
-        Assert.Contains("node: 22 to 24", refused.Lines); // the review again
+        Assert.Contains("Node: 22 to 24", refused.Lines); // the review again
         Assert.True(refused.BarButton("Update Profiles").IsEnabled);
         Assert.False(refused.BarButton("Update Profiles").IsDefault);
 
         plan.Lines.Clear();
-        plan.Print(Fixture("profile-refresh-current.json"));
+        plan.Print(Fixture("profile-refresh-current.json")[0].Replace("\"error\":null", "\"error\":null,\"warnings\":[\"the published table differs\"]"));
         var current = view.CheckForUpdates();
         Assert.Contains("Profiles are up to date", current.Lines);
+        Assert.Contains("The published table differs.", current.Lines);
         Assert.Equal(["Close"], current.ButtonLabels);
 
         plan.Lines.Clear();

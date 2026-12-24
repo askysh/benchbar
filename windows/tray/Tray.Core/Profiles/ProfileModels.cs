@@ -45,6 +45,9 @@ public sealed record ProfileInfo(string Name, string Kind, string? Source, strin
     /// <summary><c>edit_blocked_reason</c>: <c>imported</c>, <c>subscribed</c>, <c>path</c> or <c>built_in</c> when it does not.</summary>
     public string? EditBlockedReason { get; init; }
 
+    /// <summary>The day a newer table of built in profiles was stored (<c>data_date</c> of the list, <c>YYYY-MM-DD</c>); null for this release's own and for a team profile.</summary>
+    public string? DataDate { get; init; }
+
     /// <summary>Edit changes the profile itself; Customize saves the changes as a new one.</summary>
     public bool IsEditable => Editable ?? Origin == ProfileOrigin.User;
 
@@ -77,7 +80,7 @@ public sealed record ProfileInfo(string Name, string Kind, string? Source, strin
     /// <summary>"built in", "local", "imported", "subscribed · acme/profiles".</summary>
     public string OriginText => Origin switch
     {
-        ProfileOrigin.Builtin => UiText.Get("ProfileOriginBuiltin"),
+        ProfileOrigin.Builtin => DataDate is { Length: > 0 } day ? UiText.Format("ProfileOriginBuiltinUpdated", day) : UiText.Get("ProfileOriginBuiltin"),
         ProfileOrigin.User => UiText.Get("ProfileOriginUser"),
         ProfileOrigin.Imported => UiText.Get("ProfileOriginImported"),
         ProfileOrigin.Path => UiText.Get("ProfileOriginPath"),
@@ -110,6 +113,7 @@ public static class ProfileListJson
         if (o["profiles"] is not JsonArray array)
             throw new FormatException("The profile list did not contain a profiles array.");
         var profiles = new List<ProfileInfo>();
+        var dataDate = JsonRead.Str(o, "data_source") == "refreshed" ? JsonRead.Str(o, "data_date") : null;
         foreach (var p in array.OfType<JsonObject>())
         {
             var name = JsonRead.Str(p, "name");
@@ -127,6 +131,7 @@ public static class ProfileListJson
                 Mariadb = JsonRead.Str(p, "mariadb"),
                 LinuxSupported = Flag(p, "linux_supported"),
                 UnsupportedReason = JsonRead.Str(p, "unsupported_reason"),
+                DataDate = JsonRead.Str(p, "kind") == "builtin" ? dataDate : null,
                 Editable = Flag(p, "editable"),
                 EditBlockedReason = JsonRead.Str(p, "edit_blocked_reason"),
             });

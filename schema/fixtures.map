@@ -58,8 +58,8 @@ windows/tray/fixtures/cli/logs-*.json             logs
 windows/tray/fixtures/cli/ports-check-*.json      portsCheck
 windows/tray/fixtures/cli/profile-list*.json      profileList
 windows/tray/fixtures/cli/profile-show*.json      profileShow
-windows/tray/fixtures/cli/profile-edit-plan*.json      profileEdit
-windows/tray/fixtures/cli/profile-refresh-plan*.json   profileRefresh
+windows/tray/fixtures/cli/profile-edit-*.json     profileEdit
+windows/tray/fixtures/cli/profile-refresh-*.json  profileRefresh
 windows/tray/fixtures/cli/sites-backups*.json     siteBackups
 windows/tray/fixtures/cli/sites-backup.json       siteBackup
 windows/tray/fixtures/cli/approvals*.json         approvalsList

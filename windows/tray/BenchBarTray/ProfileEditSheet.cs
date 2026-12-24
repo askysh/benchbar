@@ -104,7 +104,11 @@ internal sealed class EditProfileSheet : SheetWindow
         InFoot(() =>
         {
             if (_run.Phase == ProfileRunPhase.Loading) Busy(UiText.Get("ProfileEditPlanning"));
-            if (_run.Error is { } error) Ui.Live(Line(error, brush: Ui.CriticalBrush));
+            if (_run.Error is { } error)
+            {
+                var line = Line(error, brush: Ui.CriticalBrush);
+                if (_formTakesFocus) Ui.Announce(line); // once, not again with every letter typed after it
+            }
             if (form.Problem() is not { } problem) return;
             if (problem.Missing) Line(problem.Text, 12, 0.8);
             else Failure(problem.Text);
@@ -239,17 +243,32 @@ internal sealed class EditProfileSheet : SheetWindow
     private void DrawReview(ProfileEditPlan plan)
     {
         var saving = _run.Phase == ProfileRunPhase.Running;
+        var warnings = Warnings(plan);
         if (saving) Busy(UiText.Get("ProfileEditSaving"));
         if (plan.Unchanged) Headline(UiText.Get("ProfileNothingToChange"), UiText.Get("ProfileEditSame"));
         else
         {
-            Headline(plan.Creates ? UiText.Format("ProfileEditReviewNew", plan.Target) : UiText.Format("ProfileEditReviewTitle", plan.Target), plan.File);
+            var title = plan.Creates ? UiText.Format("ProfileEditReviewNew", plan.Target) : UiText.Format("ProfileEditReviewTitle", plan.Target);
+            Headline(title, plan.File);
+            foreach (var warning in warnings) Ui.Announce(Line(warning, brush: Ui.StepBrush(InstallStepStatus.Warning)));
             DrawChanges(plan);
             if (!_run.CanSave && !saving) Failure(UiText.Get("ProfileEditNoDigest"));
         }
         Bar(UiText.Get("ProfileEditBack"), _run.Back, enabled: !saving, left: true);
         Bar(plan.Unchanged ? UiText.Get("ProfileClose") : UiText.Get("Cancel"), () => End(false), cancel: true, enabled: !saving);
         if (!plan.Unchanged) Bar(UiText.Get("ProfileEditSave"), () => _run.SaveAsync().Forget(), primary: true, enabled: _run.CanSave, isDefault: false);
+        // Back has the focus and Save is the button that counts: a screen reader reads the warnings with both
+        foreach (var label in new[] { UiText.Get("ProfileEditBack"), UiText.Get("ProfileEditSave") }.Where(ButtonLabels.Contains))
+            AutomationProperties.SetHelpText(BarButton(label), string.Join(" ", warnings));
+    }
+
+    /// <summary>What the person should know before Save, first in the review. The CLI's own warnings say it when a comment goes.</summary>
+    private static List<string> Warnings(ProfileEditPlan plan)
+    {
+        var warnings = plan.Warnings.Select(ProfileEditText.Sentence).ToList();
+        if (plan.CommentsDropped && warnings.Count == 0) warnings.Add(UiText.Get("ProfileEditCommentsDropped"));
+        if (plan.NewOwners.Count > 0) warnings.Add(UiText.Format("ProfileEditNewOwners", string.Join(", ", plan.NewOwners)));
+        return warnings;
     }
 
     private void DrawChanges(ProfileEditPlan plan)
@@ -260,8 +279,6 @@ internal sealed class EditProfileSheet : SheetWindow
         if (plan.Apps.Where(a => a.IsUnchanged).Select(a => a.Name).ToList() is { Count: > 0 } same)
             Line(UiText.Format("ProfileEditAppsSame", string.Join(", ", same)), 12, 0.8);
         if (plan.RunsCodeFrom.Count > 0) Line(UiText.Format("ProfileEditRunsCode", string.Join(", ", plan.RunsCodeFrom)), margin: new Thickness(0, 8, 0, 6));
-        if (plan.NewOwners.Count > 0) Warn(UiText.Format("ProfileEditNewOwners", string.Join(", ", plan.NewOwners)));
-        if (plan.CommentsDropped) Warn(UiText.Get("ProfileEditCommentsDropped"));
         Note(UiText.Get("ProfileEditReviewNote"));
     }
 
@@ -278,8 +295,6 @@ internal sealed class EditProfileSheet : SheetWindow
         if (app.FromRepo is { Length: > 0 } || app.FromBranch is { Length: > 0 })
             Line(UiText.Format("ProfileEditAppWas", UiText.Format("ProfileAppAtBranch", app.FromRepo ?? app.Repo, app.FromBranch ?? app.Branch)), 12, 0.8, margin: new Thickness(16, 0, 0, 6));
     }
-
-    private void Warn(string text) => Line(text, brush: Ui.StepBrush(InstallStepStatus.Warning));
 
     private void DrawDone(ProfileEditPlan plan)
     {
@@ -323,19 +338,22 @@ internal sealed class RefreshProfilesSheet : SheetWindow
                 return;
             case ProfileRunPhase.Done:
                 Headline(UiText.Get("ProfileRefreshDone"), UiText.Get("ProfileRefreshDoneLine"));
+                Warnings();
                 Bar(UiText.Get("ProfileDone"), () => End(true), primary: true);
                 return;
         }
         if (_run.Plan is not { } plan) return;
-        if (_run.Error is { } refused) Ui.Live(Line(refused, brush: Ui.CriticalBrush));
+        if (_run.Error is { } refused) Ui.Announce(Line(refused, brush: Ui.CriticalBrush));
         if (!_run.HasUpdate)
         {
             Headline(UiText.Get("ProfileRefreshCurrent"), plan.DataDate is { Length: > 0 } date ? UiText.Format("ProfileRefreshDate", date) : null);
+            Warnings();
             Bar(UiText.Get("ProfileClose"), () => End(false), primary: true, cancel: true);
             return;
         }
         var running = _run.Phase == ProfileRunPhase.Running;
         if (running) Busy(UiText.Get("ProfileUpdating"));
+        Warnings();
         Changes(plan);
         if (!running && !_run.CanApply) Failure(UiText.Get("ProfileEditNoDigest"));
         Note(UiText.Get("ProfileRefreshNote"));
@@ -343,6 +361,11 @@ internal sealed class RefreshProfilesSheet : SheetWindow
         Bar(UiText.Get("ProfileRefreshApply"), () => _run.ApplyAsync().Forget(), primary: true, enabled: _run.CanApply,
             isDefault: _run.Error is null); // after a refusal the plan is a new one: a held Enter must not store it unread
     });
+
+    private void Warnings()
+    {
+        foreach (var warning in _run.Plan?.Warnings ?? []) Ui.Announce(Line(ProfileEditText.Sentence(warning), brush: Ui.StepBrush(InstallStepStatus.Warning)));
+    }
 
     private void Changes(ProfileRefresh refresh)
     {

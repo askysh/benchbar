@@ -44,7 +44,7 @@ public class ProfileEditTests
         Assert.Equal(("24", "3.11"), (mine.DefaultNode, mine.DefaultPython));
         Assert.Equal(["erpnext", "acme_ecr"], mine.Apps!.Select(a => a.Name));
         Assert.Equal("built_in", ProfileDetails.Parse(Doc("profile-show-builtin.json")).EditBlockedReason);
-        Assert.Null(ProfileDetails.Parse(Doc("profile-show-no-apps.json")).Apps);
+        Assert.Null(ProfileDetails.Parse(Doc("profile-no-apps.json")).Apps);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public class ProfileEditTests
         Assert.Equal(["a"], show.Apps!.Select(a => a.Name));
         var plan = ProfileEditPlan.Parse((JsonObject)JsonNode.Parse("""{"name":"a","changes":[{"key":"node","to":"26"},null]}""")!);
         Assert.Equal("a", plan.Target);
-        Assert.Equal("node: 26 (was not set)", Assert.Single(plan.Changes).Line);
+        Assert.Equal("Node: 26 (was not set)", Assert.Single(plan.Changes).Line);
         Assert.Empty(plan.Apps);
         Assert.Throws<FormatException>(() => ProfileDetails.Parse([]));
         Assert.Throws<FormatException>(() => ProfileEditPlan.Parse([]));
@@ -70,15 +70,69 @@ public class ProfileEditTests
     public void ThePlanGivesTheChangesTheAppsAndWhoseCodeRuns()
     {
         var plan = ProfileEditPlan.Parse(Doc("profile-edit-plan.json"));
-        Assert.Equal(["node: 24 to 26", "description: Mine (was not set)", "site: not set any more (was mine.localhost)"], plan.Changes.Select(c => c.Line));
+        Assert.Equal(["Node: 24 to 26", "Description: Mine (was not set)", "Site: not set any more (was mine.localhost)"], plan.Changes.Select(c => c.Line));
         Assert.Equal(["unchanged", "changed", "added"], plan.Apps.Select(a => a.Change));
         Assert.Equal("main", plan.Apps[1].FromBranch);
         Assert.Null(plan.Apps[1].FromRepo);
         Assert.Equal(["github.com/other"], plan.NewOwners);
         Assert.True(plan.CommentsDropped);
+        Assert.Equal(["a comment that belongs to a line that goes is dropped with it"], plan.Warnings);
         Assert.False(plan.Creates || plan.Unchanged);
         Assert.Equal(Digest, plan.Digest);
         Assert.True(ProfileEditPlan.Parse(Doc("profile-edit-plan-as.json")).Creates);
+    }
+
+    [Fact]
+    public void TheRecordedDocumentsOfTheCliAreRead()
+    {
+        var show = ProfileDetails.Parse(Doc("profile-show-cli.json"));
+        Assert.True(show.Editable);
+        Assert.Equal(new ProfileValues("v15-lts", "Acme ERP", "acme.localhost", "", "", "26", ""), show.Values);
+        Assert.Equal(("22", "3.11"), (show.DefaultNode, show.DefaultPython));
+        Assert.Equal([("erpnext", "version-15"), ("acme", "main")], show.Apps!.Select(a => (a.Name, a.Branch)));
+
+        var plan = ProfileEditPlan.Parse(Doc("profile-edit-plan-cli.json"));
+        Assert.Equal(["Scheduler: not set any more (was off)", "Node: 26 to 28", "Pinned commit of acme: not set any more (was 0123abc)"], plan.Changes.Select(c => c.Line));
+        Assert.Equal(["unchanged", "changed", "added"], plan.Apps.Select(a => a.Change));
+        Assert.Equal(["github.com/acme"], plan.NewOwners);
+        Assert.Empty(plan.Warnings);
+        Assert.False(plan.Unchanged);
+        Assert.NotEmpty(ProfileRun.ExpectArgs(plan.Digest));
+
+        var refresh = ProfileRefresh.Parse(Doc("profile-refresh-plan-cli.json"));
+        Assert.Equal(ProfileRefreshStatus.Available, refresh.Status);
+        Assert.Equal("Node: 22 to 28", Assert.Single(refresh.Changes).Change.Line);
+        Assert.NotEmpty(ProfileRun.ExpectArgs(refresh.Digest));
+        Assert.Null(refresh.Problem);
+        Assert.Empty(refresh.Warnings);
+    }
+
+    [Theory]
+    [InlineData("schema", "Profile file format")]
+    [InlineData("frappe_commit", "Pinned commit of Frappe")]
+    [InlineData("erpnext_commit", "Pinned commit of ERPNext")]
+    [InlineData("apps.acme.commit", "Pinned commit of acme")]
+    [InlineData("apps.a.commit.b.access", "Repository access of a.commit.b")]
+    [InlineData("mariadb", "MariaDB")]
+    [InlineData("apps..commit", "apps..commit")]
+    [InlineData("later_key", "later_key")]
+    public void AKeyThatIsNoFieldOfTheFormHasAReadableLabel(string key, string label) => Assert.Equal(label, new ProfileKeyChange(key, "1", "3").Label);
+
+    [Theory]
+    [InlineData("a comment goes", "A comment goes.")]
+    [InlineData("acme: /home/a/x is a local path", "acme: /home/a/x is a local path.")]
+    [InlineData("Done.", "Done.")]
+    [InlineData(" ", "")]
+    public void AWarningReadsAsASentence(string text, string sentence) => Assert.Equal(sentence, ProfileEditText.Sentence(text));
+
+    [Fact]
+    public void TheListSaysWhenTheBuiltInProfilesWereUpdated()
+    {
+        const string rows = "\"profiles\":[{\"name\":\"v15-lts\",\"kind\":\"builtin\"},{\"name\":\"mine\",\"kind\":\"team\",\"source\":\"user\"}]}";
+        string[] Origins(string top) => ProfileListJson.Parse((JsonObject)JsonNode.Parse("{" + top + rows)!).Select(p => p.OriginText).ToArray();
+        Assert.Equal(["built in, updated 2026-12-24", "local"], Origins("\"data_source\":\"refreshed\",\"data_date\":\"2026-12-24\","));
+        Assert.Equal(["built in", "local"], Origins("\"data_source\":\"bundled\",\"data_date\":null,"));
+        Assert.Equal(["built in", "local"], Origins(""));
     }
 
     [Fact]
@@ -87,12 +141,13 @@ public class ProfileEditTests
         var old = Profiles(); // recorded before the fields existed: the origin decides
         Assert.Equal(["mine"], old.Where(p => p.IsEditable).Select(p => p.Name));
         Assert.False(old.Single(p => p.Name == "broken").CanEditOrCustomize);
-        var doc = (JsonObject)JsonNode.Parse("""{"profiles":[{"name":"a","source":"user","editable":false,"edit_blocked_reason":"path"},{"name":"b","source":"user","editable":true},{"name":"c","shadowed_by":"/x/c.toml"}]}""")!;
+        var doc = (JsonObject)JsonNode.Parse("""{"profiles":[{"name":"a","source":"user","editable":false,"edit_blocked_reason":"path"},{"name":"b","source":"user","editable":true},{"name":"c","shadowed_by":"/x/c.toml"},{"name":"d","source":"user","valid":false,"error":"d.toml:3: unknown key","editable":false,"edit_blocked_reason":null}]}""")!;
         var rows = ProfileListJson.Parse(doc);
         Assert.False(rows[0].IsEditable);
         Assert.Equal("path", rows[0].EditBlockedReason);
         Assert.True(rows[1].IsEditable && rows[1].CanEditOrCustomize);
         Assert.False(rows[2].CanEditOrCustomize); // its name means the other file
+        Assert.False(rows[3].IsEditable || rows[3].CanEditOrCustomize); // it does not parse
     }
 
     // --- the form ---
@@ -342,7 +397,7 @@ public class ProfileEditTests
     public async Task ShowWithoutAppsSaysTheyAreNotKnownAndAsksNothingElse()
     {
         var (client, runner) = Cli();
-        runner.On("profile", "show").Print(Lines("profile-show-no-apps.json"));
+        runner.On("profile", "show").Print(Lines("profile-no-apps.json"));
         var run = Run(client, "mine");
         await run.LoadAsync(Ct);
         Assert.Single(runner.Runs);
@@ -435,6 +490,30 @@ public class ProfileEditTests
         Assert.Contains("changed since the review", run.Error);
         Assert.Equal((newer, "26"), (run.Plan!.Digest, run.Plan.Changes[0].Change.To));
         Assert.True(run.CanApply);
+    }
+
+    [Fact]
+    public async Task AWarningOfTheRefreshIsKept()
+    {
+        var (client, runner) = Cli();
+        runner.On("profile", "refresh").Print(Lines("profile-refresh-current.json")[0].Replace("\"error\":null", "\"error\":null,\"warnings\":[\"the published table differs\"]"));
+        var run = new ProfileRefreshRun(client, new FakeWsl());
+        await run.LoadAsync(Ct);
+        Assert.False(run.HasUpdate);
+        Assert.Equal(["the published table differs"], run.Plan!.Warnings);
+    }
+
+    [Fact]
+    public async Task ATableThatCouldNotBeStoredIsReviewedAgainWithTheReason()
+    {
+        var (client, runner) = Cli();
+        runner.On("profile", "refresh", "--plan").Print(Lines("profile-refresh-available.json"));
+        runner.On("profile", "refresh", "--expect").Print(Lines("profile-refresh-available.json")[0].Replace("\"error\":null", "\"error\":\"the disk is full\"")).Fail(1);
+        var run = new ProfileRefreshRun(client, new FakeWsl());
+        await run.LoadAsync(Ct);
+        await run.ApplyAsync(Ct);
+        Assert.Equal(ProfileRunPhase.Ready, run.Phase);
+        Assert.Contains("the disk is full", run.Error);
     }
 
     [Fact]

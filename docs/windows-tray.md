@@ -281,8 +281,8 @@ file path for import or export is converted with `wslpath`.
 Python, site, description, branches and apps. A built in, imported or
 subscribed profile has **Customize...** instead, which saves your changes as
 a new profile under a name you give. **Review** shows the plan of
-`benchbar.exe profile edit`: each change, the apps, and whose code runs when
-a bench is set up from the profile. **Save** writes exactly that plan, and
+`benchbar.exe profile edit`: its warnings first, then each change, the apps,
+and whose code runs when a bench is set up from the profile. **Save** writes exactly that plan, and
 when the file changed after the review nothing is saved and you review it
 again. No bench changes. **Add Profile > Check for Profile Updates** looks
 for newer versions in the built in profiles without a new release

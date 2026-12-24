@@ -6082,13 +6082,13 @@ BenchBar opens again after you sign in and carries on with the setup.</value>
     <value>Apps that stay as they are: {0}</value>
   </data>
   <data name="ProfileEditRunsCode" xml:space="preserve">
-    <value>Setting up a bench from this profile runs code from: {0}</value>
+    <value>The added and changed apps run code from here when a bench is set up: {0}</value>
   </data>
   <data name="ProfileEditNewOwners" xml:space="preserve">
-    <value>New in this profile, so check that you trust them: {0}</value>
+    <value>No app you have comes from here yet, so check that you trust it: {0}</value>
   </data>
   <data name="ProfileEditCommentsDropped" xml:space="preserve">
-    <value>The comments in the file are not kept.</value>
+    <value>A comment that belongs to a line that goes is dropped with it.</value>
   </data>
   <data name="ProfileEditReviewNote" xml:space="preserve">
     <value>Saving writes the profile file only. The benches set up from it are not changed.</value>
@@ -6152,5 +6152,50 @@ BenchBar opens again after you sign in and carries on with the setup.</value>
   </data>
   <data name="ProfileRefreshDoneLine" xml:space="preserve">
     <value>For a bench you have, benchbar doctor shows what differs.</value>
+  </data>
+  <data name="ProfileKeyScheduler" xml:space="preserve">
+    <value>Scheduler</value>
+  </data>
+  <data name="ProfileKeySchema" xml:space="preserve">
+    <value>Profile file format</value>
+  </data>
+  <data name="ProfileKeyCommit" xml:space="preserve">
+    <value>Pinned commit of {0}</value>
+  </data>
+  <data name="ProfileKeyAccess" xml:space="preserve">
+    <value>Repository access of {0}</value>
+  </data>
+  <data name="ProfileKeyMariadb" xml:space="preserve">
+    <value>MariaDB</value>
+  </data>
+  <data name="ProfileKeyLabel" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ProfileKeyStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="ProfileKeySupportEnd" xml:space="preserve">
+    <value>Supported until</value>
+  </data>
+  <data name="ProfileKeyDefault" xml:space="preserve">
+    <value>Default profile</value>
+  </data>
+  <data name="ProfileKeyMariadbMin" xml:space="preserve">
+    <value>Oldest MariaDB</value>
+  </data>
+  <data name="ProfileKeyMariadbMax" xml:space="preserve">
+    <value>Newest MariaDB</value>
+  </data>
+  <data name="ProfileKeyBenchMin" xml:space="preserve">
+    <value>Oldest bench command</value>
+  </data>
+  <data name="ProfileValueOn" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="ProfileValueOff" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="ProfileOriginBuiltinUpdated" xml:space="preserve">
+    <value>built in, updated {0}</value>
   </data>
 </root>

@@ -197,6 +197,7 @@ public sealed class ProfileRefreshRun : ProfileRun
         else if (result!.Status == ProfileRefreshStatus.Available) await ReviewAsync(UiText.Get("ProfileRefreshNotStored"), ct).ConfigureAwait(true);
         else
         {
+            Plan = result;
             Phase = ProfileRunPhase.Done;
             Raise();
         }
@@ -224,6 +225,6 @@ public sealed class ProfileRefreshRun : ProfileRun
         Error = null;
         Raise();
         var result = await Cli.RunJsonAsync(args, null, CliTimeouts.Plan, ProfileRefresh.Parse, ct).ConfigureAwait(true);
-        return (result.Value, result.Value?.Problem ?? (result.Ok ? null : result.Done?.Explained ?? result.Error ?? UiText.Get("ProfileCommandFailed")));
+        return (result.Value, result.Value?.Problem ?? (result.Ok ? null : result.Done?.Explained ?? result.Value?.Error ?? result.Error ?? UiText.Get("ProfileCommandFailed")));
     }
 }
