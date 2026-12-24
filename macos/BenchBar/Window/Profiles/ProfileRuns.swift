@@ -278,12 +278,9 @@ final class ProfileEditRun {
         phase = .loading
         do {
             let detail = try await client.profileDetail(profile.name)
-            var values = detail.values
-            // a copy of a built in profile is based on it
-            if profile.origin == .builtin && values.base.isEmpty { values.base = profile.name }
             let newName = creates ? ProfileEditDraft.suggestedName(for: profile.name, taken: takenNames) : ""
             defaults = detail.defaults
-            draft = ProfileEditDraft(creates: creates, newName: newName, values: values, apps: detail.apps)
+            draft = ProfileEditDraft(creates: creates, newName: newName, values: detail.values, apps: detail.apps)
             loaded = true
             phase = .ready
         } catch {

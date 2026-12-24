@@ -342,6 +342,12 @@ nonisolated extension ProfileInfo {
         }
     }
 
+    /// The row's tag: a built in profile also says since when it is newer than this BenchBar's.
+    func originTag(dataDate: String?) -> String {
+        guard origin == .builtin, let dataDate, !dataDate.isEmpty else { return originText }
+        return String(localized: "built in, updated \(dataDate)")
+    }
+
     var canExport: Bool { isTeam && valid }
     var canCheck: Bool { isTeam && valid }
     var canUpdate: Bool { origin == .imported || origin == .subscribed }

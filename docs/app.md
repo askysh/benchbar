@@ -449,7 +449,8 @@ Report a Bug and Check for Updates are in the Help and app menus too.
 In the sidebar, below the benches:
 
 - **Team Profiles**: every profile with where it comes from (built in,
-  local, imported, subscribed), a badge when a subscription is behind and
+  local, imported, subscribed; a built in one says `updated` and the day
+  while newer versions of it are in use), a badge when a subscription is behind and
   a warning when another file with the same name hides one. The **Add
   Profile** menu has **Create from Bench…**, **Import…** (a `.toml` file
   or an https link; or drop the file on the page) and **Subscribe to a

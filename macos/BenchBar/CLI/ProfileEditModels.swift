@@ -9,7 +9,8 @@ nonisolated extension ProfileInfo {
     /// `editable` is the CLI's word, and without it only a profile the person wrote counts.
     var editsInPlace: Bool { editable ?? (origin == .user) }
 
-    /// A shadowed file is not the one its name leads to, and one that does not parse has nothing to prefill.
+    /// False for a file that does not parse (nothing to prefill; its own error says why) and for a
+    /// shadowed one, which is not the file its name leads to.
     var canEdit: Bool { valid && shadowedBy == nil }
 }
 
@@ -90,7 +91,8 @@ nonisolated struct ProfileEditPlan: Codable, Sendable, Equatable {
     /// The hosts and owners whose code an install runs ("github.com/acme").
     var runsCodeFrom: [String]
     var newOwners: [String]?
-    var commentsDropped: Bool?
+    /// Sentences for the person: what the edit means beyond its values (comments that go, a file an older benchbar refuses).
+    var warnings: [String]?
     var unchanged: Bool
     /// Save passes it back with `--expect`, so only the reviewed edit is written.
     var digest: String?
@@ -103,20 +105,11 @@ nonisolated struct ProfileEditPlan: Codable, Sendable, Equatable {
         var id: String { key }
     }
 
-    nonisolated enum AppChange: String, Codable, Sendable {
-        case unchanged, added, changed, dropped, unknown
-
-        init(from decoder: Decoder) throws {
-            let raw = try decoder.singleValueContainer().decode(String.self)
-            self = AppChange(rawValue: raw) ?? .unknown
-        }
-    }
-
     nonisolated struct App: Codable, Sendable, Equatable, Identifiable {
         var name: String
         var repo: String?
         var branch: String?
-        var change: AppChange
+        var change: ProfileAppChange
         var fromRepo: String?
         var fromBranch: String?
 
@@ -130,15 +123,25 @@ nonisolated struct ProfileEditPlan: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, target, file, creates, base, changes, apps, unchanged, digest
+        case name, target, file, creates, base, changes, apps, warnings, unchanged, digest
         case schemaVersion = "schema_version"
         case runsCodeFrom = "runs_code_from"
         case newOwners = "new_owners"
-        case commentsDropped = "comments_dropped"
     }
 }
 
-/// `profile edit NAME ... --expect DIGEST --yes --json`, in the shape of `profile update --yes --json`.
+/// What an edit does to one app. Not nested in the plan: schema/models.map checks a struct whose
+/// fields are read by `init(from:)` another way, and would take this one for the plan's.
+nonisolated enum ProfileAppChange: String, Codable, Sendable {
+    case unchanged, added, changed, dropped, unknown
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = ProfileAppChange(rawValue: raw) ?? .unknown
+    }
+}
+
+/// `profile edit NAME ... --expect DIGEST --yes --json`: the plan's document with `applied`.
 nonisolated struct ProfileEditResult: Codable, Sendable, Equatable {
     var schemaVersion: Int
     var applied: Bool?
@@ -312,23 +315,23 @@ nonisolated private extension String {
 
 // MARK: refresh
 
+nonisolated enum ProfileRefreshStatus: String, Codable, Sendable {
+    case current, available, updated, offline, invalid, unknown
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = ProfileRefreshStatus(rawValue: raw) ?? .unknown
+    }
+}
+
 /// `profile refresh --plan --json`, and the same document after `--yes`.
 nonisolated struct ProfileRefresh: Codable, Sendable, Equatable {
     var schemaVersion: Int
-    var status: Status
+    var status: ProfileRefreshStatus
     var changes: [Change]
     var error: String?
     /// The plan's, for `--expect`: only the data that was reviewed is stored.
     var digest: String?
-
-    nonisolated enum Status: String, Codable, Sendable {
-        case current, available, updated, offline, invalid, unknown
-
-        init(from decoder: Decoder) throws {
-            let raw = try decoder.singleValueContainer().decode(String.self)
-            self = Status(rawValue: raw) ?? .unknown
-        }
-    }
 
     nonisolated struct Change: Codable, Sendable, Equatable, Identifiable {
         var profile: String

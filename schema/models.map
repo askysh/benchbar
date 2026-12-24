@@ -25,6 +25,10 @@ swift macos/BenchBar/CLI/Models.swift AppList appList
 swift macos/BenchBar/CLI/Models.swift ProfileInfo profile
 swift macos/BenchBar/CLI/Models.swift AppBundle bundle
 swift macos/BenchBar/CLI/Models.swift ProfileList profileList
+swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileDetail profileShow
+swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan profileEdit
+swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditResult profileEdit
+swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileRefresh profileRefresh
 swift macos/BenchBar/CLI/PendingOperation.swift PendingOperation pendingOperation
 swift macos/BenchBar/CLI/PendingOperation.swift PendingOperation.Step pendingStep
 swift macos/BenchBar/CLI/PortModels.swift PortCheck portsCheck
@@ -86,7 +90,12 @@ skipfile macos/BenchBar/CLI/RestorePlan.swift no definition yet: site restore pl
 skipfile macos/BenchBar/CLI/SiteAddPlan.swift no definition yet: site add plan
 skipfile macos/BenchBar/CLI/OpenAs.swift no definition yet: open-as
 skipfile macos/BenchBar/CLI/ProfileModels.swift no definition yet: profile sharing documents
-skipfile macos/BenchBar/CLI/ProfileEditModels.swift no definition yet: profile show, edit and refresh documents
+skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileValues an inline object of profileShow: values
+skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileDefaults an inline object of profileShow: defaults
+skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileDetail.App an inline object of profileShow: apps[]
+skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan.ValueChange an inline object of profileEdit: changes[]
+skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan.App an inline object of profileEdit: apps[]
+skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileRefresh.Change an inline object of profileRefresh: changes[]
 skip macos/BenchBar/CLI/Models.swift Skipped not a document: moves a list reader past a bad entry
 skip macos/BenchBar/CLI/Models.swift BenchScan no definition yet: scan
 skip macos/BenchBar/CLI/Models.swift SchemaProbe reads schema_version only

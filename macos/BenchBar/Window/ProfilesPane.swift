@@ -180,7 +180,7 @@ struct ProfilesPane: View {
             VStack(alignment: .leading, spacing: WindowMetrics.lineSpacing) {
                 HStack(spacing: 6) {
                     Text(profile.name).font(.body.weight(.medium))
-                    Tag(text: profile.originText, color: profile.origin == .subscribed ? .indigo : .secondary)
+                    Tag(text: profile.originTag(dataDate: workbench.profileDataDate), color: profile.origin == .subscribed ? .indigo : .secondary)
                     if let base = profile.base { Tag(text: String(localized: "based on \(base)"), color: .secondary) }
                     if let outdated = profile.subscription?.outdatedText { Tag(text: outdated, color: .orange) }
                 }
@@ -198,7 +198,7 @@ struct ProfilesPane: View {
             Spacer()
             if profile.isTeam {
                 menu(profile)
-            } else if workbench.offersProfileEdit {
+            } else if offersEdit(profile) {
                 MoreMenu(help: String(localized: "Customize \(profile.name)")) { editButton(profile) }
             }
         }
@@ -209,13 +209,14 @@ struct ProfilesPane: View {
         Button(profile.editsInPlace ? String(localized: "Edit…") : String(localized: "Customize…")) {
             sheet = .edit(ProfileEditRun(profile: profile, workbench: workbench))
         }
-        .disabled(!profile.canEdit)
     }
 
+    private func offersEdit(_ profile: ProfileInfo) -> Bool { workbench.offersProfileEdit && profile.canEdit }
+
     private func menu(_ profile: ProfileInfo) -> some View {
-        MoreMenu(help: workbench.offersProfileEdit ? String(localized: "Edit, export, update, check or remove \(profile.name)")
+        MoreMenu(help: offersEdit(profile) ? String(localized: "Edit, export, update, check or remove \(profile.name)")
                                                    : String(localized: "Export, update, check or remove \(profile.name)")) {
-            if workbench.offersProfileEdit { editButton(profile) }
+            if offersEdit(profile) { editButton(profile) }
             Button("Export…") { sheet = .export(ProfileExportRun(name: profile.name, workbench: workbench)) }
                 .disabled(!profile.canExport)
             if profile.canUpdate {
