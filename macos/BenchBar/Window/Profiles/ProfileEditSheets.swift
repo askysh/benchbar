@@ -125,6 +125,7 @@ struct EditProfileSheet: View {
                     .accessibilityLabel("Name of the new app")
             } else {
                 Text(value.name).font(.body.weight(.medium)).strikethrough(value.dropped)
+                    .foregroundStyle(value.dropped ? .secondary : .primary)
                     .lineLimit(1).truncationMode(.middle).help(value.name)
                     .frame(width: 120, alignment: .leading)
             }
@@ -136,18 +137,21 @@ struct EditProfileSheet: View {
                 .frame(width: 120)
                 .disabled(value.dropped)
                 .accessibilityLabel("Branch of \(name)")
-            if value.isAdded {
-                Button("Remove") { run.removeApp(value) }
-                    .accessibilityLabel("Remove \(name)")
-            } else {
-                Button(value.dropped ? String(localized: "Keep") : String(localized: "Drop")) { app.wrappedValue.dropped.toggle() }
-                    .accessibilityLabel(value.dropped ? String(localized: "Keep \(name) in the profile") : String(localized: "Drop \(name) from the profile"))
+            // one width for both, so the fields of every row line up
+            Group {
+                if value.isAdded {
+                    Button("Remove") { run.removeApp(value) }
+                        .accessibilityLabel("Remove \(name)")
+                } else {
+                    Button(value.dropped ? String(localized: "Keep") : String(localized: "Drop")) { app.wrappedValue.dropped.toggle() }
+                        .accessibilityLabel(value.dropped ? String(localized: "Keep \(name) in the profile") : String(localized: "Drop \(name) from the profile"))
+                }
             }
+            .frame(width: 76, alignment: .trailing)
         }
         .labelsHidden()
         .textFieldStyle(.roundedBorder)
         .autocorrectionDisabled()
-        .opacity(value.dropped ? 0.55 : 1)
     }
 }
 
