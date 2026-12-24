@@ -563,9 +563,13 @@ fl_team_profile_render() {
 
 # fl_write_atomic NEW FILE: FILE gets the bytes of NEW with one rename, so a reader never sees half
 # a file. A link (dotfiles) stays a link: the file it leads to is replaced. An existing file keeps its
-# mode, and one the person may not write is refused, as cp would. A new file is its owner's (0600).
+# mode, and one the person may not write is refused, as cp would. A new file in the person's own config
+# folder or the state folder is its owner's (0600); any other one is for a team (a lockfile, an export)
+# and gets the mode the umask gives.
 fl_write_atomic() {
-  local new="$1" file="$2" link tmp i=0
+  local new="$1" file="$2" link tmp i=0 mask
+  mask="$(umask)"
+  case "$file" in "$(fl_profile_config_dir)"/*|"${FL_STATE_DIR:-/nonexistent}"/*) mask=077 ;; esac
   while [[ -L "$file" && "$i" -lt 20 ]]; do
     link="$(readlink "$file")" || return 1
     [[ "$link" == /* ]] || link="$(dirname "$file")/${link}"
@@ -576,7 +580,7 @@ fl_write_atomic() {
     [[ -w "$file" ]] || return 1
     cp -p "$file" "$tmp" || return 1
   fi
-  if ( umask 077; cat "$new" >"$tmp" ) && mv -f "$tmp" "$file"; then return 0; fi
+  if ( umask "$mask"; cat "$new" >"$tmp" ) && mv -f "$tmp" "$file"; then return 0; fi
   rm -f "$tmp"
   return 1
 }

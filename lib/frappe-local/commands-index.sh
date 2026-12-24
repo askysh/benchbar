@@ -235,5 +235,5 @@ FL_CMDF_approvals=' --json'
 FL_CMDF_approve=' --yes --json'
 FL_CMDF_reject=' --json'
 FL_CMDF_notices=' --json --dismiss= --all'
-FL_CMD_TABLE_BYTES=70920
+FL_CMD_TABLE_BYTES=70980
 FL_CMD_INDEXED=1

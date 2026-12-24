@@ -179,7 +179,7 @@ profiles. `--plan` stores nothing and exits 0 whatever it finds.
 
 | Field | Type | Notes |
 |---|---|---|
-| `status` | string | `current` (nothing newer), `available` (`--plan` only), `updated` (stored), `offline` (not downloaded) or `invalid` (downloaded and refused) |
+| `status` | string | `current` (no table with a higher revision than the one in use), `available` (`--plan` only), `updated` (stored), `offline` (not downloaded) or `invalid` (downloaded and refused) |
 | `data_source`, `data_date` | string, string or null | the table in use after this run, as in [`profile list --json`](#benchbar-profile-list---json) |
 | `changes` | array | what differs from the table in use: `profile`, `key` (`python`, `node`, `mariadb`, or a column of the table), `from` and `to` (`""` in a profile that is new) |
 | `digest` | string or null | SHA-256 of the published table; `null` when there is nothing to apply |

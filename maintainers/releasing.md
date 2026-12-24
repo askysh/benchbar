@@ -84,22 +84,32 @@ commit that did.
 
 ## Fixing a profile without a release
 
-`benchbar profile refresh`, `benchbar install` and `benchbar doctor --fetch`
-read `config/release-profiles.tsv` from `main`, so a merge there reaches every
+`benchbar profile refresh` and `benchbar install` read
+`config/release-profiles.tsv` from `main`, so a merge there reaches every
 user of a version that has the command (0.9.1 and newer), with no release. Use
 it when a built in profile is wrong or about to break: Homebrew disables a
 formula, a Node reaches its end.
 
-1. Branch from `main`. Change only `config/release-profiles.tsv`; docs and a
-   changelog fragment may go with it, nothing else. The columns stay as they
-   are: a CLI refuses a table whose header is not the one it knows, so a new
-   column needs a release. A new value of `status` does too.
+1. Branch from `main`. Change the row in `config/release-profiles.tsv` and
+   give it the next `revision`: the largest one in the table plus one. The
+   largest revision is the table's, and a CLI takes a table only when it is
+   higher than the one it has, so without it nobody gets the change. Then
+   `scripts/check-profile-revisions.sh origin/main` says so if it is missing.
+   Docs may go with it, but **no changelog fragment**: `next-release` may have
+   folded its fragments already, and one that arrives with `main` makes the
+   release refuse. Put the note in a pull request to `next-release`. The
+   columns stay as they are: a CLI refuses a table whose header is not the one
+   it knows, so a new column needs a release. A new value of `status` does too.
 2. `scripts/check-profile-formulae.sh` on a Mac says whether Homebrew keeps
    the formulae. Try the table on a throwaway bench: `install` of a checkout
-   with the change, then `doctor`.
+   with the change, then `doctor`. The install looks at `main` too; the
+   checkout's higher revision keeps the table under test in use (with
+   `--offline` it does not look at all).
 3. Open the pull request against `main`. CI runs the whole suite for it
    (`config/` is code to `scripts/ci-plan.sh`); `tests/test-profile-data.sh`
-   holds the file to the rules the CLI checks it with. Merge when "CI result"
+   holds the file to the rules the CLI checks it with, and
+   `tests/test-profile-revisions.sh` compares it with the last release when the
+   clone has the tag. Merge when "CI result"
    is green: what is on `main` is live within minutes.
 4. `auto-tag.yml` sees no new version and starts no release (a notice, by
    `scripts/docs-only.sh --or-profile-data`). `benchbar profile refresh` on
@@ -108,7 +118,9 @@ formula, a Node reaches its end.
    fix (step 6 below). That merge is code to CI, so it needs its own green
    "CI result" and its own "Real install result (macOS)": the gate does not
    walk past it. To have the change on `next-release` earlier, open the same
-   change there too.
+   change, with the same revision, there too. When `next-release` has changed
+   the table meanwhile the merge conflicts: bring the row over by pull request
+   with a revision above both.
 
 A wrong table is put right the same way: a second pull request. A CLI that
 cannot use the published one keeps the one it has.

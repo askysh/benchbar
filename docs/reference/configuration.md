@@ -26,12 +26,14 @@ Each profile accepts a range of MariaDB servers: 10.6 to 10.11 for
 `v15-lts`, 10.6 to 11.8 for `v16-lts`. A v16 bench shares the
 `mariadb@10.11` server a v15 bench runs, so one MariaDB serves every
 bench. The profiles are defined in `config/release-profiles.tsv`. A newer
-table can come without a new BenchBar: `benchbar profile refresh`, `benchbar
-install` and `benchbar doctor --fetch` fetch it from the main branch and keep
-it in the state folder (`profile-data/VERSION/release-profiles.tsv`), for that
-version of benchbar only. Every value is checked when it is fetched and each
-time it is read; a table that fails is not used. `benchbar profile list` says
-where the table in use came from.
+table can come without a new BenchBar: `benchbar profile refresh` and
+`benchbar install` fetch it from the main branch and keep it in the state
+folder (`profile-data/VERSION/release-profiles.tsv`), for that version of
+benchbar. The `revision` column orders the tables: the largest one in a table
+is its revision, and a table is used only while its revision is higher than
+that of the table benchbar came with. Every value is checked when it is
+fetched and each time it is read; a table that fails is not used. `benchbar
+profile list` says where the table in use came from.
 
 `--profile NAME` picks one for `install`; a bench remembers its profile.
 A name that is not built in is looked up as a

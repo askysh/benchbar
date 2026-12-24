@@ -248,10 +248,15 @@ version of benchbar. A table that fails the check is refused with the line and
 the column, and the one in use stays. No bench is changed: `benchbar doctor`
 shows what differs then.
 
-`benchbar install` does this before its plan and `benchbar doctor --fetch`
-before its checks, 5 seconds at most; when it fails they go on with the table
-they have. `install --dry-run` plans with the newer table and stores nothing.
-Nothing else fetches it, and offline mode (`--offline`, `BENCHBAR_OFFLINE=1`)
+Only a table with a higher `revision` than the one in use counts as newer. An
+older one is never used, and one with the same revision but other values is a
+warning: it was published without raising the number. A stored copy that is
+damaged is moved aside (`release-profiles.tsv.bad`).
+
+`benchbar install` does this before its plan, 5 seconds at most; when it fails
+the install goes on with the table it has. `install --dry-run` plans with the
+newer table and stores nothing. `benchbar doctor --fetch` only says what a
+refresh would change. Nothing else fetches it, and offline mode (`--offline`, `BENCHBAR_OFFLINE=1`)
 turns it off.
 
 | Flag | What it does |

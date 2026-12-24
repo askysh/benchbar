@@ -1068,9 +1068,9 @@ Options:
   --unack CHECK          Undo --ack. Writes benchbar's state for the bench.
   --prerequisites        What this machine needs before an install; no bench is needed. With --json
                          it prints a document; --bench-dir names the folder a new bench would go to.
-  --fetch                git fetch the branches of the apps your focus apps need first, and refresh
-                         the data of the built in profiles. Without it, doctor never touches the
-                         network.
+  --fetch                git fetch the branches of the apps your focus apps need first, and say when
+                         there is newer data for the built in profiles. Without it, doctor never
+                         touches the network.
 
 Global options: --bench-dir DIR, --site NAME, --json, --jsonl, --for-agent, --plain, -h.
 Needs: a terminal to ask questions: no; sudo: no; the network: no.
@@ -2616,8 +2616,8 @@ All commands: benchbar commands --json
 === benchbar profile refresh --help [labs: none] (exit 0)
 benchbar profile refresh: Newer Python, Node and MariaDB data for the built in profiles, without a
   new BenchBar. One table from the main branch on GitHub (https, 64 KB at most), checked cell by
-  cell and kept for this version of benchbar only. install and doctor --fetch do it too. No bench
-  changes.
+  cell and used only when its revision is higher than the one benchbar has. install does it too;
+  doctor --fetch says when there is one. No bench changes.
 
 Usage: benchbar profile refresh [--plan] [--yes] [--json]
 

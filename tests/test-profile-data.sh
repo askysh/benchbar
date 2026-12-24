@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The table of built in profiles: what may be in it (every cell), and "benchbar profile refresh",
 # which fetches a newer one from the main branch, keeps it for this version only, and never uses one
-# that does not pass. install and doctor --fetch refresh too; an install goes on without a network.
+# that does not pass or is not newer (the revision column). install refreshes too, and goes on without
+# a network; doctor --fetch only says what is there.
 # The versions come from the table itself, so a release that moves a profile needs no edit here.
 # shellcheck source=tests/lib/harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib/harness.sh"
@@ -67,6 +68,7 @@ refused 3 default "yes" "is yes on a second profile"
 refused 2 mariadb_min "10" "is not a version X.Y"
 refused 2 mariadb_max "x" "is not a version X.Y"
 refused 2 bench_min "5" "is not a version X.Y.Z"
+for v in 0 -1 1.5 x 01 1234567890; do refused 2 revision "$v" "is not a revision"; done
 # an empty cell of any column
 for c in $(head -n 1 "$TABLE"); do refused 2 "$c" "" "is empty"; done
 
@@ -82,15 +84,52 @@ printf '%s' "$(cat "$TABLE")" >"$NEW"; assert_contains "$(problem "$NEW")" "does
 : >"$NEW"; assert_eq "it is empty" "$(problem "$NEW")"
 { cat "$TABLE"; head -c 70000 /dev/zero | tr '\0' 'x'; } >"$NEW"; assert_contains "$(problem "$NEW")" "larger than 64 KB"
 # a new profile, with everything in order, passes
-{ cat "$TABLE"; printf 'v99-lts\tFuture\tversion-99\tversion-99\tpython@3.15\tpython3.15\tnode@30\t30\tmariadb@12.0\t12.0\tsupported\t2035\tno\t11.4\t12.0\t9.0.0\n'; } >"$NEW"
+{ cat "$TABLE"; printf 'v99-lts\tFuture\tversion-99\tversion-99\tpython@3.15\tpython3.15\tnode@30\t30\tmariadb@12.0\t12.0\tsupported\t2035\tno\t11.4\t12.0\t9.0.0\t7\n'; } >"$NEW"
 assert_eq "" "$(problem "$NEW")"
+# 64 KB of tabs, as the header and as a row: refused at once, not after half a minute of splitting
+tabs() { head -c 65000 /dev/zero | tr '\0' '\t'; }
+started=$SECONDS
+{ tabs; printf '\n'; } >"$NEW"; assert_contains "$(problem "$NEW")" "line 1: the header is not the one"
+{ head -n 1 "$TABLE"; tabs; printf '\n'; } | head -c 65500 >"$NEW"; assert_contains "$(problem "$NEW")" "line 2: "; assert_contains "$(problem "$NEW")" " cells, not "
+[[ $((SECONDS - started)) -le 8 ]] || fail "a line of tabs took $((SECONDS - started)) s"
 soft_asserts off; soft_checkpoint
 
 # ---- refresh: the plan stores nothing, --yes stores, a second run is current
 mkdir -p "$MOCK_STATE/http"
 SERVED="$MOCK_STATE/http/$(printf '%s' "$URL" | tr -c 'A-Za-z0-9' '_')"
-# newer NODE: the table with P1 on another Node
-newer() { cell 2 node_formula "node@$1" | awk -F '\t' -v OFS='\t' -v m="$1" 'NR == 2 { $8 = m } { print }'; }
+# newer NODE [REVISION]: the table with P1 on another Node, at a revision that grows with the Node
+newer() { cell 2 node_formula "node@$1" | awk -F '\t' -v OFS='\t' -v m="$1" -v r="${2:-$((1000 + $1))}" 'NR == 2 { $8 = m; $NF = r } { print }'; }
+status_of() { printf '%s' "$OUT" | jget - '" ".join(str(x) for x in (d["status"], d["data_source"], d["changes"], d["digest"]))'; }
+
+# ---- only a newer table is one: never a downgrade, whatever branch or candidate this checkout is
+cp "$TABLE" "$TMP_DIR/bundled.tsv"
+cell 2 revision 5 >"$TMP_DIR/r5.tsv"; cp "$TMP_DIR/r5.tsv" "$TABLE"
+newer "$((NODE - 2))" 4 >"$SERVED"
+run_fm_split profile refresh --plan --json
+assert_eq "0 current bundled [] None" "$CODE $(status_of)" "(an older table is not an update)"
+assert_contains "$ERR" "revision 4"
+run_fm profile refresh --yes
+assert_eq "0" "$CODE" "$OUT"; assert_no_file "$STORED" "(an older table is not stored)"
+run_fm install --dry-run --bench-dir "$HOME/older-bench"
+assert_contains "$OUT" "node@${NODE}"; assert_not_contains "$OUT" "node@$((NODE - 2))" "(an install is never moved back)"; assert_not_contains "$OUT" "built in profile data"
+# the same revision with another content: somebody forgot to raise it. Not used, and said
+newer "$((NODE + 2))" 5 >"$SERVED"
+run_fm_split profile refresh --plan --json
+assert_eq "0 current bundled [] None" "$CODE $(status_of)"
+assert_contains "$ERR" "[WARN]"; assert_contains "$ERR" "has the same revision (5)"
+# a higher one is the update; any row carries the table's revision
+newer "$((NODE + 2))" 6 >"$SERVED"
+run_fm_split profile refresh --yes --json
+assert_contains "$(status_of)" "updated refreshed"
+# a stored copy counts while it is newer than the bundled table, and says nothing once it is not
+cell 3 revision 6 >"$TMP_DIR/r6.tsv"; cp "$TMP_DIR/r6.tsv" "$TABLE"
+run_fm profile list
+assert_not_contains "$OUT" "built in, updated"; assert_not_contains "$OUT" "is not used"
+run_fm profile show "$P1"; assert_contains "$OUT" "node@${NODE}"
+cp "$TMP_DIR/bundled.tsv" "$TABLE"
+mv "$FL_STATE_DIR/profile-data" "$TMP_DIR/profile-data.r6"
+
+# ---- refresh: what it asks for, shows and stores
 newer "$NEXT_NODE" >"$SERVED"
 reset_calls
 run_fm_split profile refresh --plan --json
@@ -142,7 +181,21 @@ assert_contains "$OUT" "node@${NODE}" "(a tampered copy falls back to the bundle
 mv "$TMP_DIR/good.tsv" "$TMP_DIR/elsewhere.tsv"; ln -sf "$TMP_DIR/elsewhere.tsv" "$STORED"
 run_fm_split profile list --json
 assert_eq "bundled" "$(printf '%s' "$OUT" | jget - 'd["data_source"]')" "(a link is not used)"
-rm -f "$STORED"; cp "$TMP_DIR/elsewhere.tsv" "$STORED"
+rm -f "$STORED"
+# a bad copy goes aside with a refresh, also when there is nothing newer to put in its place
+for how in tampered link; do
+  if [[ "$how" == "link" ]]; then ln -s "$TMP_DIR/elsewhere.tsv" "$STORED"; else printf 'garbage\n' >"$STORED"; fi
+  cp "$TABLE" "$SERVED"
+  run_fm profile refresh --plan
+  assert_eq "0" "$CODE" "$OUT"; [[ -e "$STORED" ]] || fail "a plan moved the bad copy ($how)"
+  run_fm profile refresh --yes
+  assert_eq "0" "$CODE" "$OUT"; assert_contains "$OUT" "moved aside"; assert_contains "$OUT" "up to date"
+  [[ ! -e "$STORED" && ! -L "$STORED" ]] || fail "the bad copy is still there ($how)"
+  [[ -e "$STORED.bad" || -L "$STORED.bad" ]] || fail "the bad copy was not kept aside ($how)"
+  run_fm profile list; assert_not_contains "$OUT" "is not used" "($how)"
+done
+cmp -s "$TMP_DIR/elsewhere.tsv" <(newer "$NEXT_NODE") || fail "the file a link led to was changed"
+cp "$TMP_DIR/elsewhere.tsv" "$STORED"
 
 # ---- a download that is refused or does not come leaves what is stored
 cell 2 python_formula "python@3.11 --HEAD" >"$SERVED"
@@ -203,18 +256,20 @@ assert_contains "$OUT" "built in profile data: updated, ${P1} node ${NODE} to ${
 assert_calls_contain "^brew install node@${NEXT_NODE}\$"
 assert_file "$STORED"
 
-# ---- doctor --fetch refreshes too, a plain doctor never does
+# ---- doctor --fetch says what is there and stores nothing: it holds no lock, and an install may run
+cp "$STORED" "$TMP_DIR/before-doctor.tsv"
 newer "$((NEXT_NODE + 2))" >"$SERVED"
 reset_calls
 run_fm doctor --quick --bench-dir "$BENCH"
-assert_calls_not_contain "^curl .*release-profiles"
+assert_calls_not_contain "^curl .*release-profiles" "(a plain doctor asks nobody)"
 run_fm_split doctor --quick --fetch --bench-dir "$BENCH"
-assert_contains "$ERR" "built in profile data: updated, ${P1} node ${NEXT_NODE} to $((NEXT_NODE + 2))"
-cmp -s "$STORED" "$SERVED" || fail "doctor --fetch did not store the table"
-# with --json there is the document and nothing else, on both streams together
-newer "$((NEXT_NODE + 4))" >"$SERVED"
+assert_contains "$ERR" "newer data for the built in profiles: ${P1} node ${NEXT_NODE} to $((NEXT_NODE + 2))"
+assert_contains "$ERR" "benchbar profile refresh"
+cmp -s "$STORED" "$TMP_DIR/before-doctor.tsv" || fail "doctor --fetch changed the stored table without the run lock"
+# with --json there is the document and nothing else on both streams together, so nothing is asked
+reset_calls
 run_fm doctor --quick --fetch --json --bench-dir "$BENCH"
 printf '%s' "$OUT" | jget - 'd["profile"]' >/dev/null || fail "doctor --fetch --json is not one document"
-cmp -s "$STORED" "$SERVED" || fail "doctor --fetch --json did not store the table"
+assert_calls_not_contain "^curl .*release-profiles"
 
 printf 'test-profile-data: ok\n'

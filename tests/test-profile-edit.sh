@@ -138,6 +138,32 @@ run_js profile edit acme --branch acme=main --plan --json
 assert_eq "fix/#7 False" "$(ex '"%s %s" % (d["apps"][1]["from_branch"], d["comments_dropped"])')" "(a # in a string is no comment)"
 write_acme
 
+# the pin of erpnext is about the branch install clones: an erpnext of [[apps]] has its own
+write_acme; sed_inplace 's/^frappe_commit = .*/erpnext_commit = "0123abc"/' "$ACME"
+keys() { ex '" ".join(c["key"] for c in d["changes"])'; }
+run_js profile edit acme --branch erpnext=develop --plan --json; assert_eq "erpnext_commit" "$(keys)"
+run_js profile edit acme --repo erpnext=https://github.com/acme/erpnext --plan --json; assert_eq "erpnext_commit" "$(keys)"
+run_js profile edit acme --drop erpnext --plan --json; assert_eq "erpnext_commit" "$(keys)" "(erpnext is not installed any more)"
+run_js profile edit acme --set erpnext_branch=develop --plan --json; assert_eq "erpnext_branch" "$(keys)" "(the listed erpnext does not move)"
+run_js profile edit acme --branch acme=dev --plan --json; assert_eq "apps.acme.commit" "$(keys)"
+printf 'base = "v15-lts"\nerpnext_commit = "0123abc"\n' >"$USER_DIR/pin.toml"
+run_js profile edit pin --add erpnext=https://github.com/frappe/erpnext#version-15 --plan --json; assert_eq "" "$(keys)" "(the same erpnext, now listed)"
+run_js profile edit pin --add erpnext=https://github.com/frappe/erpnext#develop --plan --json; assert_eq "erpnext_commit" "$(keys)"
+run_js profile edit pin --add acme=git@github.com:acme/acme.git#main --plan --json; assert_eq "erpnext_commit" "$(keys)" "(acme alone: no erpnext)"
+run_js profile edit pin --set erpnext_branch=develop --plan --json; assert_eq "erpnext_branch erpnext_commit" "$(keys)"
+rm -f "$USER_DIR/pin.toml"; write_acme
+# " --plan " inside a value is no flag: the edit takes the lock and writes its log like any other
+logs() { find "$FL_STATE_DIR/logs" -type f 2>/dev/null | wc -l | tr -d ' '; }
+n="$(logs)"
+run_fm profile edit acme --set "description=use --plan first" --yes
+assert_eq "0" "$CODE" "$OUT"; [[ "$(logs)" -gt "$n" ]] || fail "an edit ran without the lock and the log"
+n="$(logs)"; run_fm profile edit acme --set site=x --plan; assert_eq "$n" "$(logs)" "(a plan takes neither)"
+# a file for others is one they can read; one in your own config folder is yours alone
+mode() { if [[ "$STAT_GNU" == "1" ]]; then stat -c %a "$1"; else stat -f %Lp "$1"; fi; }
+( umask 022; "$FM" profile export acme --out "$TMP_DIR/shared/acme.toml" --yes >/dev/null 2>&1; "$FM" profile edit acme --as private --yes >/dev/null 2>&1 )
+assert_eq "644 600" "$(mode "$TMP_DIR/shared/acme.toml") $(mode "$USER_DIR/private.toml")"
+rm -f "$USER_DIR/private.toml"; write_acme
+
 # ---- values and flags that are refused, each before anything is written
 soft_asserts on
 refused profile_edit_key "cannot set 'mariadb'" acme --set mariadb=11.8

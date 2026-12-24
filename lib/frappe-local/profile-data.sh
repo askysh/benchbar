@@ -8,14 +8,18 @@
 # config/release-profiles.tsv names the Python, Node and MariaDB of each built
 # in profile. Homebrew disables a formula, or a Node reaches its end, between
 # two releases, so the table of the main branch can be fetched on its own. It
-# is a table of values and never code: fl_profile_data_problem
+# is a table of values and never code. It is taken only when its revision is
+# larger than that of the table in use (fl_profile_data_revision_v), so a
+# checkout ahead of main is never moved back. fl_profile_data_problem
 # (version-policy.sh) checks every cell before it is stored and again each time
 # it is read, and a table that fails is not used. It is stored for this version
 # only, in the state folder.
 #
 # Three callers fetch, and nothing else does: this command, install before its
-# plan, and doctor --fetch (fl_profile_data_auto, 5 seconds in total; a failure
-# there is one line and the run goes on with the table it has).
+# plan (fl_profile_data_auto, 5 seconds in total; a failure there is one line
+# and the run goes on with the table it has), and doctor --fetch, which only
+# says what is there (fl_profile_data_report): it holds no run lock, and the
+# table must not change under an install between its phases.
 
 FL_PROFILE_DATA_URL="https://raw.githubusercontent.com/askysh/benchbar/main/config/release-profiles.tsv"
 FL_PROFILE_DATA_AUTO_SECS=5
@@ -26,6 +30,8 @@ PD_ERROR=""
 PD_CHANGES=""    # PROFILE\037KEY\037FROM\037TO per line
 PD_NEW=""        # the downloaded table, a temp file
 PD_SUM=""        # its sha256, once it passed
+PD_WARN=""       # the published table is another one at the same revision: somebody did not raise it
+PD_NOTE=""       # the published table is older
 PD_PREVIEW=""    # the download a dry run plans with, this process's own file
 
 fl_profile_data_drop() { [[ -z "$PD_NEW" ]] || rm -f "$PD_NEW"; PD_NEW=""; }
@@ -52,8 +58,8 @@ fl_profile_data_changes() {
 # fl_profile_data_check SECS: downloads the table (SECS at most) into PD_NEW and compares it with
 # the one in use. Sets PD_STATUS to current, available, offline or invalid. Stores nothing.
 fl_profile_data_check() {
-  local secs="$1" code=0 connect=5 cur why
-  PD_STATUS=""; PD_ERROR=""; PD_CHANGES=""; PD_SUM=""
+  local secs="$1" code=0 connect=5 cur why theirs ours
+  PD_STATUS=""; PD_ERROR=""; PD_CHANGES=""; PD_SUM=""; PD_WARN=""; PD_NOTE=""
   fl_profile_data_drop
   if fl_profile_offline_mode; then PD_STATUS=offline; PD_ERROR="offline mode"; return 0; fi
   [[ "$secs" -gt 5 ]] || connect=3
@@ -70,8 +76,31 @@ fl_profile_data_check() {
   PD_SUM="$(fl_profile_file_digest "$PD_NEW")"
   cur="$(fl_config_file release-profiles.tsv)"
   cmp -s "$cur" "$PD_NEW" || PD_CHANGES="$(fl_profile_data_changes "$cur" "$PD_NEW")"
+  # only a larger revision is newer: this checkout, or what is stored, may be ahead of main
+  fl_profile_data_revision_v theirs "$PD_NEW"; fl_profile_data_revision_v ours "$cur"
+  if [[ -n "$PD_CHANGES" && "$theirs" -le "$ours" ]]; then
+    if [[ "$theirs" == "$ours" ]]; then
+      PD_WARN="the published table differs from the one in use and has the same revision (${ours}), so it is not used: $(fl_profile_data_changes_text)"
+    else PD_NOTE="the published table is older (revision ${theirs}) than the one in use (revision ${ours})"; fi
+    PD_CHANGES=""
+  fi
   if [[ -n "$PD_CHANGES" ]]; then PD_STATUS=available; else PD_STATUS=current; fl_profile_data_drop; fi
   return 0
+}
+
+# fl_profile_data_bad_aside: a stored copy that did not pass goes to NAME.bad beside it (the last one is
+# kept), so that it is not read and warned about for ever. Only a run that holds the run lock calls it.
+fl_profile_data_bad_aside() {
+  local target
+  [[ -n "$FL_PROFILE_DATA_BAD" ]] || return 0
+  fl_profile_data_path_v target
+  [[ -n "$target" ]] && [[ -e "$target" || -L "$target" ]] || return 0
+  # mv would put the file into a folder of that name
+  if [[ -d "${target}.bad" && ! -L "${target}.bad" ]]; then return 0; fi
+  mv -f "$target" "${target}.bad" 2>/dev/null || { fl_warn "the stored profile data is not valid (${FL_PROFILE_DATA_BAD}) and could not be moved aside: ${target}"; return 0; }
+  fl_info "the stored profile data was not valid (${FL_PROFILE_DATA_BAD}); moved aside to ${target}.bad"
+  fl_changed state "$target" "moved aside"
+  fl_profile_data_prime
 }
 
 # fl_profile_data_store: PD_NEW becomes this version's stored copy (0600, a rename of a file beside
@@ -81,6 +110,7 @@ fl_profile_data_store() {
   fl_profile_data_path_v target
   [[ -n "$target" ]] || { PD_ERROR="there is no state folder to store it in"; return 1; }
   dir="${target%/*}"; tmp="${target}.new.$$"
+  fl_profile_data_bad_aside
   if ! ( umask 077; mkdir -p "$dir" && cp "$PD_NEW" "$tmp" && chmod 600 "$tmp" && mv -f "$tmp" "$target" ) 2>/dev/null; then
     rm -f "$tmp" 2>/dev/null || true
     PD_ERROR="could not write ${target}"
@@ -102,7 +132,17 @@ fl_profile_data_changes_text() {
   printf '%s' "$out"
 }
 
-# fl_profile_data_auto: the refresh of install and doctor --fetch. It never fails and never asks.
+# fl_profile_data_report: doctor --fetch, on stderr: what profile refresh would do. Stores nothing.
+fl_profile_data_report() {
+  fl_profile_data_check "$FL_PROFILE_DATA_AUTO_SECS"
+  case "$PD_STATUS" in
+    available) fl_info "newer data for the built in profiles: $(fl_profile_data_changes_text). Use it with: benchbar profile refresh" >&2 ;;
+    offline|invalid) fl_info "newer data for the built in profiles: could not look (${PD_ERROR})" >&2 ;;
+  esac
+  return 0
+}
+
+# fl_profile_data_auto: the refresh of install, which holds the run lock. It never fails and never asks.
 # A dry run stores nothing: the table it downloaded is this run's only (its phase scripts get the
 # file through FL_PROFILE_DATA_PREVIEW, and fl_profile_data_on_exit takes it away at the end),
 # so its plan and its token are those of the real run. FL_PROFILE_DATA_NOTE is the line for the plan
@@ -113,6 +153,7 @@ fl_profile_data_auto() {
   ! fl_profile_offline_mode || return 0
   fl_profile_data_check "$FL_PROFILE_DATA_AUTO_SECS"
   case "$PD_STATUS" in
+    current) [[ "${FL_DRY_RUN:-0}" == "1" ]] || fl_profile_data_bad_aside ;;
     available)
       if [[ "${FL_DRY_RUN:-0}" == "1" ]]; then
         FL_PROFILE_DATA_NOTE="built in profile data: newer, used in this plan and stored by the real run: $(fl_profile_data_changes_text)"
@@ -190,7 +231,10 @@ fl_cmd_profile_refresh() {
     fl_profile_refuse profile_data_changed "The published profile table is not the one that was reviewed. Nothing was stored." "Review it again: benchbar profile refresh --plan"
   fi
   case "$PD_STATUS" in
-    current) fl_ok "the built in profiles are up to date" ;;
+    current)
+      [[ "$plan" == "1" ]] || fl_profile_data_bad_aside
+      fl_ok "the built in profiles are up to date${PD_NOTE:+: ${PD_NOTE}}"
+      [[ -z "$PD_WARN" ]] || fl_warn "$PD_WARN" ;;
     offline)
       fl_warn "the built in profiles were not refreshed: ${PD_ERROR}. The table benchbar has stays in use."
       [[ "$plan" == "1" ]] || code=1 ;;

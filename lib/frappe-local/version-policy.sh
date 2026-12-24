@@ -44,8 +44,12 @@ fl_config_file() {
 
 # ---------------------------------------------------------------- the stored copy of the profile table
 #
-# STATE/profile-data/VERSION/release-profiles.tsv. It counts only for the version that fetched it: a
-# newer release bundles data at least as new. It is validated again on every read (its values pick
+# STATE/profile-data/VERSION/release-profiles.tsv, for the version that fetched it. Which of two tables
+# is newer is their revision, never where they came from: a row's revision is raised with every change
+# of the row to the table's largest plus one, and the largest is the table's. A checkout of next-release
+# or a release candidate is often ahead of the main branch the copy came from, so a stored copy counts
+# only while its revision is larger than the bundled table's.
+# It is validated again on every read (its values pick
 # what gets installed), once per process: the entry point and the phase scripts call
 # fl_profile_data_prime in their own shell, because most readers run in a $( ). Without a stored copy
 # that is one file test and no process.
@@ -74,16 +78,30 @@ fl_profile_data_path_v() {
   if [[ -n "$__ver" ]]; then printf -v "$1" '%s/profile-data/%s/release-profiles.tsv' "$FL_STATE_DIR" "$__ver"; else printf -v "$1" ''; fi
 }
 
+# fl_profile_data_revision_v VAR FILE: the revision of a table, its rows' largest; 0 when it has none
+fl_profile_data_revision_v() {
+  local __l __r __max=0
+  while IFS= read -r __l || [[ -n "$__l" ]]; do
+    __r="${__l##*$'\t'}"
+    if [[ "$__r" =~ ^[1-9][0-9]*$ && "${#__r}" -le 9 && "$__r" -gt "$__max" ]]; then __max="$__r"; fi
+  done <"$2"
+  printf -v "$1" '%s' "$__max"
+}
+
 fl_profile_data_prime() {
-  local f=""
+  local f="" bundled mine base
   FL_PROFILE_DATA_PRIMED=1; FL_PROFILE_DATA_FILE=""; FL_PROFILE_DATA_BAD=""
   # install --dry-run hands the table it downloaded, and did not store, to the phase scripts it runs
   if [[ "${FL_DRY_RUN:-0}" == "1" && -n "${FL_PROFILE_DATA_PREVIEW:-}" ]]; then f="$FL_PROFILE_DATA_PREVIEW"
   elif [[ -d "${FL_STATE_DIR:-/nonexistent}/profile-data" ]]; then fl_profile_data_path_v f; fi
   [[ -n "$f" ]] && [[ -e "$f" || -L "$f" ]] || return 0
   if [[ ! -f "$f" || -L "$f" || ! -O "$f" ]]; then FL_PROFILE_DATA_BAD="it is not a regular file of yours"; return 0; fi
-  FL_PROFILE_DATA_BAD="$(fl_profile_data_problem "$f" "$(fl_config_bundled release-profiles.tsv)")"
-  [[ -n "$FL_PROFILE_DATA_BAD" ]] || FL_PROFILE_DATA_FILE="$f"
+  bundled="$(fl_config_bundled release-profiles.tsv)"
+  FL_PROFILE_DATA_BAD="$(fl_profile_data_problem "$f" "$bundled")"
+  [[ -z "$FL_PROFILE_DATA_BAD" ]] || return 0
+  # a good copy that is not newer (any more) is no problem and is not used
+  fl_profile_data_revision_v mine "$f"; fl_profile_data_revision_v base "$bundled"
+  [[ "$mine" -le "$base" ]] || FL_PROFILE_DATA_FILE="$f"
   return 0
 }
 
@@ -91,9 +109,9 @@ fl_profile_data_prime() {
 # ("line 2, node_major: ..."), or nothing when it may. Strict on purpose: the values name what is
 # installed. Always call it in a $( ): it sets LC_ALL, so that a range is ASCII and a length is bytes.
 fl_profile_data_problem() {
-  local file="$1" bundled="$2" head="" line rest n=0 bytes=0 size i col v py="" node="" db="" names=" " defaults=0 bad
+  local file="$1" bundled="$2" head="" line rest n=0 bytes=0 size i col v py="" node="" db="" names=" " defaults=0 bad limit
   local re_name='^[a-z0-9][a-z0-9._-]*$' re_branch='^version-[0-9]+$' re_py='^python@(3\.(0|[1-9][0-9]?))$' re_node='^node@([1-9][0-9]?[0-9]?)$'
-  local re_db='^mariadb@([1-9][0-9]*\.[0-9]+)$' re_year='^[0-9][0-9][0-9][0-9]$' re_mm='^[1-9][0-9]*\.[0-9]+$' re_ver='^[0-9]+\.[0-9]+\.[0-9]+$'
+  local re_db='^mariadb@([1-9][0-9]*\.[0-9]+)$' re_year='^[0-9][0-9][0-9][0-9]$' re_mm='^[1-9][0-9]*\.[0-9]+$' re_ver='^[0-9]+\.[0-9]+\.[0-9]+$' re_rev='^[1-9][0-9]*$'
   local re_label='^[ -~]+$'
   local -a cols=() cells=()
   LC_ALL=C
@@ -103,15 +121,18 @@ fl_profile_data_problem() {
   [[ "$size" -le "$FL_PROFILE_DATA_MAX_BYTES" ]] || { printf 'it is larger than 64 KB (%s bytes)' "$size"; return 0; }
   while IFS= read -r line || [[ -n "$line" ]]; do
     n=$((n + 1)); bytes=$((bytes + ${#line} + 1))
-    cells=(); rest="$line"
-    while [[ "$rest" == *$'\t'* ]]; do cells+=("${rest%%$'\t'*}"); rest="${rest#*$'\t'}"; done
-    cells+=("$rest")
     if [[ "$n" == "1" ]]; then
       [[ "$line" == "$head" ]] || { printf 'line 1: the header is not the one this version of benchbar reads'; return 0; }
-      cols=("${cells[@]}")
-      continue
-    fi
-    [[ "${#cells[@]}" == "${#cols[@]}" ]] || { printf 'line %d: %d cells, not %d' "$n" "${#cells[@]}" "${#cols[@]}"; return 0; }
+      limit=1000
+    else limit="${#cols[@]}"; fi
+    # one cell more than the header is enough to refuse a row: each cut copies the rest of the line,
+    # and 64 KB of tabs took half a minute
+    cells=(); rest="$line"
+    while [[ "$rest" == *$'\t'* && "${#cells[@]}" -lt "$limit" ]]; do cells+=("${rest%%$'\t'*}"); rest="${rest#*$'\t'}"; done
+    cells+=("$rest")
+    if [[ "$n" == "1" ]]; then cols=("${cells[@]}"); continue; fi
+    [[ "${#cells[@]}" -le "$limit" ]] || { printf 'line %d: more than %d cells, not %d' "$n" "$limit" "$limit"; return 0; }
+    [[ "${#cells[@]}" == "$limit" ]] || { printf 'line %d: %d cells, not %d' "$n" "${#cells[@]}" "$limit"; return 0; }
     i=0
     for col in "${cols[@]}"; do
       v="${cells[$i]}"; i=$((i + 1)); bad=""
@@ -137,6 +158,7 @@ fl_profile_data_problem() {
             [[ "$defaults" -le 1 ]] || bad="is yes on a second profile" ;;
           mariadb_min|mariadb_max) [[ "$v" =~ $re_mm ]] || bad="is not a version X.Y" ;;
           bench_min) [[ "$v" =~ $re_ver ]] || bad="is not a version X.Y.Z" ;;
+          revision) [[ "$v" =~ $re_rev && "${#v}" -le 9 ]] || bad="is not a revision (1, 2, 3 ...)" ;;
           *) bad="is a column this version cannot check" ;;
         esac
       fi
@@ -164,7 +186,7 @@ fl_load_profile() {
   IFS=$'\037' read -r FL_PROFILE FL_PROFILE_LABEL FL_FRAPPE_BRANCH FL_ERPNEXT_BRANCH \
     FL_PYTHON_FORMULA FL_PYTHON_BIN_NAME FL_NODE_FORMULA FL_NODE_MAJOR \
     FL_MARIADB_FORMULA FL_MARIADB_MAJOR_MINOR FL_PROFILE_STATUS FL_SUPPORT_END _default \
-    FL_MARIADB_MIN FL_MARIADB_MAX FL_BENCH_MIN <<<"$row"
+    FL_MARIADB_MIN FL_MARIADB_MAX FL_BENCH_MIN _revision <<<"$row"
   FL_MARIADB_MIN="${FL_MARIADB_MIN:-10.6}"; FL_MARIADB_MAX="${FL_MARIADB_MAX:-$FL_MARIADB_MAJOR_MINOR}"
   FL_BENCH_MIN="${FL_BENCH_MIN:-}"
 }
@@ -178,19 +200,19 @@ fl_profile_is_loaded() {
   [[ -z "${FL_TEAM_PROFILE:-}" || -z "${FL_TEAM_NODE:-}${FL_TEAM_PYTHON:-}" ]]
 }
 
-# fl_profile_toolchain NAME: "PYTHON_FORMULA|PYTHON_BIN|NODE_FORMULA|NODE_MAJOR|MARIADB_FORMULA" of
+# fl_profile_toolchain NAME: "PYTHON_FORMULA|PYTHON_BIN|NODE_FORMULA|NODE_MAJOR|MARIADB_FORMULA|BASE" of
 # any profile, built in or a team's, whatever is loaded now (the shell block follows the default
 # bench's profile). Nothing for a name that is neither. Run it in a $( ): it may load the profile.
 fl_profile_toolchain() {
   local row file
-  row="$(awk -F '\t' -v p="$1" 'NR > 1 && $1 == p {print $5 "|" $6 "|" $7 "|" $8 "|" $9}' "$(fl_config_file release-profiles.tsv)")"
+  row="$(awk -F '\t' -v p="$1" 'NR > 1 && $1 == p {print $5 "|" $6 "|" $7 "|" $8 "|" $9 "|" $1}' "$(fl_config_file release-profiles.tsv)")"
   if [[ -n "$row" ]]; then printf '%s' "$row"; return 0; fi
   declare -F fl_team_profile_file >/dev/null || return 0
   file="$(fl_team_profile_file "$1")" || return 0
   fl_team_profile_read "$file" || return 0
   fl_load_profile "$FL_TEAM_BASE"
   fl_team_apply_toolchain
-  printf '%s|%s|%s|%s|%s' "$FL_PYTHON_FORMULA" "$FL_PYTHON_BIN_NAME" "$FL_NODE_FORMULA" "$FL_NODE_MAJOR" "$FL_MARIADB_FORMULA"
+  printf '%s|%s|%s|%s|%s|%s' "$FL_PYTHON_FORMULA" "$FL_PYTHON_BIN_NAME" "$FL_NODE_FORMULA" "$FL_NODE_MAJOR" "$FL_MARIADB_FORMULA" "$FL_TEAM_BASE"
 }
 
 # ---------------------------------------------------------------- MariaDB source

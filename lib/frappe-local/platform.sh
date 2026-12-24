@@ -390,17 +390,20 @@ fl_mariadb_bin() {
   printf '%s/bin/mariadb\n' "$(fl_formula_prefix "$FL_MARIADB_FORMULA")"
 }
 
-# fl_profile_path_exports [PROFILE]: the shell block's exports, for the
-# loaded profile or the one named (the block follows the default bench).
+# fl_profile_path_exports [PROFILE [MARIADB_FORMULA]]: the shell block's exports, for
+# the loaded profile or the one named (the block follows the default bench), with
+# the MariaDB that bench has on record: one server serves every bench, and it is
+# often not the one a profile names (a v16 bench on the 10.11 of a v15 one).
 fl_profile_path_exports() {
-  local py="$FL_PYTHON_FORMULA" node="$FL_NODE_FORMULA" db="$FL_MARIADB_FORMULA" row
+  local py="$FL_PYTHON_FORMULA" node="$FL_NODE_FORMULA" db="$FL_MARIADB_FORMULA" row base table_db
   if ! fl_profile_is_loaded "${1:-}"; then
     row="$(fl_profile_toolchain "$1")"
     if [[ -n "$row" ]]; then
-      IFS='|' read -r py _ node _ db <<<"$row"
-      # the base of the loaded team profile: the MariaDB in use stays (a bench's pin, a running server)
-      [[ "$1" != "$FL_PROFILE" ]] || db="$FL_MARIADB_FORMULA"
+      IFS='|' read -r py _ node _ table_db base <<<"$row"
+      # a profile on the loaded one's base: the MariaDB in use stays (a bench's pin, a running server)
+      [[ "$base" == "$FL_PROFILE" ]] || db="$table_db"
     fi
+    [[ -z "${2:-}" ]] || db="$2"
   fi
   cat <<EOF
 export PATH="${FL_BREW_PREFIX}/opt/${py}/bin:\$PATH"

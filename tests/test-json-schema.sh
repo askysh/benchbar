@@ -112,7 +112,7 @@ live profileShow profile-show.json profile show acme --json
 live profileShow profile-show-builtin.json profile show v15-lts --json
 live profileEdit profile-edit-plan.json profile edit acme --set site=x.localhost --branch crm=dev --add acme=git@github.com:acme/acme.git#main --plan --json
 live profileEdit profile-edit.json profile edit acme --set site=x.localhost --yes --json
-sed '2s/version-15/version-99/g' "$FL_CONFIG_DIR/release-profiles.tsv" \
+sed -e '2s/version-15/version-99/g' -e '2s/[0-9]*$/999/' "$FL_CONFIG_DIR/release-profiles.tsv" \
   >"$MOCK_STATE/http/$(printf 'https://raw.githubusercontent.com/askysh/benchbar/main/config/release-profiles.tsv' | tr -c 'A-Za-z0-9' '_')"
 live profileRefresh profile-refresh-plan.json profile refresh --plan --json
 assert_contains "$(cat "$LIVE/profile-refresh-plan.json")" '"status":"available"'

@@ -100,11 +100,13 @@ benchbar profile refresh          # show it, ask, use it
 ```
 
 It downloads one table of versions from the BenchBar repository, checks every
-value and keeps it in the state folder. `benchbar install` does the same
-before its plan (5 seconds at most, and it goes on without it when you are
-offline), and so does `benchbar doctor --fetch`. `profile list` says `built
-in, updated DATE` while a newer table is in use. After an update of BenchBar
-the table of that release counts again.
+value and keeps it in the state folder. Each table has a revision number, and
+one is used only when its number is higher than that of the table benchbar
+has, so a refresh never moves a profile back. `benchbar install` does the
+same before its plan (5 seconds at most, and it goes on without it when you
+are offline), and `benchbar doctor --fetch` says when there is newer data.
+`profile list` says `built in, updated DATE` while a newer table is in use. A
+BenchBar release whose own table is as new takes over again.
 
 ## Sharing a profile
 

@@ -138,7 +138,6 @@ fl__pe_remember() {
   PE_OLD_frappe_branch="$FL_TEAM_FRAPPE_BRANCH"; PE_OLD_erpnext_branch="$FL_TEAM_ERPNEXT_BRANCH"; PE_OLD_node="$FL_TEAM_NODE"; PE_OLD_python="$FL_TEAM_PYTHON"
   PE_OLD_SCHEMA="${FL_TEAM_SCHEMA:-1}"; PE_BUNDLE="$FL_TEAM_BUNDLE"; PE_FRAPPE_COMMIT="$FL_TEAM_FRAPPE_COMMIT"; PE_ERPNEXT_COMMIT="$FL_TEAM_ERPNEXT_COMMIT"
   for k in $FL_PE_KEYS; do n="PE_OLD_${k}"; printf -v "PE_NEW_${k}" '%s' "${!n}"; done
-  fl__pe_branches_v PE_OLD_REFS
   PA_NAME=(); PA_REPO=(); PA_BRANCH=(); PA_COMMIT=(); PA_ACCESS=(); PA_REQ=(); PA_NREPO=(); PA_NBRANCH=(); PA_CHANGE=()
   for spec in ${FL_TEAM_APPS[@]+"${FL_TEAM_APPS[@]}"}; do
     IFS='|' read -r n b r c <<<"$spec"
@@ -147,13 +146,32 @@ fl__pe_remember() {
     i=$((i + 1))
   done
   PE_OLD_APPS="${#PA_NAME[@]}"
+  fl__pe_refs_v PE_OLD_REFS
 }
 
-# fl__pe_branches_v VAR: "FRAPPE ERPNEXT", the branches the profile that was just read installs
-fl__pe_branches_v() {
-  local __b
+# fl__pe_refs_v VAR: "FRAPPE_BRANCH ERPNEXT_REPO#BRANCH", what frappe_commit and erpnext_commit pin with
+# the values (PE_NEW_KEY) and apps (PA_*) as they are now. frappe is always the top level branch. erpnext
+# is the one of [[apps]] when it is listed there, since install clones that and puts the pin on it; none
+# when other apps are listed without it; else the top level branch of the repo config/apps.tsv names.
+fl__pe_refs_v() {
+  local __b __i=0 __apps=0 __erp="" __repo
+  FL_TEAM_BASE="$PE_NEW_base"; FL_TEAM_FRAPPE_BRANCH="$PE_NEW_frappe_branch"; FL_TEAM_ERPNEXT_BRANCH="$PE_NEW_erpnext_branch"
   __b="$(fl_load_profile "$FL_TEAM_BASE"; fl_team_apply_branches; printf '%s %s' "$FL_FRAPPE_BRANCH" "$FL_ERPNEXT_BRANCH")"
-  printf -v "$1" '%s' "$__b"
+  while [[ "$__i" -lt "${#PA_NAME[@]}" ]]; do
+    if [[ "${PA_CHANGE[$__i]}" != "dropped" ]]; then
+      __apps=1
+      [[ "${PA_NAME[$__i]}" != "erpnext" ]] || __erp="${PA_NREPO[$__i]%.git}#${PA_NBRANCH[$__i]}"
+    fi
+    __i=$((__i + 1))
+  done
+  if [[ -z "$__erp" && "$__apps" == "1" ]]; then __erp=none; fi
+  if [[ -z "$__erp" ]]; then
+    __repo="$(fl__apps_tsv_row "$(fl_config_file apps.tsv)" erpnext)"; __repo="${__repo%%|*}"
+    # an empty repo there is one of frappe's own
+    __repo="${__repo:-https://github.com/frappe/erpnext}"
+    __erp="${__repo%.git}#${__b#* }"
+  fi
+  printf -v "$1" '%s %s' "${__b% *}" "$__erp"
 }
 
 # fl__pe_set KEY VALUE: one --set, checked
@@ -259,9 +277,8 @@ fl__pe_render() {
     if [[ -z "${!n}" ]]; then fl__pe_edit top "$k" unset ""; else fl__pe_edit top "$k" set "$v"; fi
   done
   # a pin of a branch that is not installed any more stops every install
-  if [[ -n "${PE_FRAPPE_COMMIT}${PE_ERPNEXT_COMMIT}" && -n "$PE_CHANGES" ]]; then
-    FL_TEAM_BASE="$PE_NEW_base"; FL_TEAM_FRAPPE_BRANCH="$PE_NEW_frappe_branch"; FL_TEAM_ERPNEXT_BRANCH="$PE_NEW_erpnext_branch"
-    fl__pe_branches_v v
+  if [[ -n "${PE_FRAPPE_COMMIT}${PE_ERPNEXT_COMMIT}" ]]; then
+    fl__pe_refs_v v
     if [[ -n "$PE_FRAPPE_COMMIT" && "${v% *}" != "${PE_OLD_REFS% *}" ]]; then fl__pe_change frappe_commit "$PE_FRAPPE_COMMIT" ""; fl__pe_edit top frappe_commit unset ""; fi
     if [[ -n "$PE_ERPNEXT_COMMIT" && "${v#* }" != "${PE_OLD_REFS#* }" ]]; then fl__pe_change erpnext_commit "$PE_ERPNEXT_COMMIT" ""; fl__pe_edit top erpnext_commit unset ""; fi
   fi

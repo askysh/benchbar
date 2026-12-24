@@ -229,7 +229,8 @@ fl_mariadb_bin() {
   command -v mariadb 2>/dev/null || printf '/usr/bin/mariadb\n'
 }
 
-# fl_profile_path_exports [PROFILE]: the shell block's exports, for the
+# fl_profile_path_exports [PROFILE [MARIADB_FORMULA]] (apt's MariaDB needs no
+# PATH, so the formula is not used): the shell block's exports, for the
 # loaded profile or the one named. The uv Python and fnm Node folders only:
 # the apt -dev packages put headers and pkg-config files where the compiler
 # looks, so there are no LDFLAGS, CPPFLAGS or PKG_CONFIG_PATH.
@@ -239,7 +240,7 @@ fl_profile_path_exports() {
   if ! fl_profile_is_loaded "${1:-}"; then
     row="$(fl_profile_toolchain "$1")"
     if [[ -n "$row" ]]; then
-      IFS='|' read -r _ pyver _ nodemajor _ <<<"$row"
+      IFS='|' read -r _ pyver _ nodemajor _ _ <<<"$row"
       pyver="${pyver#python}"
     fi
   fi

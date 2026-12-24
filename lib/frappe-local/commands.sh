@@ -84,7 +84,7 @@ flag~doctor~--quick~~Skip the slow checks and say which.
 flag~doctor~--ack~CHECK~Silence one named WARN for this bench until its message changes. Writes benchbar's state for the bench.
 flag~doctor~--unack~CHECK~Undo --ack. Writes benchbar's state for the bench.
 flag~doctor~--prerequisites~~What this machine needs before an install; no bench is needed. With --json it prints a document; --bench-dir names the folder a new bench would go to.
-flag~doctor~--fetch~~git fetch the branches of the apps your focus apps need first, and refresh the data of the built in profiles. Without it, doctor never touches the network.
+flag~doctor~--fetch~~git fetch the branches of the apps your focus apps need first, and say when there is newer data for the built in profiles. Without it, doctor never touches the network.
 cmd~repair~benchbar repair [--dry-run|--apply TOKEN] [--yes] [--json]~Apply only the fixes doctor flagged, in dependency order.~yes~yes~yes~yes~stream
 flag~repair~--background~~Start it detached and print its op_id at once (benchbar op status, op wait follow it). Nothing can be asked: needs --yes and the inputs in the environment, as for an agent. Not with --dry-run.
 flag~repair~--dry-run~~Print the plan, change nothing. With --json the plan line carries its token.
@@ -507,7 +507,7 @@ flag~profile remove~--dry-run~~Print the plan (what moves aside) as one JSON doc
 flag~profile remove~--apply~TOKEN~Run exactly that plan (with --yes); refused when the file or the subscription changed since the token was made.
 cmd~profile check~benchbar profile check NAME [--json]~Can git read every repo with your credentials?~no~no~yes~no~document
 cmd~profile refresh~benchbar profile refresh [--plan] [--yes] [--json]~Newer Python, Node and MariaDB data for the built in profiles, without a new BenchBar.~yes~no~yes~yes~document
-note~profile refresh~One table from the main branch on GitHub (https, 64 KB at most), checked cell by cell and kept for this version of benchbar only. install and doctor --fetch do it too. No bench changes.
+note~profile refresh~One table from the main branch on GitHub (https, 64 KB at most), checked cell by cell and used only when its revision is higher than the one benchbar has. install does it too; doctor --fetch says when there is one. No bench changes.
 flag~profile refresh~--plan~~Print what would change, store nothing.
 flag~profile refresh~--expect~DIGEST~Refuse unless the published table's digest is this (the one --plan --json showed).
 cmd~labs~benchbar labs [list|on NAME|off NAME|status NAME] [--yes] [--json]~The experiments and whether each is on; every one is off until a person turns it on.~no~no~no~no~document

@@ -588,9 +588,13 @@ case "$COMMAND" in
     # the list, show and check commands are read only, and so is a --plan
     # and "app focus" without an app name (the focus listing, with or
     # without --fetch: its one write, FETCHED_AT, goes through the key-value
-    # file's own lock); the others change things
+    # file's own lock); the others change things. --plan is a word of its own:
+    # inside a value (--set "description=use --plan first") it is text
+    FL_PLAN_ONLY=0
+    for _a in ${ARGS[@]+"${ARGS[@]}"}; do [[ "$_a" != "--plan" ]] || FL_PLAN_ONLY=1; done
+    unset _a
     if [[ "${ARGS[0]:-list}" != "list" && "${ARGS[0]:-}" != "show" && "${ARGS[0]:-}" != "check" && "${ARGS[0]:-}" != "backups" && "${ARGS[0]:-}" != "snapshots" \
-      && " ${ARGS[*]:-} " != *" --plan "* && ! ( "${ARGS[0]:-}" == "open-as" && "${ARGS[1]:-}" == "status" ) ]] && ! fl_app_focus_is_listing "${ARGS[@]+"${ARGS[@]}"}"; then
+      && "$FL_PLAN_ONLY" != "1" && ! ( "${ARGS[0]:-}" == "open-as" && "${ARGS[1]:-}" == "status" ) ]] && ! fl_app_focus_is_listing "${ARGS[@]+"${ARGS[@]}"}"; then
       fl_log_init "${FL_STATE_DIR}/logs"
       fl_lock_acquire "${FL_STATE_DIR}/lock"
     fi
