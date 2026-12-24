@@ -127,6 +127,9 @@ VERSION="$(sed -n 's/^FL_VERSION="\([^"]*\)"$/\1/p' "$tmp/benchbar" | head -n 1)
   || refuse "benchbar at ${TARGET:0:9} says ${VERSION}, a release candidate. A candidate is tagged by hand on next-release and never goes to main: run scripts/bump-version.sh X.Y.Z first."
 if ! out="$(VERSION_ROOT="$tmp" "$HERE/check-version.sh" --folded "$VERSION" 2>&1)"; then
   printf '%s\n' "$out" >&2
+  if [[ "$SYNC" == 1 && "$out" == *"changelog fragments are left"* ]] && ! git diff --quiet --no-renames "$SHA" "$MERGE" -- changelog.d; then
+    refuse "a changelog fragment came with main (a pull request to main carries none, maintainers/releasing.md). Nothing was pushed. Merge main into next-release by pull request with the fragment folded in (scripts/changelog-fold.sh), then run this again."
+  fi
   refuse "the places that carry the version disagree at ${TARGET:0:9} (above)"
 fi
 

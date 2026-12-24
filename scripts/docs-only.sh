@@ -47,7 +47,8 @@ else
   [[ -n "$from" && -n "$to" ]] || { printf 'usage: docs-only.sh [--or-profile-data] FROM TO | --commit C\n' >&2; exit 2; }
 fi
 
-files="$(git diff --name-only "$from" "$to")" || { printf 'docs-only: cannot compare %s and %s\n' "$from" "$to" >&2; exit 2; }
+# --no-renames: a file moved to a docs name is also a file that went away
+files="$(git diff --no-renames --name-only "$from" "$to")" || { printf 'docs-only: cannot compare %s and %s\n' "$from" "$to" >&2; exit 2; }
 rc=0
 while IFS= read -r f; do
   [[ -n "$f" ]] || continue

@@ -201,6 +201,11 @@ D="$TMP_DIR/docsrepo"
   [[ "$rc" == 1 ]] || { echo "--commit root: rc=$rc" >&2; exit 1; }
   rc=0; bash "$ROOT/scripts/docs-only.sh" --commit nosuch >/dev/null 2>&1 || rc=$?
   [[ "$rc" == 2 ]] || { echo "--commit unknown: rc=$rc" >&2; exit 1; }
+  # a rename counts as both files: code that is moved to a docs name is no docs change
+  g mv lib/x.sh LICENSE; g commit -q -m rename
+  rc=0; out="$(bash "$ROOT/scripts/docs-only.sh" --commit HEAD)" || rc=$?
+  [[ "$rc" == 1 && "$out" == "lib/x.sh" ]] || { echo "code renamed to docs: rc=$rc out=$out" >&2; exit 1; }
+  CODE="$(git rev-parse HEAD)"
   # the table of built in profiles: no docs, but it may be on main; no other file of config/ may
   mkdir -p config changelog.d
   echo a >config/release-profiles.tsv; echo a >changelog.d/1-x.md; g add -A; g commit -q -m data; DATA="$(git rev-parse HEAD)"

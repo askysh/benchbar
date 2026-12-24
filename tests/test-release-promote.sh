@@ -87,6 +87,7 @@ main_ahead() {
       docs) mkdir -p docs; echo "a fixed typo" >docs/fix.md ;;
       docs2) echo "more docs" >site-note.md ;;
       code) mkdir -p lib; echo hotfix >lib/y.sh ;;
+      fragment) echo "- a note" >changelog.d/9-x.md; mkdir -p config; echo newer >config/release-profiles.tsv ;;
       data) mkdir -p config; echo newer >config/release-profiles.tsv ;;
     esac
     g add -A; g commit -q -m "fix on main ($1)"
@@ -187,6 +188,12 @@ assert_eq 1 "$(pushed_next)"; assert_eq 0 "$(pushed)"
 M="$(remote_next)"; ci "$M" "completed success"
 run --yes; assert_eq 0 "$CODE" "$OUT"; assert_eq "$M" "$(remote_main)"
 assert_eq "newer" "$(/usr/bin/git --git-dir="$G/remote.git" show "main:config/release-profiles.tsv")"
+
+# why such a pull request carries no changelog fragment (maintainers/releasing.md): next-release has folded
+# its own, and the merge would bring one more. Refused before anything is pushed, with the way out
+setup; main_ahead fragment; ci default "completed success"
+run --yes; assert_eq 1 "$CODE"; assert_contains "$OUT" "9-x.md"; assert_contains "$OUT" "came with main"
+assert_eq 0 "$(pushed_next)"; assert_eq 0 "$(pushed)"; assert_eq "$NEXT" "$(remote_next)"
 
 # next-release itself red: refused before the sync, nothing pushed
 setup; main_ahead docs; ci "$NEXT" "completed failure"
