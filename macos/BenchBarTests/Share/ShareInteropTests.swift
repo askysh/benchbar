@@ -27,7 +27,7 @@ nonisolated final class NodeGateway {
 
     /// Absolute paths: an xcodebuild test host's PATH may lack Homebrew.
     static func nodePath() -> String? {
-        let candidates = ["/opt/homebrew/bin/node", "/opt/homebrew/opt/node@22/bin/node", "/usr/local/bin/node"]
+        let candidates = ["/opt/homebrew/bin/node", "/opt/homebrew/opt/node@24/bin/node", "/opt/homebrew/opt/node@22/bin/node", "/usr/local/bin/node"]
             + (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":").map { "\($0)/node" }
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
     }

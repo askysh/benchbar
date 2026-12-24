@@ -58,7 +58,7 @@ assert_eq "0" "$(jget "$CUR" "d['summary']['fail']")"
 for id in brew hosts mariadb_bind mariadb_utf8 mariadb_version toolchain_node toolchain_yarn toolchain_pkgconfig; do
   assert_eq "ok | - | -" "$(row "$id")" "($id)"
 done
-assert_contains "$(msg brew)" "Python 3.11 (uv) and Node 22 (fnm)"
+assert_contains "$(msg brew)" "Python 3.11 (uv) and Node 24 (fnm)"
 assert_contains "$(msg mariadb_version)" "MariaDB 10.11.8"
 assert_eq "System packages" "$(field brew label)"
 assert_eq "systemd unit" "$(field agent label)"
@@ -116,11 +116,11 @@ cp "$MOCK_STATE/apt_installed.good" "$MOCK_STATE/apt_installed"
 
 # ---- the profile's Node missing from fnm: FAIL with the fnm command and node_install
 NODE_DIR="$HOME/.local/share/fnm/node-versions"
-mv "$NODE_DIR/v22.11.0" "$TMP_DIR/v22.gone"
+mv "$NODE_DIR/v24.11.0" "$TMP_DIR/v24.gone"
 scan
 assert_eq "fail | fnm install 22 | node_install" "$(row brew)"
 assert_eq "warn | fnm install 22 | node_install" "$(row toolchain_node)"
-assert_contains "$(msg brew)" "Node 22 (fnm) not found"
+assert_contains "$(msg brew)" "Node 24 (fnm) not found"
 # repair --dry-run plans fnm install, without sudo, and runs nothing
 events --dry-run
 assert_eq "0" "$CODE" "$EV"
@@ -153,7 +153,7 @@ assert_eq "fail | uv python install 3.11 | -" "$(row brew)"
 mv "$TMP_DIR/py311.gone" "$PY_DIR/cpython-3.11.9-linux-x86_64-gnu"
 
 # ---- yarn missing: the fnm Node's npm installs it
-rm -f "$NODE_DIR"/v22.*/installation/bin/yarn
+rm -f "$NODE_DIR"/v24.*/installation/bin/yarn
 scan
 assert_eq "warn" "$(field toolchain_yarn level)"
 assert_eq "yarn_install" "$(field toolchain_yarn action)"

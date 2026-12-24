@@ -70,7 +70,7 @@ grep -q -x 'WantedBy=default.target' "$unit" || fail "WantedBy"
 ! grep -q 'OBJC_DISABLE_INITIALIZE_FORK_SAFETY' "$unit" || fail "no macOS only environment in the unit"
 ! grep -q -i -E 'launchd|plist|Library/' "$unit" || fail "nothing of launchd in the unit"
 path_line="$(sed -n 's/^Environment="PATH=\(.*\)"$/\1/p' "$unit")"
-case "$path_line" in "$HOME"/.local/share/fnm/node-versions/v22.*/installation/bin:*) ;; *) fail "PATH starts with fnm's Node: $path_line" ;; esac
+case "$path_line" in "$HOME"/.local/share/fnm/node-versions/v24.*/installation/bin:*) ;; *) fail "PATH starts with fnm's Node: $path_line" ;; esac
 case "$path_line" in *"$HOME"/.local/share/uv/python/cpython-3.11*/bin:*) ;; *) fail "PATH names uv's Python: $path_line" ;; esac
 case "$path_line" in *":$HOME/.local/bin:"*) ;; *) fail "PATH names ~/.local/bin: $path_line" ;; esac
 

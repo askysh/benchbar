@@ -326,7 +326,7 @@ of the installer. The prefix is usually `/home/linuxbrew/.linuxbrew`.
 ### Profiles on Linux
 
 Python comes from uv and Node from fnm, so each profile gets its own:
-`v15-lts` runs Python 3.11 and Node 22, `v16-lts` runs Python 3.14 and
+`v15-lts` runs Python 3.11 and Node 24, `v16-lts` runs Python 3.14 and
 Node 24. MariaDB is the one apt gives, 10.11 on Ubuntu 24.04. That is
 inside the range both profiles accept (v15: 10.6 to 10.11, v16: 10.6 to
 11.8), so `v16-lts` does not install the 11.8 its Mac formula names. A

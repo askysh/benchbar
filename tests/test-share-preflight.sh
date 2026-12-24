@@ -515,7 +515,7 @@ listener_gone
 # the REAL listener script under a real node: it says ready, listens on the ports it names, and is gone
 # after the stop path, which kills only the PID it recorded
 REAL_NODE=""
-for n in /opt/homebrew/opt/node@22/bin/node /usr/local/opt/node@22/bin/node /opt/homebrew/bin/node /usr/local/bin/node /usr/bin/node; do
+for n in /opt/homebrew/opt/node@24/bin/node /usr/local/opt/node@24/bin/node /opt/homebrew/opt/node@22/bin/node /usr/local/opt/node@22/bin/node /opt/homebrew/bin/node /usr/local/bin/node /usr/bin/node; do
   [[ -x "$n" ]] && { REAL_NODE="$n"; break; }
 done
 if [[ -z "$REAL_NODE" ]]; then
