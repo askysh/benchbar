@@ -19,6 +19,7 @@ internal sealed class ProfilesView : UserControl
     private readonly StackPanel _body = new();
     private readonly Button _addButton;
     private string? _notice;
+    private CommandCatalogue? _commands;
 
     public ProfilesView(PageServices services)
         : this(services, new WslHost(new SystemProcessRunner(), () => DistroName.Resolve(TrayConfig.Load().Distro)))
@@ -96,11 +97,27 @@ internal sealed class ProfilesView : UserControl
     internal Func<string?> Distro { get; set; } = () => DistroName.Resolve(TrayConfig.Load().Distro);
 
     /// <summary>Called each time the pane is selected in the sidebar (reads the profiles here, not in the constructor).</summary>
-    public void OnShown() => _model.LoadAsync().Forget();
+    public void OnShown()
+    {
+        _model.LoadAsync().Forget();
+        LoadCommandsAsync().Forget();
+    }
+
+    /// <summary>Asks once what the CLI can do. Until it said so, and with an older CLI, Edit, Customize and Check for Profile Updates are not offered.</summary>
+    internal async Task LoadCommandsAsync()
+    {
+        if (_commands is not null) return;
+        _commands = await _services.Commands.GetAsync().ConfigureAwait(true);
+        if (CanEditProfiles) Render(); // a built in profile gets its menu now
+    }
+
+    private bool CanEditProfiles => _commands?.Has("profile edit") == true;
+
+    private bool CanRefreshProfiles => _commands?.Has("profile refresh") == true;
 
     // --- the Add Profile menu ---
 
-    /// <summary>The three ways to add a profile; Create from Bench needs a bench to read.</summary>
+    /// <summary>The three ways to add a profile (Create from Bench needs a bench to read), then the check for newer built in profiles.</summary>
     internal ContextMenu BuildAddMenu()
     {
         var menu = new ContextMenu { PlacementTarget = _addButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
@@ -114,6 +131,13 @@ internal sealed class ProfilesView : UserControl
         menu.Items.Add(create);
         menu.Items.Add(import);
         menu.Items.Add(subscribe);
+        if (CanRefreshProfiles)
+        {
+            var refresh = new MenuItem { Header = UiText.Get("ProfileRefreshMenu") };
+            refresh.Click += (_, _) => CheckForUpdates();
+            menu.Items.Add(new Separator());
+            menu.Items.Add(refresh);
+        }
         return menu;
     }
 
@@ -156,7 +180,28 @@ internal sealed class ProfilesView : UserControl
         return sheet;
     }
 
+    internal RefreshProfilesSheet CheckForUpdates()
+    {
+        var run = new ProfileRefreshRun(_services.Cli, _wsl);
+        var sheet = new RefreshProfilesSheet(run, _services.Theme(), _services.Owner());
+        run.LoadAsync().Forget();
+        ShowSheet(sheet);
+        _model.ReloadAsync().Forget();
+        return sheet;
+    }
+
     // --- per profile ---
+
+    /// <summary>Edit, or Customize for a profile that is not the person's own file.</summary>
+    internal EditProfileSheet Edit(ProfileInfo profile)
+    {
+        var run = new ProfileEditRun(_services.Cli, _wsl, profile, _model.Profiles);
+        var sheet = new EditProfileSheet(run, _services.Theme(), _services.Owner(), RevealLinuxPath);
+        run.LoadAsync().Forget();
+        ShowSheet(sheet);
+        _model.ReloadAsync().Forget();
+        return sheet;
+    }
 
     internal ExportProfileSheet Export(ProfileInfo profile)
     {
@@ -227,6 +272,7 @@ internal sealed class ProfilesView : UserControl
     {
         var lines = new List<string>();
         var buttons = new List<string>();
+        var focused = Ui.FocusedName(_body);
         _body.Children.Clear();
 
         void Line(string text, double size = 14, double opacity = 1, Brush? brush = null, Thickness? margin = null)
@@ -268,6 +314,7 @@ internal sealed class ProfilesView : UserControl
             12, 0.7, margin: new Thickness(0, 14, 0, 0));
         Lines = lines;
         ButtonLabels = buttons;
+        Ui.RestoreFocus(_body, focused);
     }
 
     private void AddEmpty(string title, string line, string actionLabel, Action action, List<string> lines, List<string> buttons)
@@ -327,7 +374,7 @@ internal sealed class ProfilesView : UserControl
         if (profile.IsTeam) Sub(profile.SourceUrl ?? profile.File);
         grid.Children.Add(text);
 
-        if (profile.IsTeam)
+        if (profile.IsTeam || CanEditProfiles)
         {
             var actions = UiText.Get("ProfileActions");
             var more = Ui.Button(actions, () => { }, UiText.Format("ProfileActionsName", profile.Name), minWidth: 0);
@@ -346,7 +393,7 @@ internal sealed class ProfilesView : UserControl
         return Ui.CardOf(grid, new Thickness(0, 0, 0, 6));
     }
 
-    /// <summary>Export, Update, Check Access, Show in Explorer, Remove: the ones that apply to this profile.</summary>
+    /// <summary>Edit or Customize, Export, Update, Check Access, Show in Explorer, Remove: the ones that apply to this profile. A built in one has only Customize.</summary>
     internal ContextMenu BuildProfileMenu(ProfileInfo profile)
     {
         var menu = new ContextMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
@@ -358,6 +405,8 @@ internal sealed class ProfilesView : UserControl
             menu.Items.Add(item);
             return item;
         }
+        if (CanEditProfiles) Item(profile.IsEditable ? UiText.Get("ProfileEditMenu") : UiText.Get("ProfileCustomizeMenu"), () => Edit(profile), profile.CanEditOrCustomize);
+        if (!profile.IsTeam) return menu;
         Item(UiText.Get("ProfileExport"), () => Export(profile), profile.CanExport);
         if (profile.CanUpdate) Item(UiText.Get("ProfileUpdateMenu"), () => Update(profile));
         Item(UiText.Get("ProfileCheckAccess"), () => CheckAccess(profile), profile.CanCheck);

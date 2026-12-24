@@ -1,0 +1,1 @@
+{"schema_version":1,"cli_version":"0.9.1","name":"shared","editable":false,"edit_blocked_reason":"imported","values":{"base":"v15-lts","description":"Shared","site":"","scheduler":"","frappe_branch":"","erpnext_branch":"","node":"","python":""},"defaults":{"node":"24","python":"3.11"},"apps":[{"name":"erpnext","repo":"https://github.com/frappe/erpnext","branch":"version-15"}]}
