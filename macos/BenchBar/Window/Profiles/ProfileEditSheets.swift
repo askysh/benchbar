@@ -194,9 +194,14 @@ struct ProfileEditPlanView: View {
         if let owners = plan.newOwners, !owners.isEmpty {
             Label("New here: \(owners.joined(separator: ", ")). Save only if you trust them.", systemImage: "exclamationmark.triangle.fill")
                 .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel("Warning: new here: \(owners.joined(separator: ", ")). Save only if you trust them.")
         }
-        if plan.commentsDropped == true {
-            SheetNote(String(localized: "The comments in the file are lost with this change."), tint: .orange)
+        // the CLI's own sentences: the last thing to read before Save
+        ForEach(plan.warnings ?? [], id: \.self) { warning in
+            Label(warning, systemImage: "exclamationmark.triangle.fill")
+                .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+                .accessibilityLabel("Warning: \(warning)")
         }
         SheetNote(String(localized: "Saving writes the profile only. No bench changes, and nothing is installed."))
     }
@@ -247,8 +252,36 @@ nonisolated enum ProfileKeyText {
         case "erpnext_branch": return String(localized: "ERPNext branch")
         case "node": return "Node"
         case "python": return "Python"
-        default: return key
+        case "mariadb": return "MariaDB"
+        // keys an edit changes on its own: the file's version, and pins that go with their branch
+        case "schema": return String(localized: "File version")
+        case "frappe_commit": return String(localized: "Frappe commit")
+        case "erpnext_commit": return String(localized: "ERPNext commit")
+        // the other columns of the built in profiles
+        case "label": return String(localized: "Label")
+        case "status": return String(localized: "Status")
+        case "support_end": return String(localized: "Supported until")
+        case "default": return String(localized: "Default profile")
+        case "mariadb_min": return String(localized: "Oldest MariaDB")
+        case "mariadb_max": return String(localized: "Newest MariaDB")
+        case "bench_min": return String(localized: "Oldest bench command")
+        default: return appKey(key) ?? key
         }
+    }
+
+    /// `apps.NAME.commit` and `apps.NAME.access`; an app's name may have a dot of its own.
+    private static func appKey(_ key: String) -> String? {
+        guard key.hasPrefix("apps.") else { return nil }
+        let rest = key.dropFirst("apps.".count)
+        if rest.hasSuffix(".commit") {
+            let app = String(rest.dropLast(".commit".count))
+            return String(localized: "Commit of \(app)")
+        }
+        if rest.hasSuffix(".access") {
+            let app = String(rest.dropLast(".access".count))
+            return String(localized: "Access to \(app)")
+        }
+        return nil
     }
 
     static func value(_ text: String?) -> String {
@@ -262,7 +295,7 @@ nonisolated enum ProfileKeyText {
         return "\(from) → \(to)"
     }
 
-    static func tag(_ change: ProfileEditPlan.AppChange) -> String? {
+    static func tag(_ change: ProfileAppChange) -> String? {
         switch change {
         case .added: return String(localized: "added")
         case .changed: return String(localized: "changed")

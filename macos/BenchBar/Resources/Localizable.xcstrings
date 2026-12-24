@@ -2951,6 +2951,17 @@
         }
       }
     },
+    "Access to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access to %@"
+          }
+        }
+      }
+    },
     "Access was not checked": {
       "extractionState": "manual",
       "localizations": {
@@ -5601,6 +5612,17 @@
       },
       "comment": "Main window."
     },
+    "Commit of %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commit of %@"
+          }
+        }
+      }
+    },
     "Compared with %@. Apply brings the apps in line; no site is touched.": {
       "extractionState": "manual",
       "localizations": {
@@ -6407,6 +6429,17 @@
         }
       }
     },
+    "Default profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default profile"
+          }
+        }
+      }
+    },
     "Default site": {
       "extractionState": "manual",
       "localizations": {
@@ -6724,6 +6757,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ERPNext branch"
+          }
+        }
+      }
+    },
+    "ERPNext commit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ERPNext commit"
           }
         }
       }
@@ -7180,6 +7224,17 @@
       },
       "comment": "Sheets."
     },
+    "File version": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File version"
+          }
+        }
+      }
+    },
     "Files": {
       "extractionState": "manual",
       "localizations": {
@@ -7580,6 +7635,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Frappe branch"
+          }
+        }
+      }
+    },
+    "Frappe commit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frappe commit"
           }
         }
       }
@@ -8718,6 +8784,17 @@
       },
       "comment": "Settings and the other windows."
     },
+    "Label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Label"
+          }
+        }
+      }
+    },
     "Label (optional)": {
       "extractionState": "manual",
       "localizations": {
@@ -9781,6 +9858,17 @@
       },
       "comment": "Sheets."
     },
+    "Newest MariaDB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Newest MariaDB"
+          }
+        }
+      }
+    },
     "Next": {
       "extractionState": "manual",
       "localizations": {
@@ -10696,6 +10784,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offline"
+          }
+        }
+      }
+    },
+    "Oldest MariaDB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oldest MariaDB"
+          }
+        }
+      }
+    },
+    "Oldest bench command": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oldest bench command"
           }
         }
       }
@@ -15798,6 +15908,17 @@
         }
       }
     },
+    "Supported until": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supported until"
+          }
+        }
+      }
+    },
     "Switch Back to %@": {
       "extractionState": "manual",
       "localizations": {
@@ -16435,17 +16556,6 @@
         }
       },
       "comment": "Main window."
-    },
-    "The comments in the file are lost with this change.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The comments in the file are lost with this change."
-          }
-        }
-      }
     },
     "The commit must be 7 to 40 hex characters.": {
       "extractionState": "manual",
@@ -18544,6 +18654,28 @@
         }
       }
     },
+    "Warning: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warning: %@"
+          }
+        }
+      }
+    },
+    "Warning: new here: %@. Save only if you trust them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warning: new here: %@. Save only if you trust them."
+          }
+        }
+      }
+    },
     "Watch Assets in Terminal": {
       "extractionState": "manual",
       "localizations": {
@@ -19541,6 +19673,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "built in"
+          }
+        }
+      }
+    },
+    "built in, updated %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "built in, updated %@"
           }
         }
       }

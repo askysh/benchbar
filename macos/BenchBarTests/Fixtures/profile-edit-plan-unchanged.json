@@ -3,4 +3,4 @@
  "apps":[{"name":"erpnext","repo":"https://github.com/frappe/erpnext","branch":"version-15","change":"unchanged","from_repo":null,"from_branch":null},
          {"name":"acme","repo":"git@github.com:acme/acme.git","branch":"main","change":"unchanged","from_repo":null,"from_branch":null},
          {"name":"scratch","repo":"https://github.com/acme/scratch","branch":"main","change":"unchanged","from_repo":null,"from_branch":null}],
- "runs_code_from":[],"new_owners":[],"comments_dropped":false,"unchanged":true,"digest":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee5"}
+ "runs_code_from":[],"new_owners":[],"comments_dropped":false,"warnings":[],"unchanged":true,"digest":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee5"}

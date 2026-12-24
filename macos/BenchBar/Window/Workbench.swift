@@ -15,6 +15,8 @@ final class Workbench {
     private(set) var checkingRemotes: Set<String> = []
     private(set) var profiles: [ProfileInfo] = []
     private(set) var profilesError: String?
+    /// The day of the built in profiles in use, when they are newer than the ones BenchBar came with.
+    private(set) var profileDataDate: String?
     /// Each site's backups, keyed by `backupKey(bench, site)`; read on the Sites tab.
     private(set) var backups: [String: SiteBackupList] = [:]
     /// `lock check --json` per bench path, and why it failed.
@@ -460,7 +462,9 @@ final class Workbench {
     func loadProfiles() async {
         guard let client = store.cliClient else { return }
         do {
-            profiles = try await client.profiles().profiles
+            let list = try await client.profiles()
+            profiles = list.profiles
+            profileDataDate = list.dataDate
             profilesError = nil
         } catch {
             profilesError = error.localizedDescription

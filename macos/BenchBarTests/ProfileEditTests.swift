@@ -38,8 +38,8 @@ struct ProfileEditTests {
 
     @Test func theListSaysWhatCanBeEdited() throws {
         let list = try BenchJSON.decode(ProfileList.self, from: Fixture.data("profile-list-editing"))
-        #expect(list.profiles.map(\.editsInPlace) == [false, false, true, false, false])
-        #expect(list.profiles.map(\.canEdit) == [true, true, true, true, false], "a shadowed file is not the one its name leads to")
+        #expect(list.profiles.map(\.editsInPlace) == [false, false, true, false, false, false])
+        #expect(list.profiles.map(\.canEdit) == [true, true, true, true, false, false], "no edit for a shadowed file and one that does not parse")
     }
 
     @Test func withoutTheFieldOnlyALocalProfileIsEditedInPlace() throws {
@@ -54,13 +54,30 @@ struct ProfileEditTests {
         #expect(detail.defaults == ProfileDefaults(node: "24", python: "3.11") && detail.apps.map(\.branch) == ["version-15", "main", "main"])
 
         let plan = try BenchJSON.decode(ProfileEditPlan.self, from: Fixture.data("profile-edit-plan"))
-        #expect(plan.changes.map(\.key) == ["site", "node"] && plan.changes[1].to == "26")
+        #expect(plan.changes.map(\.key) == ["schema", "site", "node", "apps.acme.commit"] && plan.changes[2].to == "26")
         #expect(plan.apps.map(\.change) == [.unchanged, .changed, .dropped, .added])
         #expect(plan.apps[1].fromBranch == "main" && plan.runsCodeFrom == ["github.com/acme", "github.com/frappe"])
-        #expect(plan.newOwners == ["github.com/acme"] && plan.commentsDropped == true && !plan.unchanged && plan.digest == Self.digest)
+        #expect(plan.newOwners == ["github.com/acme"] && plan.warnings?.count == 2 && !plan.unchanged && plan.digest == Self.digest)
 
         let refresh = try BenchJSON.decode(ProfileRefresh.self, from: Fixture.data("profile-refresh-plan"))
         #expect(refresh.status == .available && refresh.changes == [.init(profile: "v15-lts", key: "node", from: "22", to: "24")] && refresh.digest == Self.refreshDigest)
+    }
+
+    /// What the CLI of this checkout prints (tests/record-tray-fixtures.sh), not written by hand.
+    @Test func decodesTheRecordedDocuments() throws {
+        let detail = try BenchJSON.decode(ProfileDetail.self, from: Fixture.data("profile-show-cli"))
+        #expect(detail.values == ProfileValues(base: "v15-lts", description: "Acme ERP", site: "acme.localhost", scheduler: "false", node: "26"))
+        #expect(detail.defaults == ProfileDefaults(node: "22", python: "3.11"))
+        #expect(detail.apps.map(\.name) == ["erpnext", "acme"] && detail.apps[1].repo == "git@github.com:acme/acme.git")
+        #expect(ProfileEditDraft(values: detail.values, apps: detail.apps).problem(taken: []) == nil, "a profile as it is passes the form's rules")
+
+        let plan = try BenchJSON.decode(ProfileEditPlan.self, from: Fixture.data("profile-edit-plan-cli"))
+        #expect(plan.changes.map { ProfileKeyText.name($0.key) } == ["Scheduler", "Node", "Commit of acme"])
+        #expect(plan.apps.map(\.change) == [.unchanged, .changed, .added] && plan.warnings == [] && !plan.unchanged)
+        #expect(CLIClient.expectArguments(plan.digest).count == 2)
+
+        let refresh = try BenchJSON.decode(ProfileRefresh.self, from: Fixture.data("profile-refresh-plan-cli"))
+        #expect(refresh.status == .available && refresh.changes.map(\.to) == ["28"] && CLIClient.expectArguments(refresh.digest).count == 2)
     }
 
     @Test func missingAndUnknownFieldsDecodeButAFormNeedsItsValues() throws {
@@ -74,6 +91,14 @@ struct ProfileEditTests {
         #expect(plan.apps[0].change == .unknown && plan.digest == nil)
         let refresh = try BenchJSON.decode(ProfileRefresh.self, from: Data(#"{"schema_version":1,"status":"later","changes":[]}"#.utf8))
         #expect(refresh.status == .unknown)
+    }
+
+    @Test func aBuiltInProfileSaysSinceWhenItIsNewer() async throws {
+        let workbench = try await workbench()
+        #expect(workbench.profileDataDate == "2026-12-24")
+        #expect(workbench.profiles.map { $0.originTag(dataDate: workbench.profileDataDate) }
+                == ["built in, updated 2026-12-24", "built in, updated 2026-12-24", "local", "imported", "profile path", "local"])
+        #expect(workbench.profiles[0].originTag(dataDate: nil) == "built in")
     }
 
     // MARK: arguments and rules
@@ -190,7 +215,7 @@ struct ProfileEditTests {
 
     @Test func customizeABuiltInProfileMakesANewOneBasedOnIt() async throws {
         let workbench = try await workbench()
-        base.cli.answer("profile show", json: #"{"schema_version":1,"values":{},"defaults":{"node":"24","python":"3.11"},"apps":[]}"#)
+        base.cli.answer("profile show", json: #"{"schema_version":1,"values":{"base":"v15-lts"},"defaults":{"node":"24","python":"3.11"},"apps":[]}"#)
         let run = ProfileEditRun(profile: try profile("v15-lts", in: workbench), workbench: workbench)
         await run.load()
         #expect(run.creates && run.draft.newName == "v15-lts-custom" && run.draft.values.base == "v15-lts")
@@ -293,6 +318,16 @@ struct ProfileEditTests {
         #expect(run.canApply)
     }
 
+    @Test func goingOfflineBeforeUpdateSaysWhy() async throws {
+        let workbench = try await workbench()
+        base.cli.answer("profile refresh", json: try Fixture.string("profile-refresh-plan"))
+        let run = ProfileRefreshRun(workbench: workbench)
+        await run.load()
+        base.cli.answer("profile refresh", CommandOutput(exitCode: 1, stdout: #"{"schema_version":1,"status":"offline","data_source":"bundled","data_date":null,"changes":[],"digest":null,"error":"offline mode"}"#, stderr: "[WARN] not refreshed"))
+        await run.apply()
+        #expect(run.phase == .failed("offline mode") && !run.canApply)
+    }
+
     @Test func anUpdateWithoutADigestCannotBeApplied() async throws {
         let workbench = try await workbench()
         base.cli.answer("profile refresh", json: try Fixture.string("profile-refresh-plan").replacingOccurrences(of: "\"\(Self.refreshDigest)\"", with: "null"))
@@ -345,6 +380,9 @@ struct ProfileEditTests {
 
     @Test func planWords() {
         #expect(ProfileKeyText.name("erpnext_branch") == "ERPNext branch" && ProfileKeyText.name("future_key") == "future_key")
+        #expect(ProfileKeyText.name("apps.acme.commit") == "Commit of acme" && ProfileKeyText.name("apps.my.app.access") == "Access to my.app")
+        #expect(ProfileKeyText.name("schema") == "File version" && ProfileKeyText.name("frappe_commit") == "Frappe commit" && ProfileKeyText.name("erpnext_commit") == "ERPNext commit")
+        #expect(ProfileKeyText.name("apps.acme.owner") == "apps.acme.owner", "a key this app does not know keeps its name")
         #expect(ProfileKeyText.value("") == "not set" && ProfileKeyText.value(nil) == "not set")
         #expect(ProfileKeyText.change(from: "main", to: "develop") == "main → develop")
         #expect(ProfileKeyText.change(from: nil, to: "main") == "main" && ProfileKeyText.change(from: "main", to: "main") == "main")
