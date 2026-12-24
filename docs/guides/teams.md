@@ -49,7 +49,9 @@ user name or token is refused, since the file is meant to be committed.
 Every key is listed in [Configuration](../reference/configuration.md#team-profile-files).
 
 A built in profile of the same name wins. The BenchBar window's Team
-Profiles page lists them too.
+Profiles page lists them too. In the Mac app, **Edit…** in a profile's ⋯
+menu changes one you wrote, and **Customize…** saves a changed copy of any
+other one; both show the changes before you save.
 
 ## Sharing a profile
 

@@ -1,0 +1,3 @@
+{"schema_version":1,"cli_version":"0.9.1","name":"acme","editable":true,"edit_blocked_reason":null,
+ "values":{"base":"v15-lts","description":"Acme ERP","site":"","scheduler":"false","frappe_branch":"","erpnext_branch":"","node":"","python":""},
+ "defaults":{"node":"24","python":"3.11"}}

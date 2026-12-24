@@ -77,4 +77,36 @@ extension CLIClient {
         let output = try await run(["profile", "check", name, "--json"], timeout: Timeout.action, acceptExitCodes: [0, 1])
         return try BenchJSON.decode(ProfileCheck.self, from: Data(output.stdout.utf8))
     }
+
+    /// `profile show NAME --json`: what the edit sheet starts from. Read only.
+    func profileDetail(_ name: String) async throws(CLIError) -> ProfileDetail {
+        let output = try await run(["profile", "show", name, "--json"], timeout: Timeout.query, acceptExitCodes: [0])
+        return try BenchJSON.decode(ProfileDetail.self, from: Data(output.stdout.utf8))
+    }
+
+    /// `profile edit NAME ... --plan --json`: checks the edit, writes nothing.
+    func profileEditPlan(_ request: ProfileEditRequest) async throws(CLIError) -> ProfileEditPlan {
+        let output = try await run(request.arguments + ["--plan", "--json"], timeout: Timeout.action, acceptExitCodes: [0])
+        return try BenchJSON.decode(ProfileEditPlan.self, from: Data(output.stdout.utf8))
+    }
+
+    /// The same edit, written: the CLI refuses it when the file changed since the plan with this digest.
+    func editProfile(_ request: ProfileEditRequest, expect digest: String) async throws(CLIError) -> ProfileEditResult {
+        let output = try await run(request.arguments + Self.expectArguments(digest) + ["--yes", "--json"],
+                                   timeout: Timeout.action, acceptExitCodes: [0])
+        return try BenchJSON.decode(ProfileEditResult.self, from: Data(output.stdout.utf8))
+    }
+
+    /// `profile refresh --plan` (reads the published built in profiles, stores nothing) or `--yes`.
+    /// Offline and refused data come back as the document whatever the exit code, since it says why.
+    func refreshProfiles(apply: Bool) async throws(CLIError) -> ProfileRefresh {
+        let output = try await run(["profile", "refresh", apply ? "--yes" : "--plan", "--json"], timeout: Timeout.action, acceptExitCodes: [0, 1])
+        if output.exitCode != 0 {
+            if let answer = try? BenchJSON.decode(ProfileRefresh.self, from: Data(output.stdout.utf8)),
+               answer.status == .offline || answer.status == .invalid { return answer }
+            let message = output.envelope.error.flatMap { $0.isEmpty ? nil : CLIText.plain($0) } ?? Self.summarize(output)
+            throw .failed(command: "profile refresh", exitCode: output.exitCode, message: message)
+        }
+        return try BenchJSON.decode(ProfileRefresh.self, from: Data(output.stdout.utf8))
+    }
 }
