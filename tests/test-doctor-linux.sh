@@ -145,6 +145,13 @@ assert_not_contains "$OUT" ": failed"
 scan
 assert_eq "ok | - | -" "$(row brew)"
 assert_eq "ok | - | -" "$(row toolchain_node)"
+# one repair is enough: the unit it wrote names the Node it installed, not the folder fnm had not made yet
+if [[ "$HAVE_SYSTEMD" == "1" ]]; then
+  assert_eq "ok" "$(field agent level)" "($(msg agent))"
+  UNIT_PATH="$(sed -n 's/^Environment="PATH=\(.*\)"$/\1/p' "$HOME/.config/systemd/user/benchbar-${BENCH##*/}.service")"
+  [[ -x "${UNIT_PATH%%:*}/node" ]] || fail "the unit's PATH starts with a folder without node: ${UNIT_PATH%%:*}"
+fi
+assert_eq "ok" "$(field helpers level)" "($(msg helpers))"
 # the Python missing from uv: FAIL with the uv command (no repair action)
 PY_DIR="$HOME/.local/share/uv/python"
 mv "$PY_DIR/cpython-3.11.9-linux-x86_64-gnu" "$TMP_DIR/py311.gone"
