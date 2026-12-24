@@ -117,6 +117,29 @@ newer "$((NODE + 2))" 5 >"$SERVED"
 run_fm_split profile refresh --plan --json
 assert_eq "0 current bundled [] None" "$CODE $(status_of)"
 assert_contains "$ERR" "[WARN]"; assert_contains "$ERR" "has the same revision (5)"
+run_fm install --dry-run --bench-dir "$HOME/older-bench"
+assert_contains "$OUT" "[WARN] built in profile data: "; assert_contains "$OUT" "has the same revision (5)" "(install says it too)"
+assert_contains "$OUT" "node@${NODE}"
+# two tables that went apart: the published one is newer as a whole (another profile moved) and older in
+# one row. Taking it would move that profile back, so it is not taken at all
+diverged() { awk -F '\t' -v OFS='\t' -v n="$1" -v r="$2" 'NR == 2 { $7 = "node@" n; $8 = n; $NF = r } NR == 3 { $2 = $2 " (newer)"; $NF = 9 } { print }' "$TABLE"; }
+diverged "$((NODE - 2))" 4 >"$SERVED"
+run_fm_split profile refresh --plan --json
+assert_eq "0 current bundled [] None" "$CODE $(status_of)" "(a diverged table)"
+assert_eq "1" "$(printf '%s\n' "$ERR" | grep -c "${P1} is at revision 4 in it and at 5 here")" "$ERR"
+run_fm profile refresh --yes; assert_eq "0" "$CODE" "$OUT"; assert_no_file "$STORED"
+run_fm install --dry-run --bench-dir "$HOME/older-bench"
+assert_contains "$OUT" "${P1} is at revision 4 in it and at 5 here"; assert_contains "$OUT" "node@${NODE}"; assert_not_contains "$OUT" "node@$((NODE - 2))"
+# the same number for two different changes of one row says nothing about which is newer
+diverged "$((NODE + 2))" 5 >"$SERVED"
+run_fm_split profile refresh --plan --json
+assert_eq "0 current bundled [] None" "$CODE $(status_of)"; assert_contains "$ERR" "${P1} is another one at the same revision (5)"
+# a copy stored before this checkout moved on is held to the same rule, and goes aside with a refresh
+mkdir -p "${STORED%/*}"; diverged "$((NODE - 2))" 4 >"$STORED"
+run_fm profile list
+assert_contains "$OUT" "the stored profile data is not used (${P1} is at revision 4 in it and at 5 here)"; assert_not_contains "$OUT" "built in, updated"
+run_fm profile show "$P1"; assert_contains "$OUT" "node@${NODE}"
+run_fm profile refresh --yes; assert_contains "$OUT" "moved aside"; assert_no_file "$STORED"
 # a higher one is the update; any row carries the table's revision
 newer "$((NODE + 2))" 6 >"$SERVED"
 run_fm_split profile refresh --yes --json

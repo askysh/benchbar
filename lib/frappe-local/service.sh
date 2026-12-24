@@ -98,14 +98,18 @@ fl_context_init() {
   FL_CONTEXT_READY=1
 }
 
-# The MariaDB formula the default bench has on record, when that is another bench than
-# this one; nothing otherwise (this bench's own is loaded, or its profile's counts)
+# The MariaDB formula of the default bench, when that is another bench than this one: the one it has on
+# record, else its profile's, as that bench itself would write it. What this bench uses never counts.
+# Nothing when this bench is the default (its own is loaded), or on Linux (apt's needs no PATH).
 fl_rc_mariadb() {
-  local def
+  local def db
+  ! fl_is_linux || return 0
   def="$(fl_state_get BENCH_DIR 2>/dev/null || true)"
   [[ -n "$def" && -d "$def" && "${FL_MAKE_DEFAULT:-0}" != "1" ]] || return 0
   ! fl_same_path "$def" "$FL_BENCH_DIR" || return 0
-  fl_bstate_get_for "$def" MARIADB_FORMULA
+  db="$(fl_bstate_get_for "$def" MARIADB_FORMULA)"
+  if [[ -z "$db" ]]; then IFS='|' read -r _ _ _ _ db _ <<<"$(fl_profile_toolchain "$(fl_rc_profile)")"; fi
+  printf '%s' "$db"
 }
 
 # The profile the shell block's PATH follows: the default bench's, so

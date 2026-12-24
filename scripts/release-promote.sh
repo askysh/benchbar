@@ -101,7 +101,7 @@ Bring their change to next-release by pull request and ask the maintainer how to
   fi
   # only docs and profile data: one merge commit of main into next-release, built without a checkout
   merge_tree="$(git merge-tree --write-tree --no-messages "$SHA" "$OLD" 2>&1)" || {
-    refuse "main has ${extra_n} docs or profile data commit(s) that next-release has not, but merging them conflicts, so nothing was merged or pushed. Bring the change to next-release by pull request (maintainers/releasing.md). ${merge_tree:+Detail: $(printf '%s' "$merge_tree" | head -n 1)}"
+    refuse "main has ${extra_n} docs or profile data commit(s) that next-release has not, but merging them conflicts, so nothing was merged or pushed. Resolve it in one real merge commit of main, pushed as step 4 of \"A fix for the released version (hotfix)\" in maintainers/releasing.md says; a squashed pull request leaves main no ancestor of next-release. ${merge_tree:+Detail: $(printf '%s' "$merge_tree" | head -n 1)}"
   }
   tree="$(printf '%s\n' "$merge_tree" | head -n 1)"
   MERGE="$(git commit-tree "$tree" -p "$SHA" -p "$OLD" \
@@ -128,7 +128,7 @@ VERSION="$(sed -n 's/^FL_VERSION="\([^"]*\)"$/\1/p' "$tmp/benchbar" | head -n 1)
 if ! out="$(VERSION_ROOT="$tmp" "$HERE/check-version.sh" --folded "$VERSION" 2>&1)"; then
   printf '%s\n' "$out" >&2
   if [[ "$SYNC" == 1 && "$out" == *"changelog fragments are left"* ]] && ! git diff --quiet --no-renames "$SHA" "$MERGE" -- changelog.d; then
-    refuse "a changelog fragment came with main (a pull request to main carries none, maintainers/releasing.md). Nothing was pushed. Merge main into next-release by pull request with the fragment folded in (scripts/changelog-fold.sh), then run this again."
+    refuse "a changelog fragment came with main (a pull request to main carries none, maintainers/releasing.md). Nothing was pushed. Bring main in yourself with one real merge commit in which the fragment is folded or gone, pushed as step 4 of \"A fix for the released version (hotfix)\" in maintainers/releasing.md says, then run this again. A squashed pull request does not help: main would still be no ancestor of next-release."
   fi
   refuse "the places that carry the version disagree at ${TARGET:0:9} (above)"
 fi

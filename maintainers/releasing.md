@@ -108,8 +108,8 @@ formula, a Node reaches its end.
 3. Open the pull request against `main`. CI runs the whole suite for it
    (`config/` is code to `scripts/ci-plan.sh`); `tests/test-profile-data.sh`
    holds the file to the rules the CLI checks it with, and
-   `tests/test-profile-revisions.sh` compares it with the last release when the
-   clone has the tag. Merge when "CI result"
+   the plan job compares its revisions with the last release and with `main`
+   (`scripts/check-profile-revisions.sh`). Merge when "CI result"
    is green: what is on `main` is live within minutes.
 4. `auto-tag.yml` sees no new version and starts no release (a notice, by
    `scripts/docs-only.sh --or-profile-data`). `benchbar profile refresh` on
@@ -119,8 +119,10 @@ formula, a Node reaches its end.
    "CI result" and its own "Real install result (macOS)": the gate does not
    walk past it. To have the change on `next-release` earlier, open the same
    change, with the same revision, there too. When `next-release` has changed
-   the table meanwhile the merge conflicts: bring the row over by pull request
-   with a revision above both.
+   the same row meanwhile the merge conflicts: resolve it in one real merge
+   commit of `main`, with a revision above both, pushed as step 4 of [A fix for
+   the released version](#a-fix-for-the-released-version-hotfix) says. A
+   squashed pull request does not help, `main` would still be no ancestor.
 
 A wrong table is put right the same way: a second pull request. A CLI that
 cannot use the published one keeps the one it has.

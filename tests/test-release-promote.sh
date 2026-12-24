@@ -193,6 +193,9 @@ assert_eq "newer" "$(/usr/bin/git --git-dir="$G/remote.git" show "main:config/re
 # its own, and the merge would bring one more. Refused before anything is pushed, with the way out
 setup; main_ahead fragment; ci default "completed success"
 run --yes; assert_eq 1 "$CODE"; assert_contains "$OUT" "9-x.md"; assert_contains "$OUT" "came with main"
+# next-release takes squashes, and a squash leaves main no ancestor: the same refusal again
+assert_contains "$OUT" "one real merge commit"; assert_contains "$OUT" "(hotfix)"; assert_not_contains "$OUT" "by pull request with"
+grep -q '^### .*(hotfix)$' "$ROOT/maintainers/releasing.md" || fail "releasing.md has no hotfix section to point to"
 assert_eq 0 "$(pushed_next)"; assert_eq 0 "$(pushed)"; assert_eq "$NEXT" "$(remote_next)"
 
 # next-release itself red: refused before the sync, nothing pushed
@@ -224,7 +227,7 @@ setup; ci default "completed success"
 )
 NEXT="$(remote_next)"; MAIN1="$(remote_main)"; : >"$GIT_LOG"
 run --yes; assert_eq 1 "$CODE"
-assert_contains "$OUT" "conflicts"; assert_contains "$OUT" "by pull request"
+assert_contains "$OUT" "conflicts"; assert_contains "$OUT" "one real merge commit"; assert_contains "$OUT" "(hotfix)"
 assert_eq 0 "$(pushed_next)"; assert_eq 0 "$(pushed)"; assert_eq "$NEXT" "$(remote_next)"; assert_eq "$MAIN1" "$(remote_main)"
 assert_not_contains "$(cat "$GIT_LOG")" "commit-tree"
 

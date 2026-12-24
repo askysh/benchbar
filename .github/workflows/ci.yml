@@ -138,6 +138,17 @@ jobs:
           cat "$RUNNER_TEMP/plan.out"
           cat "$RUNNER_TEMP/plan.out" >>"$GITHUB_OUTPUT"
 
+      # "benchbar profile refresh" takes the table of built in profiles from main only when its
+      # revision went up. Here, because this job has the history and the tags: a test shard has
+      # neither. Against the last release, and in a pull request against the branch it goes to
+      # (a second fix on main may not reuse the number of the first).
+      - name: Revisions of the built in profiles (scripts/check-profile-revisions.sh)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          bash scripts/check-profile-revisions.sh --require
+          if [[ -n "$BASE_REF" ]]; then bash scripts/check-profile-revisions.sh "origin/$BASE_REF"; fi
+
   # The shards are a matrix the plan sizes (an empty one skips the job as a
   # whole). Every leg runs its shard of the tests: run-tests.sh SHARD=I/N,
   # PARALLEL at a time, the tests named in ONLY_TESTS or all of them, minus

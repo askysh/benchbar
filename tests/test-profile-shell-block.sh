@@ -42,5 +42,17 @@ assert_eq "opt/${SHARED}/bin " "$(dbs)" "(the default bench's own server, not it
 sed_inplace '/^MARIADB_FORMULA=/d' "$(envfile plain-bench)"
 service old-bench
 assert_eq "opt/${OWN}/bin " "$(dbs)"
+# ---- two benches on one profile, and only one of them with a server on record: the default bench decides
+bench other-bench v16-lts
+service other-bench
+assert_eq "opt/${OWN}/bin " "$(dbs)" "(the record of the second bench is not the default's)"
+service plain-bench
+assert_eq "opt/${OWN}/bin " "$(dbs)" "(the default bench writes the same)"
+service other-bench --make-default
+sed_inplace '/^MARIADB_FORMULA=/d' "$(envfile plain-bench)"
+service plain-bench
+assert_eq "opt/${SHARED}/bin " "$(dbs)" "(the default's record counts, also for a bench on the same profile without one)"
+service other-bench
+assert_eq "opt/${SHARED}/bin " "$(dbs)"
 
 printf 'test-profile-shell-block: ok\n'

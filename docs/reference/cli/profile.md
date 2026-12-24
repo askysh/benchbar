@@ -250,8 +250,9 @@ shows what differs then.
 
 Only a table with a higher `revision` than the one in use counts as newer. An
 older one is never used, and one with the same revision but other values is a
-warning: it was published without raising the number. A stored copy that is
-damaged is moved aside (`release-profiles.tsv.bad`).
+warning: it was published without raising the number. A table in which one
+profile is behind the one in use is not used at all, with a warning that names
+the profile. A stored copy that is damaged or behind is moved aside (`release-profiles.tsv.bad`).
 
 `benchbar install` does this before its plan, 5 seconds at most; when it fails
 the install goes on with the table it has. `install --dry-run` plans with the

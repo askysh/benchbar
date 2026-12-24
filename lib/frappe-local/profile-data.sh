@@ -30,7 +30,7 @@ PD_ERROR=""
 PD_CHANGES=""    # PROFILE\037KEY\037FROM\037TO per line
 PD_NEW=""        # the downloaded table, a temp file
 PD_SUM=""        # its sha256, once it passed
-PD_WARN=""       # the published table is another one at the same revision: somebody did not raise it
+PD_WARN=""       # why a published table that differs is not used, when a person has to sort it out
 PD_NOTE=""       # the published table is older
 PD_PREVIEW=""    # the download a dry run plans with, this process's own file
 
@@ -58,7 +58,7 @@ fl_profile_data_changes() {
 # fl_profile_data_check SECS: downloads the table (SECS at most) into PD_NEW and compares it with
 # the one in use. Sets PD_STATUS to current, available, offline or invalid. Stores nothing.
 fl_profile_data_check() {
-  local secs="$1" code=0 connect=5 cur why theirs ours
+  local secs="$1" code=0 connect=5 cur why theirs ours conflict=""
   PD_STATUS=""; PD_ERROR=""; PD_CHANGES=""; PD_SUM=""; PD_WARN=""; PD_NOTE=""
   fl_profile_data_drop
   if fl_profile_offline_mode; then PD_STATUS=offline; PD_ERROR="offline mode"; return 0; fi
@@ -83,6 +83,10 @@ fl_profile_data_check() {
       PD_WARN="the published table differs from the one in use and has the same revision (${ours}), so it is not used: $(fl_profile_data_changes_text)"
     else PD_NOTE="the published table is older (revision ${theirs}) than the one in use (revision ${ours})"; fi
     PD_CHANGES=""
+  elif [[ -n "$PD_CHANGES" ]]; then
+    # newer as a whole; all of it is taken or nothing, so one row that would go back stops it
+    fl_profile_data_conflict_v conflict "$cur" "$PD_NEW"
+    [[ -z "$conflict" ]] || { PD_WARN="the published table is not used: ${conflict}"; PD_CHANGES=""; }
   fi
   if [[ -n "$PD_CHANGES" ]]; then PD_STATUS=available; else PD_STATUS=current; fl_profile_data_drop; fi
   return 0
@@ -97,8 +101,8 @@ fl_profile_data_bad_aside() {
   [[ -n "$target" ]] && [[ -e "$target" || -L "$target" ]] || return 0
   # mv would put the file into a folder of that name
   if [[ -d "${target}.bad" && ! -L "${target}.bad" ]]; then return 0; fi
-  mv -f "$target" "${target}.bad" 2>/dev/null || { fl_warn "the stored profile data is not valid (${FL_PROFILE_DATA_BAD}) and could not be moved aside: ${target}"; return 0; }
-  fl_info "the stored profile data was not valid (${FL_PROFILE_DATA_BAD}); moved aside to ${target}.bad"
+  mv -f "$target" "${target}.bad" 2>/dev/null || { fl_warn "the stored profile data is not used (${FL_PROFILE_DATA_BAD}) and could not be moved aside: ${target}"; return 0; }
+  fl_info "the stored profile data was not used (${FL_PROFILE_DATA_BAD}); moved aside to ${target}.bad"
   fl_changed state "$target" "moved aside"
   fl_profile_data_prime
 }
@@ -137,6 +141,7 @@ fl_profile_data_report() {
   fl_profile_data_check "$FL_PROFILE_DATA_AUTO_SECS"
   case "$PD_STATUS" in
     available) fl_info "newer data for the built in profiles: $(fl_profile_data_changes_text). Use it with: benchbar profile refresh" >&2 ;;
+    current) [[ -z "$PD_WARN" ]] || fl_warn "newer data for the built in profiles: ${PD_WARN}" >&2 ;;
     offline|invalid) fl_info "newer data for the built in profiles: could not look (${PD_ERROR})" >&2 ;;
   esac
   return 0
@@ -153,7 +158,9 @@ fl_profile_data_auto() {
   ! fl_profile_offline_mode || return 0
   fl_profile_data_check "$FL_PROFILE_DATA_AUTO_SECS"
   case "$PD_STATUS" in
-    current) [[ "${FL_DRY_RUN:-0}" == "1" ]] || fl_profile_data_bad_aside ;;
+    current)
+      [[ "${FL_DRY_RUN:-0}" == "1" ]] || fl_profile_data_bad_aside
+      [[ -z "$PD_WARN" ]] || fl_warn "built in profile data: ${PD_WARN}" ;;
     available)
       if [[ "${FL_DRY_RUN:-0}" == "1" ]]; then
         FL_PROFILE_DATA_NOTE="built in profile data: newer, used in this plan and stored by the real run: $(fl_profile_data_changes_text)"
