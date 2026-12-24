@@ -82,6 +82,7 @@ if [[ "${BENCHBAR_TEST_PLATFORM:-}" == "linux" ]]; then
   live doctor doctor.json doctor --json --bench-dir "$BENCH"
   live doctorPrerequisites prerequisites.json doctor --prerequisites --json
   live profileList profile-list.json profile list --json
+  live profileShow profile-show.json profile show v15-lts --json
   live labsList labs-list.json labs list --json
   live list list.json list --json
   live where where.json where --json
@@ -104,6 +105,20 @@ live appList app-list.json app list --json --bench-dir "$BENCH"
 live appFocus app-focus.json app focus --json --bench-dir "$BENCH"
 live siteList site-list.json site list --json --bench-dir "$BENCH"
 live profileList profile-list.json profile list --json
+# a team profile with a value in every field, a change of it, and newer data of the built in profiles
+mkdir -p "$HOME/.config/benchbar/profiles" "$MOCK_STATE/http"
+printf 'schema = 2\nbase = "v15-lts"\n[[apps]]\nname = "crm"\nrepo = "https://github.com/frappe/crm"\nbranch = "main"\ncommit = "0123abc"\naccess = "public"\nrequires = ["erpnext"]\n' >"$HOME/.config/benchbar/profiles/acme.toml"
+live profileShow profile-show.json profile show acme --json
+live profileShow profile-show-builtin.json profile show v15-lts --json
+live profileEdit profile-edit-plan.json profile edit acme --set site=x.localhost --branch crm=dev --add acme=git@github.com:acme/acme.git#main --plan --json
+live profileEdit profile-edit.json profile edit acme --set site=x.localhost --yes --json
+sed -e '2s/version-15/version-99/g' -e '2s/[0-9]*$/999/' "$FL_CONFIG_DIR/release-profiles.tsv" \
+  >"$MOCK_STATE/http/$(printf 'https://raw.githubusercontent.com/askysh/benchbar/main/config/release-profiles.tsv' | tr -c 'A-Za-z0-9' '_')"
+live profileRefresh profile-refresh-plan.json profile refresh --plan --json
+assert_contains "$(cat "$LIVE/profile-refresh-plan.json")" '"status":"available"'
+live profileRefresh profile-refresh.json profile refresh --yes --json
+# the other checks below keep the bundled table, and no canned download answers them
+mv "$FL_STATE_DIR/profile-data" "$TMP_DIR/profile-data.done"; mv "$MOCK_STATE/http" "$TMP_DIR/http.done"
 live labsList labs-list.json labs list --json
 live portsCheck ports-check.json ports check --json --bench-dir "$BENCH"
 live where where.json where --json

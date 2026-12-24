@@ -175,7 +175,7 @@ chk_brew() {
     return 0
   fi
   if [[ -n "$missing" ]]; then
-    chk__set fail "missing formulae:${missing}" "${FL_SELF_DIR}/00-mac-system-deps.sh --profile ${FL_PROFILE}"
+    chk__set fail "missing formulae:${missing}" "${FL_SELF_DIR}/00-mac-system-deps.sh --profile ${FL_TEAM_PROFILE:-$FL_PROFILE}"
     return 0
   fi
   # build formulae: mysqlclient (a frappe v16 dependency) compiles against them
@@ -192,8 +192,8 @@ chk_brew() {
 # Homebrew deprecates a formula about a year before it disables it, and a
 # disabled formula cannot be installed: a fresh install and every "brew
 # install" fix of this profile fail from that day. WARN inside the last 90
-# days, FAIL once disabled. The fix is a newer BenchBar, whose profile has
-# moved on; a bench keeps the formulae it has. Read from the local tap
+# days, FAIL once disabled. The fix is newer profile data (profile refresh, or a
+# newer BenchBar), which has moved on; a bench keeps the formulae it has. Read from the local tap
 # (brew info --json), no network.
 chk_formula_dates() {
   local f days soon="" gone="" fix
@@ -211,7 +211,7 @@ chk_formula_dates() {
     if [[ "$days" -lt 0 ]]; then gone="${gone}${gone:+, }${f} (since ${dis_date})"
     elif [[ "$days" -le "$FL_FORMULA_DISABLE_WARN_DAYS" ]]; then soon="${soon}${soon:+, }${f} (${dis_date}, in ${days} days)"; fi
   done
-  fix="update BenchBar (brew upgrade benchbar, or Check for Updates in the app): a newer profile names the current formulae"
+  fix="benchbar profile refresh   (newer profile data names the current formulae; when it has none, update BenchBar: brew upgrade benchbar, or Check for Updates in the app)"
   if [[ -n "$unknown" ]]; then
     chk__set fail "Homebrew no longer has ${unknown} (removed from the tap after being disabled): brew install fails, so a fresh install and this profile's fixes cannot run" "$fix"
   elif [[ -n "$gone" ]]; then
@@ -279,7 +279,7 @@ chk_env_python() {
     if fl_profile_is_guess; then
       chk__set warn "env uses Python ${ver}; no profile matches this bench's Frappe (${FL_PROFILE} is only the default), so the env is left as it is" "$(fl_fix_cmd benchbar install --profile NAME --bench-dir "$FL_BENCH_DIR")   (sets the profile; a team profile can name any Frappe branch)"
     else
-      chk__set fail "env uses Python ${ver}, profile ${FL_PROFILE} expects ${want}" "${FL_SELF} repair" env_rebuild
+      chk__set fail "env uses Python ${ver}, profile ${FL_TEAM_PROFILE:-$FL_PROFILE} expects ${want}" "${FL_SELF} repair" env_rebuild
     fi
     return 0
   fi
@@ -1383,15 +1383,15 @@ chk_toolchain_node() {
   ver="$("$node" --version 2>/dev/null | tr -d 'v' || true)"
   major="${ver%%.*}"
   if [[ "$major" == "$FL_NODE_MAJOR" ]]; then
-    chk__set ok "Node ${ver} at ${where}, profile ${FL_PROFILE} expects ${FL_NODE_MAJOR}"
+    chk__set ok "Node ${ver} at ${where}, profile ${FL_TEAM_PROFILE:-$FL_PROFILE} expects ${FL_NODE_MAJOR}"
   elif [[ "$where" == "env/bin/node" ]]; then
     # bench put it there; brew cannot change it
-    chk__set warn "Node ${ver:-unknown} at ${where}, profile ${FL_PROFILE} expects ${FL_NODE_MAJOR}" "brew install ${FL_NODE_FORMULA}, then remove $(chk__q "${FL_BENCH_DIR}/env/bin/node") so the bench uses $(chk__q "${FL_BREW_PREFIX}/opt/${FL_NODE_FORMULA}/bin/node")"
+    chk__set warn "Node ${ver:-unknown} at ${where}, profile ${FL_TEAM_PROFILE:-$FL_PROFILE} expects ${FL_NODE_MAJOR}" "brew install ${FL_NODE_FORMULA}, then remove $(chk__q "${FL_BENCH_DIR}/env/bin/node") so the bench uses $(chk__q "${FL_BREW_PREFIX}/opt/${FL_NODE_FORMULA}/bin/node")"
   else
     # the profile's formula is not installed (a profile that moved to a
     # newer Node, or a formula Homebrew removed): repair installs it, and the
     # bench's PATH puts it first; the old formula stays until you remove it
-    chk__set warn "Node ${ver:-unknown} at ${where}, profile ${FL_PROFILE} expects ${FL_NODE_MAJOR}" "brew install ${FL_NODE_FORMULA}   (the bench's PATH puts ${FL_BREW_PREFIX}/opt/${FL_NODE_FORMULA}/bin first)" node_install
+    chk__set warn "Node ${ver:-unknown} at ${where}, profile ${FL_TEAM_PROFILE:-$FL_PROFILE} expects ${FL_NODE_MAJOR}" "brew install ${FL_NODE_FORMULA}   (the bench's PATH puts ${FL_BREW_PREFIX}/opt/${FL_NODE_FORMULA}/bin first)" node_install
   fi
 }
 

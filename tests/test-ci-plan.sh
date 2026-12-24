@@ -32,6 +32,23 @@ at_least_one linux_n; at_least_one bash32_n
 assert_eq "0" "$(val macos_n)"; assert_eq "[]" "$(val macos_shards)"
 assert_eq "false" "$(val app)"; assert_eq "false" "$(val shim)"; assert_eq "false" "$(val real)"
 
+# ---- the table of built in profiles may go to main like docs (docs-only.sh), but CI still tests it like code
+plan EVENT=pull_request FILES="config/release-profiles.tsv docs/guides/teams.md"
+assert_eq "true" "$(val code)"; assert_eq "true" "$(val full)"
+plan EVENT=push FILES="config/release-profiles.tsv"
+assert_eq "true" "$(val code)"; assert_eq "true" "$(val full)"
+
+# ---- a rename counts as both files: code moved to a docs name is tested as code
+(
+  R="$TMP_DIR/rename"
+  mkdir -p "$R/scripts" "$R/lib"; cp scripts/ci-plan.sh "$R/scripts/"; cp -R tests "$R/tests"; cp lib/frappe-local/toml.sh "$R/lib/x.sh"
+  cd "$R"; g() { git -c user.name=t -c user.email=t@example.com "$@"; }
+  git init -q .; g add -A; g commit -q -m base; B="$(git rev-parse HEAD)"
+  g mv lib/x.sh LICENSE; g commit -q -m rename
+  plan EVENT=push BASE_SHA="$B"
+  assert_eq "true" "$(val code)" "(lib/x.sh became LICENSE) $OUT"
+)
+
 # ---- docs only: the two tests that read docs/, one shard each, nothing else
 plan EVENT=pull_request FILES="docs/guides/x.md CHANGELOG.md"
 assert_eq "test-docs test-docs-command" "$(val tests)"

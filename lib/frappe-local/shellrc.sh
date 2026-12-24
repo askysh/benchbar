@@ -95,12 +95,12 @@ fl_rc_fish_exports() {
   done <<<"$1"
 }
 
-# fl_rc_helpers_render PROFILE BENCHBAR: the helper block for the person's
+# fl_rc_helpers_render PROFILE BENCHBAR [MARIADB_FORMULA]: the helper block for the person's
 # shell: the profile's PATH and build exports, then benchup and the others
 # running BENCHBAR. zsh and bash share one template, fish has its own.
 fl_rc_helpers_render() {
   local exports
-  exports="$(fl_profile_path_exports "$1")"
+  exports="$(fl_profile_path_exports "$1" "${3:-}")"
   if [[ "$(fl_rc_shell)" == "fish" ]]; then
     fl_template_render shell-helpers.fish "PROFILE_EXPORTS=$(fl_rc_fish_exports "$exports")" "BENCHBAR=$2"
   else

@@ -159,9 +159,9 @@ grep -q '^requires = \["acme_base"\]$' "$EXPORTED" || fail "requires from hooks.
 printf 'base = "v15-lts"\n[[apps]]\nname = "x"\nrepo = "https://example.com/x"\nbranch = "main"\naccess = "public"\n' >"$USER_DIR/old1.toml"
 run_fm profile show old1
 assert_eq "1" "$CODE"; assert_contains "$OUT" "access needs schema = 2"
-printf 'schema = 3\nbase = "v15-lts"\nbundle = "minimal"\n' >"$USER_DIR/old1.toml"
+printf 'schema = 4\nbase = "v15-lts"\nbundle = "minimal"\n' >"$USER_DIR/old1.toml"
 run_fm profile show old1
-assert_eq "1" "$CODE"; assert_contains "$OUT" "reads schema 1 and 2"
+assert_eq "1" "$CODE"; assert_contains "$OUT" "reads schema 1, 2 and 3"
 printf 'schema = 2\nbase = "v15-lts"\n[[apps]]\nname = "x"\nrepo = "https://example.com/x"\nbranch = "main"\naccess = "secret"\n' >"$USER_DIR/old1.toml"
 run_fm profile show old1
 assert_eq "1" "$CODE"; assert_contains "$OUT" 'access "secret"'

@@ -11,16 +11,18 @@
 #
 # It checks, in this order, and stops at the first that fails:
 #   1. main is an ancestor of next-release. A docs only pull request may
-#      target main (so the site shows it at once), which leaves main with a
+#      target main (so the site shows it at once), and so may one that changes
+#      only the table of built in profiles (config/release-profiles.tsv, which
+#      benchbar profile refresh reads from main). That leaves main with a
 #      commit that next-release has not. When every such commit changes only
-#      docs (scripts/docs-only.sh), the script offers a sync: ONE real merge
+#      docs or that table (scripts/docs-only.sh --or-profile-data), the script offers a sync: ONE real merge
 #      commit of origin/main into origin/next-release (first parent
 #      next-release, built with git merge-tree, so the working tree and the
 #      branches are not touched; a conflict stops it with nothing pushed),
 #      shown and pushed after a yes (--yes) with
 #        git push origin <merge>:refs/heads/next-release
 #      a fast forward of next-release, which the admin may push past the
-#      ruleset. When any of them changes more than docs, it refuses and names
+#      ruleset. When any of them changes more than that, it refuses and names
 #      it. It never forces, never rewrites history, and never merges the
 #      other way;
 #   2. next-release has something main has not;
@@ -32,8 +34,10 @@
 #      nothing: a release without a new version);
 #   5. "CI result" is green for that commit, and for the nearest commit that
 #      changed code (scripts/release-ci-gate.sh; needs gh signed in). The
-#      merge of a sync changes only docs, so CI ran no tests on it: the gate
-#      walks back to the code commit, as for any docs only head. It also
+#      merge of a sync that changes only docs has no tests of its own: the gate
+#      walks back to the code commit, as for any docs only head. A merge that
+#      brings profile data is tested by CI like code, and needs its own "Real
+#      install result (macOS)" too. It also
 #      needs a finished "CI result" on the merge, which does not exist the
 #      moment it is pushed: the run then stops, tells you to wait for CI on
 #      next-release and run it again, and the second run is a plain fast
@@ -79,7 +83,7 @@ OLD="$(git rev-parse "refs/remotes/${REMOTE}/main^{commit}")"
 SHA="$(git rev-parse "refs/remotes/${REMOTE}/next-release^{commit}")"
 
 # 1. main must be an ancestor: a fast forward, never a force. When main has only
-#    docs commits that next-release lacks, a sync merge brings them in first.
+#    docs or profile data commits that next-release lacks, a sync merge brings them in first.
 TARGET="$SHA" SYNC=0 MERGE="" extra_n=0
 if ! git merge-base --is-ancestor "$OLD" "$SHA"; then
   extra="$(git rev-list --reverse "${SHA}..${OLD}")"
@@ -87,25 +91,25 @@ if ! git merge-base --is-ancestor "$OLD" "$SHA"; then
   code_commits=""
   while IFS= read -r c; do
     [[ -n "$c" ]] || continue
-    files="$("$HERE/docs-only.sh" --commit "$c")" && continue
+    files="$("$HERE/docs-only.sh" --or-profile-data --commit "$c")" && continue
     code_commits+="$(git log -1 --oneline "$c")"$'\n'"$(printf '%s\n' "$files" | head -n 3 | sed 's/^/      changes /')"$'\n'
   done <<<"$extra"
   if [[ -n "$code_commits" ]]; then
-    refuse "main (${OLD:0:9}) has commits that next-release (${SHA:0:9}) has not, and not only docs, so main cannot be fast forwarded and this script will not merge or force it. Commits only main has that change more than docs:
+    refuse "main (${OLD:0:9}) has commits that next-release (${SHA:0:9}) has not, and not only docs or profile data, so main cannot be fast forwarded and this script will not merge or force it. Commits only main has that change more than that:
 ${code_commits%$'\n'}
 Bring their change to next-release by pull request and ask the maintainer how to put main right (maintainers/releasing.md)."
   fi
-  # only docs: one merge commit of main into next-release, built without a checkout
+  # only docs and profile data: one merge commit of main into next-release, built without a checkout
   merge_tree="$(git merge-tree --write-tree --no-messages "$SHA" "$OLD" 2>&1)" || {
-    refuse "main has ${extra_n} docs commit(s) that next-release has not, but merging them conflicts, so nothing was merged or pushed. Bring the docs change to next-release by pull request (maintainers/releasing.md). ${merge_tree:+Detail: $(printf '%s' "$merge_tree" | head -n 1)}"
+    refuse "main has ${extra_n} docs or profile data commit(s) that next-release has not, but merging them conflicts, so nothing was merged or pushed. Bring the change to next-release by pull request (maintainers/releasing.md). ${merge_tree:+Detail: $(printf '%s' "$merge_tree" | head -n 1)}"
   }
   tree="$(printf '%s\n' "$merge_tree" | head -n 1)"
   MERGE="$(git commit-tree "$tree" -p "$SHA" -p "$OLD" \
-    -m "Merge main into next-release (docs fixes)" \
+    -m "Merge main into next-release (docs and profile data fixes)" \
     -m "$(git log --oneline "${SHA}..${OLD}")")" \
     || refuse "could not create the merge commit (is git user.name and user.email set?)"
-  "$HERE/docs-only.sh" "$SHA" "$MERGE" >/dev/null \
-    || refuse "the merge of main into next-release would change more than docs (${MERGE:0:9}); nothing was pushed"
+  "$HERE/docs-only.sh" --or-profile-data "$SHA" "$MERGE" >/dev/null \
+    || refuse "the merge of main into next-release would change more than docs and profile data (${MERGE:0:9}); nothing was pushed"
   SYNC=1 TARGET="$MERGE"
 fi
 
@@ -123,6 +127,9 @@ VERSION="$(sed -n 's/^FL_VERSION="\([^"]*\)"$/\1/p' "$tmp/benchbar" | head -n 1)
   || refuse "benchbar at ${TARGET:0:9} says ${VERSION}, a release candidate. A candidate is tagged by hand on next-release and never goes to main: run scripts/bump-version.sh X.Y.Z first."
 if ! out="$(VERSION_ROOT="$tmp" "$HERE/check-version.sh" --folded "$VERSION" 2>&1)"; then
   printf '%s\n' "$out" >&2
+  if [[ "$SYNC" == 1 && "$out" == *"changelog fragments are left"* ]] && ! git diff --quiet --no-renames "$SHA" "$MERGE" -- changelog.d; then
+    refuse "a changelog fragment came with main (a pull request to main carries none, maintainers/releasing.md). Nothing was pushed. Merge main into next-release by pull request with the fragment folded in (scripts/changelog-fold.sh), then run this again."
+  fi
   refuse "the places that carry the version disagree at ${TARGET:0:9} (above)"
 fi
 
@@ -139,10 +146,12 @@ n="$(git rev-list --count "${OLD}..${TARGET}")"
 printf 'Release plan\n'
 printf '  version  %s (a final release)\n' "$VERSION"
 if [[ "$SYNC" == 1 ]]; then
-  printf '  sync     main has %s docs commit(s) next-release has not; one merge commit %s (parents %s next-release, %s main)\n' "$extra_n" "${MERGE:0:9}" "${SHA:0:9}" "${OLD:0:9}"
+  printf '  sync     main has %s docs or profile data commit(s) next-release has not; one merge commit %s (parents %s next-release, %s main)\n' "$extra_n" "${MERGE:0:9}" "${SHA:0:9}" "${OLD:0:9}"
   git log --oneline "${SHA}..${OLD}" | sed 's/^/    /'
   printf '  push     git push %s %s:refs/heads/next-release   (a fast forward of next-release; needs its ruleset bypass)\n' "$REMOTE" "${MERGE:0:9}"
   printf '  wait     then CI runs on the merge; run this again when "CI result" is green on it\n'
+  "$HERE/docs-only.sh" "$SHA" "$MERGE" >/dev/null \
+    || printf '  real     it brings profile data, which is tested like code: start the real installs on it too (gh workflow run real-install.yml --ref next-release)\n'
 fi
 printf '  main     %s to %s, %s commit(s), a fast forward\n' "${OLD:0:9}" "${TARGET:0:9}" "$n"
 printf '%s\n' "$gate_out" | sed 's/^/  CI       /'

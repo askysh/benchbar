@@ -88,6 +88,20 @@ clear_res
 res "$A" "completed success"; res "$B" "completed success"; res "$D3" "completed success"
 run "$D3"; assert_eq 1 "$CODE"; assert_contains "$OUT" "on ${C:0:9}"
 
+# a commit of the built in profiles' table is not walked past: CI ran the tests on it, so it needs its
+# own green result, whatever the code commit before it has
+g checkout -q -b data "$C"
+mkdir -p config; echo t >config/release-profiles.tsv; g add -A; g commit -q -m T; T="$(git rev-parse HEAD)"
+echo 4 >README.md; g commit -q -am D4; D4="$(git rev-parse HEAD)"
+clear_res
+res "$C" "completed success"; res "$D4" "completed success"
+run "$D4"; assert_eq 1 "$CODE"; assert_contains "$OUT" "no passed \"CI result\" on ${T:0:9}"
+res "$T" "completed failure"
+run "$D4"; assert_eq 1 "$CODE"; assert_contains "$OUT" "CI result is failure on ${T:0:9}"
+res "$T" "completed success"
+run "$D4"; assert_eq 0 "$CODE" "$OUT"; assert_contains "$OUT" "CI result passed on ${T:0:9}"
+g checkout -q -
+
 # a history of docs only commits: nothing ever ran the tests
 G2="$G/docsrepo"
 git init -q "$G2"

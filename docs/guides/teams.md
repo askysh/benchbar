@@ -51,6 +51,63 @@ Every key is listed in [Configuration](../reference/configuration.md#team-profil
 A built in profile of the same name wins. The BenchBar window's Team
 Profiles page lists them too.
 
+### Changing a profile
+
+`benchbar profile edit` changes a profile without opening its file. It shows
+the change, asks, keeps the old file in benchbar's backups and leaves your
+comments where they are:
+
+```bash
+benchbar profile edit acme --set node=26 --set site=acme.localhost
+benchbar profile edit acme --branch acme=develop --add crm=https://github.com/frappe/crm#main
+benchbar profile edit acme --unset node --drop crm --plan   # read only: the review, nothing written
+```
+
+The keys are `base`, `description`, `site`, `scheduler`, `frappe_branch`,
+`erpnext_branch`, `node` and `python`. `node` and `python` replace the
+version of the base (`node = "26"`, `python = "3.12"`) and make the file
+`schema = 3`, which a benchbar before 0.9.1 refuses, so update benchbar on
+every computer that shares it. MariaDB is not a key: one server serves every
+bench.
+
+Only a profile you wrote or created is edited in place. An imported or
+subscribed one would lose the edit at its next `profile update`, and a built
+in one is part of BenchBar. Write a copy of your own instead:
+
+```bash
+benchbar profile edit v15-lts --as acme --set node=26   # your own profile on top of v15-lts
+benchbar profile edit shared --as shared-own --branch acme=develop
+```
+
+A commit pin goes when the branch or repo it was about changes. A profile
+with a `bundle` takes no `--add`: write its apps as `[[apps]]` first. A
+profile that lists apps installs those alone, so add `erpnext` too if you
+want it.
+
+An edit changes no bench. On a bench that follows the profile, `benchbar
+doctor` shows what differs, `benchbar repair` applies another Node or Python,
+and `benchbar app add` adds an app.
+
+### Newer versions for the built in profiles
+
+Homebrew disables old formulae, and a Node or Python reaches its end, between
+two BenchBar releases. The versions behind `v15-lts` and `v16-lts` can be
+updated on their own:
+
+```bash
+benchbar profile refresh --plan   # what would change
+benchbar profile refresh          # show it, ask, use it
+```
+
+It downloads one table of versions from the BenchBar repository, checks every
+value and keeps it in the state folder. Each table has a revision number, and
+one is used only when its number is higher than that of the table benchbar
+has, so a refresh never moves a profile back. `benchbar install` does the
+same before its plan (5 seconds at most, and it goes on without it when you
+are offline), and `benchbar doctor --fetch` says when there is newer data.
+`profile list` says `built in, updated DATE` while a newer table is in use. A
+BenchBar release whose own table is as new takes over again.
+
 ## Sharing a profile
 
 A profile that works on your Mac often does not work on a teammate's:

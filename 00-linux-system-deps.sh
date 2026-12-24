@@ -124,6 +124,7 @@ while [[ "$#" -gt 0 ]]; do
   esac
 done
 export FL_DRY_RUN
+fl_profile_data_prime
 # the root password is read here (fl_mariadb_root_setup) and must not reach
 # the uv and fnm installers, npm or apt
 fl_secrets_fd_take
@@ -404,7 +405,7 @@ fl_ok "yarn - ${YARN_VERSION} at ${YARN_BIN}"
 
 fl_section "SHELL CONFIG"
 RC_FILE="$(fl_rc_file)"
-HELPER_BLOCK="$(fl_rc_helpers_render "$FL_PROFILE" "$FL_SELF")"
+HELPER_BLOCK="$(fl_rc_helpers_render "${FL_TEAM_PROFILE:-$FL_PROFILE}" "$FL_SELF")"
 # a shell that reads no block of ours (nushell and the like) gets no file
 RC_STATUS=none
 [[ -z "$RC_FILE" ]] || RC_STATUS="$(fl_rc_block_status "$RC_FILE" "$HELPER_BLOCK")"

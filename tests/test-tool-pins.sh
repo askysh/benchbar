@@ -15,7 +15,7 @@ assert_eq "$FL_PIN_YARN" "$(FL_PIN_YARN=9.9.9 FL_PIN_FRAPPE_BENCH=9.9.9 bash -c 
 assert_eq "$FL_PIN_FRAPPE_BENCH" "$(FL_PIN_FRAPPE_BENCH=9.9.9 bash -c ". '$ROOT/lib/frappe-local/ui.sh'; . '$ROOT/lib/frappe-local/ui.sh'; printf %s \"\$FL_PIN_FRAPPE_BENCH\"")" "(the environment does not set a pin)"
 
 # ---- the pinned bench handles every profile: it is not older than any bench_min
-while IFS=$'\t' read -r profile _ _ _ _ _ _ _ _ _ _ _ _ _ _ bench_min; do
+while IFS=$'\t' read -r profile _ _ _ _ _ _ _ _ _ _ _ _ _ _ bench_min _; do
   [[ "$profile" == "profile" || -z "$bench_min" ]] && continue
   if fl_version_lt "$FL_PIN_FRAPPE_BENCH" "$bench_min"; then fail "the pinned bench ${FL_PIN_FRAPPE_BENCH} is older than ${bench_min}, the minimum of profile ${profile}"; fi
 done <"$ROOT/config/release-profiles.tsv"

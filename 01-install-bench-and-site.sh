@@ -110,6 +110,7 @@ while [[ "$#" -gt 0 ]]; do
     *) fl_die "Unknown argument: $1" "Use --help for usage." ;;
   esac
 done
+fl_profile_data_prime
 # the passwords are read by this process (the site is created with them on
 # stdin, see bench.sh) and must not reach pip, yarn, bench get-app or any
 # other child
@@ -249,12 +250,12 @@ if [[ "$FL_DRY_RUN" == "1" ]]; then
   done
   fl_info "dry-run: skipping service checks for mariadbd and redis-server"
 else
-  fl_require_cmd "$FL_PYTHON_BIN_NAME" "Run ./$(fl_phase00_script) --profile ${FL_PROFILE}"
-  fl_require_cmd node "Run ./$(fl_phase00_script) --profile ${FL_PROFILE}"
-  fl_require_cmd npm "Run ./$(fl_phase00_script) --profile ${FL_PROFILE}"
-  fl_require_cmd yarn "Run ./$(fl_phase00_script) --profile ${FL_PROFILE}"
-  fl_require_cmd mariadb "Run ./$(fl_phase00_script) --profile ${FL_PROFILE}"
-  fl_require_cmd redis-server "Run ./$(fl_phase00_script) --profile ${FL_PROFILE}"
+  fl_require_cmd "$FL_PYTHON_BIN_NAME" "Run ./$(fl_phase00_script) --profile ${FL_TEAM_PROFILE:-$FL_PROFILE}"
+  fl_require_cmd node "Run ./$(fl_phase00_script) --profile ${FL_TEAM_PROFILE:-$FL_PROFILE}"
+  fl_require_cmd npm "Run ./$(fl_phase00_script) --profile ${FL_TEAM_PROFILE:-$FL_PROFILE}"
+  fl_require_cmd yarn "Run ./$(fl_phase00_script) --profile ${FL_TEAM_PROFILE:-$FL_PROFILE}"
+  fl_require_cmd mariadb "Run ./$(fl_phase00_script) --profile ${FL_TEAM_PROFILE:-$FL_PROFILE}"
+  fl_require_cmd redis-server "Run ./$(fl_phase00_script) --profile ${FL_TEAM_PROFILE:-$FL_PROFILE}"
   if command -v wkhtmltopdf >/dev/null 2>&1; then
     fl_ok "wkhtmltopdf found"
   else

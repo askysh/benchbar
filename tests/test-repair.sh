@@ -327,11 +327,12 @@ assert_contains "$OUT" "bind=1"
 assert_contains "$OUT" "utf8=1"
 printf 'old\n' >"$TMP_DIR/prof.toml"; printf 'new\n' >"$TMP_DIR/prof.new"
 OUT="$(cd "$ROOT" && bash -c 'set -u; SCRIPT_DIR="$PWD"; . lib/frappe-local/ui.sh; . lib/frappe-local/run.sh; . lib/frappe-local/templates.sh; . lib/frappe-local/state.sh; . lib/frappe-local/profiles.sh
-  TARGET="$1"; cp() { local last; for last in "$@"; do :; done; [[ "$last" != "$TARGET" ]] || return 1; command cp "$@"; }   # only the final write fails
+  TARGET="$1"; mv() { local last; for last in "$@"; do :; done; [[ "$last" != "$TARGET" ]] || return 1; command mv "$@"; }   # only the final write (a rename) fails
   FL_ASSUME_YES=1 fl_write_reviewed "$1" "$2" "the profile"; printf "code=%s\n" "$?"' x "$TMP_DIR/prof.toml" "$TMP_DIR/prof.new" 2>&1)"
 assert_contains "$OUT" "code=1"
 assert_contains "$OUT" "could not write $TMP_DIR/prof.toml; it is as it was"
 assert_not_contains "$OUT" "[OK] wrote"
 assert_eq "old" "$(cat "$TMP_DIR/prof.toml")"
+[[ -z "$(find "$TMP_DIR" -maxdepth 1 -name 'prof.toml.new.*')" ]] || fail "a write that failed left its temp file"
 
 printf 'test-repair: ok\n'
