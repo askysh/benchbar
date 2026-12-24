@@ -34,7 +34,8 @@ done
 [[ "$HORIZON" =~ ^[0-9]+$ ]] || { printf -- '--days takes a number of days\n' >&2; exit 2; }
 command -v brew >/dev/null 2>&1 || { printf '[FAIL] brew is not installed; cannot read the formula dates\n' >&2; exit 1; }
 
-file="$(fl_config_file release-profiles.tsv)"
+# the table of this checkout, never a newer one this machine has stored
+file="$(fl_config_bundled release-profiles.tsv)"
 bad=0; seen=" "
 while IFS=$'\037' read -r profile _label _fb _eb py _pybin node _nmaj db _rest; do
   [[ -n "$profile" && "$profile" != "profile" ]] || continue

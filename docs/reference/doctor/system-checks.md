@@ -30,9 +30,10 @@ tap (`brew info --json`, no network): a WARN within 90 days of a disable
 date, a FAIL once it has passed or once Homebrew no longer knows the
 formula.
 
-Fix: update BenchBar (`brew upgrade benchbar`, or Check for Updates in the
-app); a newer profile names the current formulae, and `benchbar repair`
-then moves the bench to them. A bench keeps the formulae it has.
+Fix: `benchbar profile refresh` fetches newer data of the built in profiles,
+which names the current formulae, and `benchbar repair` then moves the bench
+to them. When it has nothing newer, update BenchBar (`brew upgrade benchbar`,
+or Check for Updates in the app). A bench keeps the formulae it has.
 
 ### python_leaves
 

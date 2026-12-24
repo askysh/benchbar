@@ -102,12 +102,14 @@ text~profiles~Team profiles
 help~profiles~profile list
 help~profiles~profile show
 help~profiles~profile create~profile create NAME --from-bench PATH [--dir DIR]
+help~profiles~profile edit~profile edit NAME [--as NEW] [--set KEY=VALUE]... [--unset KEY]... [--plan]
 help~profiles~profile export~profile export NAME [--out FILE] [--branch APP=BR]... [--drop APP]... [--plan]
 help~profiles~profile import~profile import FILE|URL [--as NAME] [--plan]
 help~profiles~profile subscribe~profile subscribe GIT_URL [--plan]
 help~profiles~profile update~profile update NAME|--all [--plan]
 help~profiles~profile remove
 help~profiles~profile check
+help~profiles~profile refresh~profile refresh [--plan]
 text~profiles~
 sec~labs~Experiments
 text~labs~Experiments (off until a person turns one on)

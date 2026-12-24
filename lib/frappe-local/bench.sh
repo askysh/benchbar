@@ -181,14 +181,14 @@ fl_bench_require_uv() {
   local hint="brew install uv"
   fl_is_linux && hint="curl -LsSf https://astral.sh/uv/0.13.9/install.sh | sh"
   fl_die "uv is not installed, and bench init needs it to make the bench's environment." \
-    "Run ./$(fl_phase00_script) --profile ${FL_PROFILE:-v15-lts} (it installs uv), or by hand: ${hint}"
+    "Run ./$(fl_phase00_script) --profile ${FL_TEAM_PROFILE:-${FL_PROFILE:-v15-lts}} (it installs uv), or by hand: ${hint}"
 }
 
 # fl_uv_install_hint: how uv gets onto this machine, for a fix line: Homebrew on
 # a Mac; on Linux the phase 00 script, which downloads the pinned installer and
 # checks its sum before it runs (nothing else installs uv there)
 fl_uv_install_hint() {
-  if fl_is_linux; then printf '%s/%s --profile %s   (installs uv)' "$FL_SELF_DIR" "$(fl_phase00_script)" "${FL_PROFILE:-v15-lts}"
+  if fl_is_linux; then printf '%s/%s --profile %s   (installs uv)' "$FL_SELF_DIR" "$(fl_phase00_script)" "${FL_TEAM_PROFILE:-${FL_PROFILE:-v15-lts}}"
   else printf 'brew install uv'; fi
 }
 

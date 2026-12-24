@@ -100,7 +100,7 @@ chk_brew() {
     if [[ -x "$(fl_fnm_bin)" ]]; then
       fixes="${fixes}${fixes:+ && }$(fl_fnm_cmd) install ${major}"
     else
-      fixes="${fixes}${fixes:+ && }${FL_SELF_DIR}/00-linux-system-deps.sh --profile ${FL_PROFILE}   (installs fnm)"
+      fixes="${fixes}${fixes:+ && }${FL_SELF_DIR}/00-linux-system-deps.sh --profile ${FL_TEAM_PROFILE:-$FL_PROFILE}   (installs fnm)"
       only_node=0
     fi
   else
@@ -141,12 +141,12 @@ chk_toolchain_node() {
   ver="$("$node" --version 2>/dev/null | tr -d 'v' || true)"
   major="${ver%%.*}"
   if [[ "$major" == "$FL_NODE_MAJOR" ]]; then
-    chk__set ok "Node ${ver} at ${where}, profile ${FL_PROFILE} expects ${FL_NODE_MAJOR}"
+    chk__set ok "Node ${ver} at ${where}, profile ${FL_TEAM_PROFILE:-$FL_PROFILE} expects ${FL_NODE_MAJOR}"
   elif [[ "$where" == "env/bin/node" ]]; then
     # bench put it there; fnm cannot change it
-    chk__set warn "Node ${ver:-unknown} at ${where}, profile ${FL_PROFILE} expects ${FL_NODE_MAJOR}" "$(fl_fnm_cmd) install ${FL_NODE_MAJOR}, then remove $(printf '%q' "${FL_BENCH_DIR}/env/bin/node") so the bench uses $(printf '%q' "${bindir}/node")"
+    chk__set warn "Node ${ver:-unknown} at ${where}, profile ${FL_TEAM_PROFILE:-$FL_PROFILE} expects ${FL_NODE_MAJOR}" "$(fl_fnm_cmd) install ${FL_NODE_MAJOR}, then remove $(printf '%q' "${FL_BENCH_DIR}/env/bin/node") so the bench uses $(printf '%q' "${bindir}/node")"
   else
-    chk__set warn "Node ${ver:-unknown} at ${where}, profile ${FL_PROFILE} expects ${FL_NODE_MAJOR}" "$(fl_fnm_cmd) install ${FL_NODE_MAJOR}   (the bench's PATH puts ${bindir} first)" node_install
+    chk__set warn "Node ${ver:-unknown} at ${where}, profile ${FL_TEAM_PROFILE:-$FL_PROFILE} expects ${FL_NODE_MAJOR}" "$(fl_fnm_cmd) install ${FL_NODE_MAJOR}   (the bench's PATH puts ${bindir} first)" node_install
   fi
 }
 
@@ -382,7 +382,7 @@ act_node_install() {
     fl_info "Node ${FL_NODE_MAJOR} is already installed"
     return 0
   fi
-  [[ -x "$(fl_fnm_bin)" ]] || { fl_fail "fnm is not installed; run ${FL_SELF_DIR}/00-linux-system-deps.sh --profile ${FL_PROFILE}"; return 1; }
+  [[ -x "$(fl_fnm_bin)" ]] || { fl_fail "fnm is not installed; run ${FL_SELF_DIR}/00-linux-system-deps.sh --profile ${FL_TEAM_PROFILE:-$FL_PROFILE}"; return 1; }
   FNM_DIR="$(fl__fnm_dir)" fl_run_long "fnm install ${FL_NODE_MAJOR}" "$(fl_fnm_bin)" install "$FL_NODE_MAJOR" || return 1
   [[ -x "$(fl_node_bin)" || "${FL_DRY_RUN:-0}" == "1" ]] || { fl_fail "Node ${FL_NODE_MAJOR} installed, but $(fl_node_bin) is missing"; return 1; }
   return 0

@@ -135,6 +135,7 @@ script_tests() {
     app-embed-cli|cli-tarball|homebrew-render) echo "test-packaging test-homebrew" ;;
     macos-appcast) echo "test-macos-appcast" ;;
     check-profile-formulae) echo "test-doctor-hardening test-homebrew" ;;
+    check-profile-revisions) echo "test-profile-revisions" ;;
     ci-plan|ci-timings) echo "test-ci-plan" ;;
     check-pr-text) echo "test-pr-text" ;;
     ci-install-tool|macos-packages|macos-build) echo "test-supply-chain" ;;
@@ -169,8 +170,8 @@ else
     || { printf 'affected: no such ref %s (pass --base REF, or --all)\n' "$base" >&2; exit 1; }
   # the changed files: committed since the merge base, staged, unstaged, untracked
   files="$( {
-    git diff --name-only "${base}...HEAD"
-    git diff --name-only HEAD
+    git diff --no-renames --name-only "${base}...HEAD"
+    git diff --no-renames --name-only HEAD
     git ls-files --others --exclude-standard
   } | sort -u)"
 fi

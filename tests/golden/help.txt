@@ -117,6 +117,9 @@ Team profiles
                       Write a team profile from a bench (read only: app repos and branches, the base
                       from its frappe version). install --profile NAME then builds the same bench on
                       another Mac.
+  profile edit NAME [--as NEW] [--set KEY=VALUE]... [--unset KEY]... [--plan]
+                      Change a team profile of your own, or write a new one from any profile with
+                      --as; shows the changes, asks.
   profile export NAME [--out FILE] [--branch APP=BR]... [--drop APP]... [--plan]
                       A copy to share: SSH aliases resolved, each repo's default branch, access
                       (public, private, personal) and requires per app.
@@ -129,6 +132,9 @@ Team profiles
                       Fetch an import or subscription again, show the diff, ask.
   profile remove NAME Move an import or subscription aside.
   profile check NAME  Can git read every repo with your credentials?
+  profile refresh [--plan]
+                      Newer Python, Node and MariaDB data for the built in profiles, without a new
+                      BenchBar.
 
 Experiments (off until a person turns one on)
   labs [list]         The experiments and whether each is on; every one is off until a person turns
@@ -342,6 +348,9 @@ Team profiles
                       Write a team profile from a bench (read only: app repos and branches, the base
                       from its frappe version). install --profile NAME then builds the same bench on
                       another Mac.
+  profile edit NAME [--as NEW] [--set KEY=VALUE]... [--unset KEY]... [--plan]
+                      Change a team profile of your own, or write a new one from any profile with
+                      --as; shows the changes, asks.
   profile export NAME [--out FILE] [--branch APP=BR]... [--drop APP]... [--plan]
                       A copy to share: SSH aliases resolved, each repo's default branch, access
                       (public, private, personal) and requires per app.
@@ -354,6 +363,9 @@ Team profiles
                       Fetch an import or subscription again, show the diff, ask.
   profile remove NAME Move an import or subscription aside.
   profile check NAME  Can git read every repo with your credentials?
+  profile refresh [--plan]
+                      Newer Python, Node and MariaDB data for the built in profiles, without a new
+                      BenchBar.
 
 Experiments (off until a person turns one on)
   labs [list]         The experiments and whether each is on; every one is off until a person turns
@@ -567,6 +579,9 @@ Team profiles
                       Write a team profile from a bench (read only: app repos and branches, the base
                       from its frappe version). install --profile NAME then builds the same bench on
                       another Mac.
+  profile edit NAME [--as NEW] [--set KEY=VALUE]... [--unset KEY]... [--plan]
+                      Change a team profile of your own, or write a new one from any profile with
+                      --as; shows the changes, asks.
   profile export NAME [--out FILE] [--branch APP=BR]... [--drop APP]... [--plan]
                       A copy to share: SSH aliases resolved, each repo's default branch, access
                       (public, private, personal) and requires per app.
@@ -579,6 +594,9 @@ Team profiles
                       Fetch an import or subscription again, show the diff, ask.
   profile remove NAME Move an import or subscription aside.
   profile check NAME  Can git read every repo with your credentials?
+  profile refresh [--plan]
+                      Newer Python, Node and MariaDB data for the built in profiles, without a new
+                      BenchBar.
 
 Experiments (off until a person turns one on)
   labs [list]         The experiments and whether each is on; every one is off until a person turns
@@ -792,6 +810,9 @@ Team profiles
                       Write a team profile from a bench (read only: app repos and branches, the base
                       from its frappe version). install --profile NAME then builds the same bench on
                       another Mac.
+  profile edit NAME [--as NEW] [--set KEY=VALUE]... [--unset KEY]... [--plan]
+                      Change a team profile of your own, or write a new one from any profile with
+                      --as; shows the changes, asks.
   profile export NAME [--out FILE] [--branch APP=BR]... [--drop APP]... [--plan]
                       A copy to share: SSH aliases resolved, each repo's default branch, access
                       (public, private, personal) and requires per app.
@@ -804,6 +825,9 @@ Team profiles
                       Fetch an import or subscription again, show the diff, ask.
   profile remove NAME Move an import or subscription aside.
   profile check NAME  Can git read every repo with your credentials?
+  profile refresh [--plan]
+                      Newer Python, Node and MariaDB data for the built in profiles, without a new
+                      BenchBar.
 
 Experiments (off until a person turns one on)
   labs [list]         The experiments and whether each is on; every one is off until a person turns
@@ -926,7 +950,7 @@ Options:
   --allow-unsupported-distro Linux only: try a system other than Ubuntu 24.04, the one the install
                          is tested on and supports. Without it the install stops before it installs
                          any package.
-  --offline              Skip the remote branch checks.
+  --offline              Skip the remote branch checks and the refresh of the built in profiles.
   --frappe-commit SHA    Pin the frappe clone to this commit (or FRAPPE_COMMIT, or frappe_commit in
                          a team profile). A commit the clone does not reach stops the install before
                          anything is built.
@@ -1044,8 +1068,9 @@ Options:
   --unack CHECK          Undo --ack. Writes benchbar's state for the bench.
   --prerequisites        What this machine needs before an install; no bench is needed. With --json
                          it prints a document; --bench-dir names the folder a new bench would go to.
-  --fetch                git fetch the branches of the apps your focus apps need first. Without it,
-                         doctor never touches the network.
+  --fetch                git fetch the branches of the apps your focus apps need first, and say when
+                         there is newer data for the built in profiles. Without it, doctor never
+                         touches the network.
 
 Global options: --bench-dir DIR, --site NAME, --json, --jsonl, --for-agent, --plain, -h.
 Needs: a terminal to ask questions: no; sudo: no; the network: no.
@@ -2443,7 +2468,8 @@ All commands: benchbar commands --json
 === benchbar profile --help [labs: none] (exit 0)
 benchbar profile: Team profiles.
 
-Usage: benchbar profile list|show|create|export|import|subscribe|update|remove|check ...
+Usage: benchbar profile list|show|create|edit|export|import|subscribe|update|remove|check|refresh
+       ...
 
 Global options: --bench-dir DIR, --site NAME, --json, --jsonl, --for-agent, --plain, -h.
 Needs: a terminal to ask questions: no; sudo: no; the network: no.
@@ -2461,11 +2487,11 @@ All commands: benchbar commands --json
 === benchbar profile show --help [labs: none] (exit 0)
 benchbar profile show: What a profile installs: base, Python, Node, MariaDB, apps.
 
-Usage: benchbar profile show NAME
+Usage: benchbar profile show NAME [--json]
 
 Global options: --bench-dir DIR, --site NAME, --json, --jsonl, --for-agent, --plain, -h.
 Needs: a terminal to ask questions: no; sudo: no; the network: no.
-Changes things: no. JSON: none.
+Changes things: no. JSON: document.
 All commands: benchbar commands --json
 === benchbar profile create --help [labs: none] (exit 0)
 benchbar profile create: Write a team profile from a bench (read only: app repos and branches, the
@@ -2480,6 +2506,29 @@ Options:
 Global options: --bench-dir DIR, --site NAME, --json, --jsonl, --for-agent, --plain, -h.
 Needs: a terminal to ask questions: no; sudo: no; the network: no.
 Changes things: yes. JSON: stream.
+All commands: benchbar commands --json
+=== benchbar profile edit --help [labs: none] (exit 0)
+benchbar profile edit: Change a team profile of your own, or write a new one from any profile with
+  --as; shows the changes, asks. KEY is base, description, site, scheduler, frappe_branch,
+  erpnext_branch, node or python. An imported, subscribed or built in profile needs --as NEW. No
+  bench changes: benchbar doctor shows what differs, benchbar repair applies Node or Python.
+
+Usage: benchbar profile edit NAME [--as NEW] [--set KEY=VALUE]... [--plan] [--json]
+
+Options:
+  --as NEW               Write the result as a new profile NEW and leave NAME as it is.
+  --set KEY=VALUE        Set a key; repeatable.
+  --unset KEY            Take a key out, so the base's value counts again; repeatable.
+  --branch APP=BRANCH    Another branch for APP; repeatable.
+  --repo APP=URL         Another git URL for APP; repeatable.
+  --add APP=URL#BRANCH   Add an app; repeatable.
+  --drop APP             Take an app out; repeatable. Refused when a kept app requires it.
+  --plan                 Print the review only, write nothing.
+  --expect DIGEST        Refuse unless the plan's digest is this (the one --plan --json showed).
+
+Global options: --bench-dir DIR, --site NAME, --json, --jsonl, --for-agent, --plain, -h.
+Needs: a terminal to ask questions: yes; sudo: no; the network: no.
+Changes things: yes. JSON: document.
 All commands: benchbar commands --json
 === benchbar profile export --help [labs: none] (exit 0)
 benchbar profile export: A copy to share: SSH aliases resolved, each repo's default branch, access
@@ -2563,6 +2612,23 @@ Usage: benchbar profile check NAME [--json]
 Global options: --bench-dir DIR, --site NAME, --json, --jsonl, --for-agent, --plain, -h.
 Needs: a terminal to ask questions: no; sudo: no; the network: yes.
 Changes things: no. JSON: document.
+All commands: benchbar commands --json
+=== benchbar profile refresh --help [labs: none] (exit 0)
+benchbar profile refresh: Newer Python, Node and MariaDB data for the built in profiles, without a
+  new BenchBar. One table from the main branch on GitHub (https, 64 KB at most), checked cell by
+  cell and used only when its revision is higher than the one benchbar has. install does it too;
+  doctor --fetch says when there is one. No bench changes.
+
+Usage: benchbar profile refresh [--plan] [--yes] [--json]
+
+Options:
+  --plan                 Print what would change, store nothing.
+  --expect DIGEST        Refuse unless the published table's digest is this (the one --plan --json
+                         showed).
+
+Global options: --bench-dir DIR, --site NAME, --json, --jsonl, --for-agent, --plain, -h.
+Needs: a terminal to ask questions: yes; sudo: no; the network: yes.
+Changes things: yes. JSON: document.
 All commands: benchbar commands --json
 === benchbar labs --help [labs: none] (exit 0)
 benchbar labs: The experiments and whether each is on; every one is off until a person turns it on.
@@ -2918,6 +2984,9 @@ Team profiles
                       Write a team profile from a bench (read only: app repos and branches, the base
                       from its frappe version). install --profile NAME then builds the same bench on
                       another Mac.
+  profile edit NAME [--as NEW] [--set KEY=VALUE]... [--unset KEY]... [--plan]
+                      Change a team profile of your own, or write a new one from any profile with
+                      --as; shows the changes, asks.
   profile export NAME [--out FILE] [--branch APP=BR]... [--drop APP]... [--plan]
                       A copy to share: SSH aliases resolved, each repo's default branch, access
                       (public, private, personal) and requires per app.
@@ -2930,6 +2999,9 @@ Team profiles
                       Fetch an import or subscription again, show the diff, ask.
   profile remove NAME Move an import or subscription aside.
   profile check NAME  Can git read every repo with your credentials?
+  profile refresh [--plan]
+                      Newer Python, Node and MariaDB data for the built in profiles, without a new
+                      BenchBar.
 
 Experiments (off until a person turns one on)
   labs [list]         The experiments and whether each is on; every one is off until a person turns
@@ -3171,6 +3243,9 @@ Team profiles
                       Write a team profile from a bench (read only: app repos and branches, the base
                       from its frappe version). install --profile NAME then builds the same bench on
                       another Mac.
+  profile edit NAME [--as NEW] [--set KEY=VALUE]... [--unset KEY]... [--plan]
+                      Change a team profile of your own, or write a new one from any profile with
+                      --as; shows the changes, asks.
   profile export NAME [--out FILE] [--branch APP=BR]... [--drop APP]... [--plan]
                       A copy to share: SSH aliases resolved, each repo's default branch, access
                       (public, private, personal) and requires per app.
@@ -3183,6 +3258,9 @@ Team profiles
                       Fetch an import or subscription again, show the diff, ask.
   profile remove NAME Move an import or subscription aside.
   profile check NAME  Can git read every repo with your credentials?
+  profile refresh [--plan]
+                      Newer Python, Node and MariaDB data for the built in profiles, without a new
+                      BenchBar.
 
 Experiments (off until a person turns one on)
   labs [list]         The experiments and whether each is on; every one is off until a person turns
@@ -3424,6 +3502,9 @@ Team profiles
                       Write a team profile from a bench (read only: app repos and branches, the base
                       from its frappe version). install --profile NAME then builds the same bench on
                       another Mac.
+  profile edit NAME [--as NEW] [--set KEY=VALUE]... [--unset KEY]... [--plan]
+                      Change a team profile of your own, or write a new one from any profile with
+                      --as; shows the changes, asks.
   profile export NAME [--out FILE] [--branch APP=BR]... [--drop APP]... [--plan]
                       A copy to share: SSH aliases resolved, each repo's default branch, access
                       (public, private, personal) and requires per app.
@@ -3436,6 +3517,9 @@ Team profiles
                       Fetch an import or subscription again, show the diff, ask.
   profile remove NAME Move an import or subscription aside.
   profile check NAME  Can git read every repo with your credentials?
+  profile refresh [--plan]
+                      Newer Python, Node and MariaDB data for the built in profiles, without a new
+                      BenchBar.
 
 Experiments (off until a person turns one on)
   labs [list]         The experiments and whether each is on; every one is off until a person turns
@@ -3677,6 +3761,9 @@ Team profiles
                       Write a team profile from a bench (read only: app repos and branches, the base
                       from its frappe version). install --profile NAME then builds the same bench on
                       another Mac.
+  profile edit NAME [--as NEW] [--set KEY=VALUE]... [--unset KEY]... [--plan]
+                      Change a team profile of your own, or write a new one from any profile with
+                      --as; shows the changes, asks.
   profile export NAME [--out FILE] [--branch APP=BR]... [--drop APP]... [--plan]
                       A copy to share: SSH aliases resolved, each repo's default branch, access
                       (public, private, personal) and requires per app.
@@ -3689,6 +3776,9 @@ Team profiles
                       Fetch an import or subscription again, show the diff, ask.
   profile remove NAME Move an import or subscription aside.
   profile check NAME  Can git read every repo with your credentials?
+  profile refresh [--plan]
+                      Newer Python, Node and MariaDB data for the built in profiles, without a new
+                      BenchBar.
 
 Experiments (off until a person turns one on)
   labs [list]         The experiments and whether each is on; every one is off until a person turns

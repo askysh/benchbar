@@ -46,6 +46,8 @@ profile export|as install
 profile import|as install
 profile subscribe|as install
 profile update|as install
+profile edit|as install
+profile refresh|as install (the table of the built in profiles, not a bench's)
 profile remove|as install
 labs on|as install (labs is global, not a bench's)
 labs off|as install

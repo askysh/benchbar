@@ -98,6 +98,10 @@ FL_OP_ID=""; FL_OP_OWNER=""; FL_OP_JSON=""; FL_OP_COMMAND=""; FL_OP_STARTED=""; 
 . "${SCRIPT_DIR}/lib/frappe-local/toml.sh"
 # shellcheck source=lib/frappe-local/profiles.sh
 [[ "$FL_LEAN" == "1" ]] || . "${SCRIPT_DIR}/lib/frappe-local/profiles.sh"
+# shellcheck source=lib/frappe-local/profile-data.sh
+[[ "$FL_LEAN" == "1" ]] || . "${SCRIPT_DIR}/lib/frappe-local/profile-data.sh"
+# shellcheck source=lib/frappe-local/profile-edit.sh
+[[ "$FL_LEAN" == "1" ]] || . "${SCRIPT_DIR}/lib/frappe-local/profile-edit.sh"
 # shellcheck source=lib/frappe-local/state.sh
 . "${SCRIPT_DIR}/lib/frappe-local/state.sh"
 # shellcheck source=lib/frappe-local/plan-token.sh
@@ -208,12 +212,14 @@ FL_OP_ID=""; FL_OP_OWNER=""; FL_OP_JSON=""; FL_OP_COMMAND=""; FL_OP_STARTED=""; 
 . "${SCRIPT_DIR}/lib/frappe-local/commands.sh"
 # the platform layer goes over the macOS functions last (Linux only)
 fl_platform_load service
+# a stored copy of the profile table is checked here, once, in this shell (version-policy.sh)
+[[ "$FL_LEAN" == "1" ]] || fl_profile_data_prime
 # the exit trap (fl_cleanup) calls these; a lean start did not load them and
 # has nothing for them to undo
 if [[ "$FL_LEAN" == "1" ]]; then
   fl_pull_on_exit() { :; }; fl_share_on_exit() { :; }; fl_bench_redis_down() { :; }
   fl_sp_listener_stop() { :; }; fl_sudo_end() { :; }; fl_backups_keep_on_exit() { :; }
-  fl_lease_gate() { :; }
+  fl_lease_gate() { :; }; fl_profile_data_on_exit() { :; }; fl_profile_edit_on_exit() { :; }
 fi
 
 OPT_BENCH_DIR=""
@@ -437,6 +443,10 @@ fl_cleanup() {
   fl_notices_on_exit "$code"
   # a doctor run that was cut short leaves its folder of kept answers (facts.sh)
   fl_facts_end
+  # the downloaded profile table, when it was not stored
+  fl_profile_data_on_exit
+  # the temp folder of a profile edit that stopped before its end
+  fl_profile_edit_on_exit
   # the temp logs of a long command, when a signal ended the run
   fl_tmp_cleanup
   # install --json and adopt --json: always the last line, after the lock is free
@@ -578,9 +588,13 @@ case "$COMMAND" in
     # the list, show and check commands are read only, and so is a --plan
     # and "app focus" without an app name (the focus listing, with or
     # without --fetch: its one write, FETCHED_AT, goes through the key-value
-    # file's own lock); the others change things
+    # file's own lock); the others change things. --plan is a word of its own:
+    # inside a value (--set "description=use --plan first") it is text
+    FL_PLAN_ONLY=0
+    for _a in ${ARGS[@]+"${ARGS[@]}"}; do [[ "$_a" != "--plan" ]] || FL_PLAN_ONLY=1; done
+    unset _a
     if [[ "${ARGS[0]:-list}" != "list" && "${ARGS[0]:-}" != "show" && "${ARGS[0]:-}" != "check" && "${ARGS[0]:-}" != "backups" && "${ARGS[0]:-}" != "snapshots" \
-      && " ${ARGS[*]:-} " != *" --plan "* && ! ( "${ARGS[0]:-}" == "open-as" && "${ARGS[1]:-}" == "status" ) ]] && ! fl_app_focus_is_listing "${ARGS[@]+"${ARGS[@]}"}"; then
+      && "$FL_PLAN_ONLY" != "1" && ! ( "${ARGS[0]:-}" == "open-as" && "${ARGS[1]:-}" == "status" ) ]] && ! fl_app_focus_is_listing "${ARGS[@]+"${ARGS[@]}"}"; then
       fl_log_init "${FL_STATE_DIR}/logs"
       fl_lock_acquire "${FL_STATE_DIR}/lock"
     fi

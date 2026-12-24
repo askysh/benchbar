@@ -28,6 +28,9 @@ cmd_doctor() {
   # --fix-hints: only the fix commands on stdout (fd 3), everything else,
   # a missing bench included, on stderr
   if [[ "$OPT_FIX_HINTS" == "1" ]]; then exec 3>&1 1>&2; FL_PLAIN=1; fl_ui_init; fi
+  # --fetch: whether there is newer data of the built in profiles, on stderr. Not under --json: a
+  # reader may take both streams for the document (profile refresh --plan --json has the answer).
+  if [[ "${FL_FETCH:-0}" == "1" && "${FL_DRY_RUN:-0}" != "1" && "$OPT_JSON" != "1" ]] && ! fl_profile_offline_mode; then fl_profile_data_report; fi
   fl_context_init "$OPT_BENCH_DIR" "$OPT_SITE" "$OPT_PROFILE"
   fl_require_bench
   # doctor --unack CHECK: no report needed; under --json one small document

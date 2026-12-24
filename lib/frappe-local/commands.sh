@@ -43,7 +43,7 @@ flag~install~--scratch~~Mark the new bench scratch: it expires after --ttl days 
 flag~install~--ttl~DAYS~With --scratch: days until the bench expires, 1 to 90 (default 7).
 flag~install~--autostart~on|off~Whether the new bench starts when you log in (benchbar autostart on|off changes it later). Without it a Mac or Linux machine with 8 GB of RAM or less gets off, a larger one on; a terminal is asked. A bench that exists keeps its setting unless this is given.
 flag~install~--allow-unsupported-distro~~Linux only: try a system other than Ubuntu 24.04, the one the install is tested on and supports. Without it the install stops before it installs any package.
-flag~install~--offline~~Skip the remote branch checks.
+flag~install~--offline~~Skip the remote branch checks and the refresh of the built in profiles.
 flag~install~--frappe-commit~SHA~Pin the frappe clone to this commit (or FRAPPE_COMMIT, or frappe_commit in a team profile). A commit the clone does not reach stops the install before anything is built.
 flag~install~--erpnext-commit~SHA~Pin the erpnext clone to this commit (or erpnext_commit in a team profile). A commit the clone does not reach stops the install before anything is built.
 flag~install~--dry-run~~Print the plan, change nothing. With --json the plan line carries its token.
@@ -84,7 +84,7 @@ flag~doctor~--quick~~Skip the slow checks and say which.
 flag~doctor~--ack~CHECK~Silence one named WARN for this bench until its message changes. Writes benchbar's state for the bench.
 flag~doctor~--unack~CHECK~Undo --ack. Writes benchbar's state for the bench.
 flag~doctor~--prerequisites~~What this machine needs before an install; no bench is needed. With --json it prints a document; --bench-dir names the folder a new bench would go to.
-flag~doctor~--fetch~~git fetch the branches of the apps your focus apps need first. Without it, doctor never touches the network.
+flag~doctor~--fetch~~git fetch the branches of the apps your focus apps need first, and say when there is newer data for the built in profiles. Without it, doctor never touches the network.
 cmd~repair~benchbar repair [--dry-run|--apply TOKEN] [--yes] [--json]~Apply only the fixes doctor flagged, in dependency order.~yes~yes~yes~yes~stream
 flag~repair~--background~~Start it detached and print its op_id at once (benchbar op status, op wait follow it). Nothing can be asked: needs --yes and the inputs in the environment, as for an agent. Not with --dry-run.
 flag~repair~--dry-run~~Print the plan, change nothing. With --json the plan line carries its token.
@@ -469,12 +469,23 @@ note~bench gc~Applying is a person's decision (refused under BENCHBAR_NONINTERAC
 flag~bench gc~--dry-run~~Print the plan (expired, pending, skipped) and its token, change nothing.
 flag~bench gc~--apply~TOKEN~Run exactly that plan (with --yes).
 env~bench gc~MARIADB_ROOT_PASSWORD~Only when MariaDB has a password benchbar does not know.
-cmd~profile~benchbar profile list|show|create|export|import|subscribe|update|remove|check ...~Team profiles.~no~no~no~no~none
+cmd~profile~benchbar profile list|show|create|edit|export|import|subscribe|update|remove|check|refresh ...~Team profiles.~no~no~no~no~none
 cmd~profile list~benchbar profile list [--json]~Built in and team profiles, with where each comes from.~no~no~no~no~document
-cmd~profile show~benchbar profile show NAME~What a profile installs: base, Python, Node, MariaDB, apps.~no~no~no~no~none
+cmd~profile show~benchbar profile show NAME [--json]~What a profile installs: base, Python, Node, MariaDB, apps.~no~no~no~no~document
 cmd~profile create~benchbar profile create NAME --from-bench PATH [--dir DIR]~Write a team profile from a bench (read only: app repos and branches, the base from its frappe version). install --profile NAME then builds the same bench on another Mac.~no~no~no~yes~stream
 flag~profile create~--from-bench~PATH~The bench to read the apps from.
 flag~profile create~--dir~DIR~Write the profile into this folder (default ~/.config/benchbar/profiles).
+cmd~profile edit~benchbar profile edit NAME [--as NEW] [--set KEY=VALUE]... [--plan] [--json]~Change a team profile of your own, or write a new one from any profile with --as; shows the changes, asks.~yes~no~no~yes~document
+note~profile edit~KEY is base, description, site, scheduler, frappe_branch, erpnext_branch, node or python. An imported, subscribed or built in profile needs --as NEW. No bench changes: benchbar doctor shows what differs, benchbar repair applies Node or Python.
+flag~profile edit~--as~NEW~Write the result as a new profile NEW and leave NAME as it is.
+flag~profile edit~--set~KEY=VALUE~Set a key; repeatable.
+flag~profile edit~--unset~KEY~Take a key out, so the base's value counts again; repeatable.
+flag~profile edit~--branch~APP=BRANCH~Another branch for APP; repeatable.
+flag~profile edit~--repo~APP=URL~Another git URL for APP; repeatable.
+flag~profile edit~--add~APP=URL#BRANCH~Add an app; repeatable.
+flag~profile edit~--drop~APP~Take an app out; repeatable. Refused when a kept app requires it.
+flag~profile edit~--plan~~Print the review only, write nothing.
+flag~profile edit~--expect~DIGEST~Refuse unless the plan's digest is this (the one --plan --json showed).
 cmd~profile export~benchbar profile export NAME [--out FILE] [--plan] [--json]~A copy to share: SSH aliases resolved, each repo's default branch, access (public, private, personal) and requires per app.~no~no~yes~yes~document
 flag~profile export~--out~FILE~Where to write (default ./NAME.toml).
 flag~profile export~--branch~APP=BR~Export APP on BR instead of its default branch; repeatable.
@@ -495,6 +506,10 @@ cmd~profile remove~benchbar profile remove NAME [--yes] [--json] [--dry-run | --
 flag~profile remove~--dry-run~~Print the plan (what moves aside) as one JSON document with --json; it carries a token.
 flag~profile remove~--apply~TOKEN~Run exactly that plan (with --yes); refused when the file or the subscription changed since the token was made.
 cmd~profile check~benchbar profile check NAME [--json]~Can git read every repo with your credentials?~no~no~yes~no~document
+cmd~profile refresh~benchbar profile refresh [--plan] [--yes] [--json]~Newer Python, Node and MariaDB data for the built in profiles, without a new BenchBar.~yes~no~yes~yes~document
+note~profile refresh~One table from the main branch on GitHub (https, 64 KB at most), checked cell by cell and used only when its revision is higher than the one benchbar has. install does it too; doctor --fetch says when there is one. No bench changes.
+flag~profile refresh~--plan~~Print what would change, store nothing.
+flag~profile refresh~--expect~DIGEST~Refuse unless the published table's digest is this (the one --plan --json showed).
 cmd~labs~benchbar labs [list|on NAME|off NAME|status NAME] [--yes] [--json]~The experiments and whether each is on; every one is off until a person turns it on.~no~no~no~no~document
 flag~labs~--json~~One JSON document.
 cmd~labs list~benchbar labs list [--json]~The experiments, whether each is on, and the commands each gates.~no~no~no~no~document
@@ -1031,7 +1046,7 @@ fl_json_mode_resolve() {
     # the commands that changed things and had no JSON before: a stream, as site default
     autostart|listen|uninstall-service|"lock write"|"profile create"|"ports setup"|"ports mode"|"site hosts") FL_JSON_MODE=stream ;;
     # these print a document of their own under --json, and keep it
-    register|"app unfocus"|"profile export"|"profile import"|"profile subscribe"|"profile update"|"profile remove"|self-update) FL_JSON_MODE=doc ;;
+    register|"app unfocus"|"profile export"|"profile import"|"profile subscribe"|"profile update"|"profile remove"|"profile edit"|"profile refresh"|self-update) FL_JSON_MODE=doc ;;
   esac
 }
 
