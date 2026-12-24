@@ -109,10 +109,6 @@ act_honcho_setuptools() {
   fi
 }
 
-# The env is rebuilt with the profile's Python. Two refusals come first: a
-# profile that is only the default (no profile matches this bench's Frappe,
-# so its Python is a guess) and a running bench (its processes run from the
-# env that would move aside). Both are said, neither is worked around.
 # fl_env_python_missing: the profile's Python is nowhere yet and can be installed without sudo, by uv on
 # Linux and Homebrew on a Mac (a profile that moved, or profile edit --set python=3.N)
 fl_env_python_missing() {
@@ -120,6 +116,10 @@ fl_env_python_missing() {
   if fl_is_linux; then command -v uv >/dev/null 2>&1; else command -v brew >/dev/null 2>&1; fi
 }
 
+# The env is rebuilt with the profile's Python. Two refusals come first: a
+# profile that is only the default (no profile matches this bench's Frappe,
+# so its Python is a guess) and a running bench (its processes run from the
+# env that would move aside). Both are said, neither is worked around.
 act_env_rebuild() {
   local py
   if fl_profile_is_guess; then
