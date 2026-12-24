@@ -199,7 +199,7 @@ public class ProfileEditViewTests
         Assert.False(refused.BarButton("Update Profiles").IsDefault);
 
         plan.Lines.Clear();
-        plan.Print(Fixture("profile-refresh-current.json")[0].Replace("\"error\":null", "\"error\":null,\"warnings\":[\"the published table differs\"]"));
+        plan.Print(Fixture("profile-refresh-current.json")[0].Replace("\"warnings\":[]", "\"warnings\":[\"the published table differs\"]"));
         var current = view.CheckForUpdates();
         Assert.Contains("Profiles are up to date", current.Lines);
         Assert.Contains("The published table differs.", current.Lines);

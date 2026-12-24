@@ -496,7 +496,7 @@ public class ProfileEditTests
     public async Task AWarningOfTheRefreshIsKept()
     {
         var (client, runner) = Cli();
-        runner.On("profile", "refresh").Print(Lines("profile-refresh-current.json")[0].Replace("\"error\":null", "\"error\":null,\"warnings\":[\"the published table differs\"]"));
+        runner.On("profile", "refresh").Print(Lines("profile-refresh-current.json")[0].Replace("\"warnings\":[]", "\"warnings\":[\"the published table differs\"]"));
         var run = new ProfileRefreshRun(client, new FakeWsl());
         await run.LoadAsync(Ct);
         Assert.False(run.HasUpdate);
