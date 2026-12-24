@@ -103,6 +103,9 @@ shapes() {
     "cli/ports-check-running.json|ports check --json --bench-dir $BENCH" \
     "cli/profile-list.json|profile list --json" \
     "cli/profile-list-linux.json|profile list --json" \
+    "cli/profile-show-cli.json|profile show v15-lts --json" \
+    "cli/profile-edit-plan-cli.json|profile edit v15-lts --as acme --set site=acme.localhost --plan --json" \
+    "cli/profile-refresh-plan-cli.json|profile refresh --plan --json" \
     "cli/scan-list.json|list --json" \
     "cli/status-notices.json|status --json --bench-dir $BENCH" \
     "cli/status-not-ready.json|status --json --bench-dir $BENCH" \

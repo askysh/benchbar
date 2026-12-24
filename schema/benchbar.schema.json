@@ -456,10 +456,159 @@
         "node": {"type": ["string", "null"], "x-since": "0.8"},
         "mariadb": {"type": ["string", "null"], "x-since": "0.8"},
         "linux_supported": {"type": ["boolean", "null"], "x-since": "0.8.3"},
-        "unsupported_reason": {"type": ["string", "null"], "x-since": "0.8.3"}
+        "unsupported_reason": {"type": ["string", "null"], "x-since": "0.8.3"},
+        "editable": {"type": "boolean", "x-since": "0.9.1"},
+        "edit_blocked_reason": {"type": ["string", "null"], "enum": ["imported", "subscribed", "path", "built_in", null], "x-since": "0.9.1"}
       },
       "required": ["name", "kind"],
       "x-doc": ["`benchbar profile list --json`"]
+    },
+    "profileShow": {
+      "type": "object",
+      "description": "benchbar profile show NAME --json (0.9.1): one profile, with what an editor needs to fill its fields.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "data_source": {"type": "string", "enum": ["bundled", "refreshed"]},
+        "data_date": {"type": ["string", "null"]},
+        "name": {"type": "string"},
+        "kind": {"type": "string", "enum": ["builtin", "team"]},
+        "source": {"type": "string", "enum": ["builtin", "path", "subscribed", "imported", "user"]},
+        "source_url": {"type": ["string", "null"]},
+        "schema": {"type": ["integer", "null"]},
+        "file": {"type": "string"},
+        "base": {"type": ["string", "null"]},
+        "label": {"type": ["string", "null"]},
+        "frappe_branch": {"type": "string"},
+        "erpnext_branch": {"type": "string"},
+        "python": {"type": "string"},
+        "node": {"type": "string"},
+        "mariadb": {"type": "string"},
+        "linux_supported": {"type": ["boolean", "null"]},
+        "unsupported_reason": {"type": ["string", "null"]},
+        "editable": {"type": "boolean"},
+        "edit_blocked_reason": {"type": ["string", "null"], "enum": ["imported", "subscribed", "path", "built_in", null]},
+        "values": {
+          "type": "object",
+          "properties": {
+            "base": {"type": "string"},
+            "description": {"type": "string"},
+            "site": {"type": "string"},
+            "scheduler": {"type": "string", "enum": ["", "true", "false"]},
+            "frappe_branch": {"type": "string"},
+            "erpnext_branch": {"type": "string"},
+            "node": {"type": "string"},
+            "python": {"type": "string"}
+          },
+          "required": ["base", "description", "site", "scheduler", "frappe_branch", "erpnext_branch", "node", "python"]
+        },
+        "defaults": {
+          "type": "object",
+          "properties": {
+            "node": {"type": "string"},
+            "python": {"type": "string"}
+          },
+          "required": ["node", "python"]
+        },
+        "bundle": {"type": ["string", "null"]},
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string"},
+              "repo": {"type": "string"},
+              "branch": {"type": "string"},
+              "commit": {"type": ["string", "null"]},
+              "access": {"type": ["string", "null"]},
+              "requires": {"type": "array", "items": {"type": "string"}}
+            },
+            "required": ["name", "repo", "branch"]
+          }
+        }
+      },
+      "required": ["schema_version", "name", "kind", "editable", "edit_blocked_reason", "values", "defaults", "apps"],
+      "x-doc": ["`benchbar profile show NAME --json`"],
+      "x-since": "0.9.1"
+    },
+    "profileEdit": {
+      "type": "object",
+      "description": "benchbar profile edit NAME ... --plan --json (0.9.1): the reviewed change. With --yes the same document has applied.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "name": {"type": "string"},
+        "target": {"type": "string"},
+        "file": {"type": "string"},
+        "creates": {"type": "boolean"},
+        "base": {"type": "string"},
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {"type": "string"},
+              "from": {"type": "string"},
+              "to": {"type": "string"}
+            },
+            "required": ["key", "from", "to"]
+          }
+        },
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string"},
+              "repo": {"type": "string"},
+              "branch": {"type": "string"},
+              "change": {"type": "string", "enum": ["unchanged", "added", "changed", "dropped"]},
+              "from_repo": {"type": ["string", "null"]},
+              "from_branch": {"type": ["string", "null"]}
+            },
+            "required": ["name", "repo", "branch", "change", "from_repo", "from_branch"]
+          }
+        },
+        "runs_code_from": {"type": "array", "items": {"type": "string"}},
+        "new_owners": {"type": "array", "items": {"type": "string"}},
+        "comments_dropped": {"type": "boolean"},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "unchanged": {"type": "boolean"},
+        "digest": {"type": "string"},
+        "applied": {"type": "boolean", "x-conditional": true}
+      },
+      "required": ["schema_version", "name", "target", "file", "creates", "base", "changes", "apps", "runs_code_from", "new_owners", "comments_dropped", "unchanged", "digest"],
+      "x-doc": ["`benchbar profile edit NAME ... --plan --json`"],
+      "x-since": "0.9.1"
+    },
+    "profileRefresh": {
+      "type": "object",
+      "description": "benchbar profile refresh --plan --json, and --yes --json (0.9.1).",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "status": {"type": "string", "enum": ["current", "available", "updated", "offline", "invalid"]},
+        "data_source": {"type": "string", "enum": ["bundled", "refreshed"]},
+        "data_date": {"type": ["string", "null"]},
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "profile": {"type": "string"},
+              "key": {"type": "string"},
+              "from": {"type": "string"},
+              "to": {"type": "string"}
+            },
+            "required": ["profile", "key", "from", "to"]
+          }
+        },
+        "digest": {"type": ["string", "null"]},
+        "error": {"type": ["string", "null"]}
+      },
+      "required": ["schema_version", "status", "data_source", "data_date", "changes", "digest", "error"],
+      "x-doc": ["`benchbar profile refresh --plan --json`"],
+      "x-since": "0.9.1"
     },
     "bundle": {
       "type": "object",
@@ -478,6 +627,8 @@
       "properties": {
         "schema_version": {"const": 1},
         "cli_version": {"type": "string"},
+        "data_source": {"type": "string", "enum": ["bundled", "refreshed"], "x-since": "0.9.1"},
+        "data_date": {"type": ["string", "null"], "x-since": "0.9.1"},
         "profiles": {"type": "array", "items": {"$ref": "#/$defs/profile"}},
         "bundles": {"type": "array", "items": {"$ref": "#/$defs/bundle"}, "x-since": "0.8"}
       },
