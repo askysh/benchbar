@@ -106,7 +106,7 @@ for f in install.ps1 scripts/app-icon.py windows/tray/a.cs macos/a.swift example
   reset
 done
 # a workflow, Dependabot's file and the pinned Swift packages: the supply chain test
-for f in .github/workflows/other.yml .github/dependabot.yml macos/Package.resolved windows/shim/go.mod; do
+for f in .github/workflows/other.yml .github/dependabot.yml .github/tool-pins/Dockerfile site/.bun-version macos/Package.resolved windows/shim/go.mod; do
   case "$f" in */*) mkdir -p "$REPO/${f%/*}" ;; esac
   printf 'x\n' >"$REPO/$f"
   aff --base main --list

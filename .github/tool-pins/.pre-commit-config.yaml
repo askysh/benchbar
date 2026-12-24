@@ -1,0 +1,49 @@
+# The tools BenchBar pins by hand, in a form Dependabot can read. This is not
+# a pre-commit setup: nothing runs these as hooks. Dependabot's "pre-commit"
+# updater follows the release tags of any GitHub repository, so it can watch
+# tools whose version and sha256 live in a shell script.
+#
+# Dependabot changes a `rev` here and opens a pull request. That request fails
+# tests/test-supply-chain.sh until the version is also in the files that use
+# it. On its branch run
+#
+#     python3 -I scripts/sync-tool-pins.py
+#
+# and commit: it writes each version where it is used, downloads the archives
+# and records their sha256. maintainers/releasing.md, "What is pinned", has the rest.
+repos:
+  # build and lint tools: scripts/ci-install-tool.sh
+  - repo: https://github.com/koalaman/shellcheck
+    rev: v0.11.0
+    hooks: []
+  - repo: https://github.com/yonaskolb/XcodeGen
+    rev: 2.49.1
+    hooks: []
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks: []
+  - repo: https://github.com/zizmorcore/zizmor
+    rev: v1.33.1
+    hooks: []
+  # .github/workflows/ci.yml, the shim job
+  - repo: https://github.com/golang/vuln
+    rev: v1.11.0
+    hooks: []
+  # site/.bun-version
+  - repo: https://github.com/oven-sh/bun
+    rev: bun-v1.4.2
+    hooks: []
+  # installed on a user's machine: 00-linux-system-deps.sh
+  - repo: https://github.com/astral-sh/uv
+    rev: 0.13.9
+    hooks: []
+  - repo: https://github.com/Schniz/fnm
+    rev: v1.39.0
+    hooks: []
+  # installed on a user's machine: lib/frappe-local/ui.sh
+  - repo: https://github.com/frappe/bench
+    rev: v5.31.1
+    hooks: []
+  - repo: https://github.com/yarnpkg/yarn
+    rev: v1.22.22
+    hooks: []
