@@ -32,6 +32,12 @@ at_least_one linux_n; at_least_one bash32_n
 assert_eq "0" "$(val macos_n)"; assert_eq "[]" "$(val macos_shards)"
 assert_eq "false" "$(val app)"; assert_eq "false" "$(val shim)"; assert_eq "false" "$(val real)"
 
+# ---- the table of built in profiles may go to main like docs (docs-only.sh), but CI still tests it like code
+plan EVENT=pull_request FILES="config/release-profiles.tsv changelog.d/1-x.md"
+assert_eq "true" "$(val code)"; assert_eq "true" "$(val full)"
+plan EVENT=push FILES="config/release-profiles.tsv"
+assert_eq "true" "$(val code)"; assert_eq "true" "$(val full)"
+
 # ---- docs only: the two tests that read docs/, one shard each, nothing else
 plan EVENT=pull_request FILES="docs/guides/x.md CHANGELOG.md"
 assert_eq "test-docs test-docs-command" "$(val tests)"

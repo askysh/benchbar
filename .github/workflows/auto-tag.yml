@@ -10,15 +10,16 @@
 #      macos/project.yml, the bug report forms, CHANGELOG.md, README.md and
 #      ROADMAP.md say it and that no changelog fragment is left;
 #   2. when the tag vX.Y.Z does not exist yet, it is created on this commit.
-#      When it exists, a push that changes only docs (the rule of CI, see
-#      scripts/docs-only.sh) tags nothing and is a notice; a push that
+#      When it exists, a push that changes only docs or the table of built in
+#      profiles (config/release-profiles.tsv, which benchbar profile refresh
+#      reads from main; scripts/docs-only.sh --or-profile-data) tags nothing and is a notice; a push that
 #      changes anything else fails, because it is a release without a new
 #      version (a release pull request merged without a version bump);
 #   3. release.yml and release-windows.yml are started for the tag. A tag
 #      pushed with GITHUB_TOKEN starts no workflow by itself, so they are
 #      dispatched here, with the tag as their ref;
-#   4. a notice when main has only docs commits that next-release has not (a
-#      docs pull request may target main; the next release merges them in),
+#   4. a notice when main has only docs or profile data commits that next-release has
+#      not (such a pull request may target main; the next release merges them in),
 #      a warning when it has more (the next release refuses until a person
 #      sorts it out).
 # This workflow never pushes a branch. A tag pushed by a person still starts
@@ -63,7 +64,7 @@ jobs:
           echo "version=$cli" >> "$GITHUB_OUTPUT"
           if git rev-parse -q --verify "refs/tags/v$cli" >/dev/null; then
             echo "new=false" >> "$GITHUB_OUTPUT"
-            # v$cli exists, so this push is not a release: fine for a docs fix,
+            # v$cli exists, so this push is not a release: fine for a docs or a profile data fix,
             # a mistake when it brings code (the release pull request carried no new version)
             case "$BEFORE" in
               ""|0000000000000000000000000000000000000000)
@@ -75,10 +76,10 @@ jobs:
               exit 0
             fi
             rc=0
-            changed="$(scripts/docs-only.sh "$BEFORE" "$GITHUB_SHA")" || rc=$?
+            changed="$(scripts/docs-only.sh --or-profile-data "$BEFORE" "$GITHUB_SHA")" || rc=$?
             case "$rc" in
-              0) echo "::notice title=No release::v$cli is tagged already; this push to main changes only docs and starts no release." ;;
-              1) echo "::error title=Release without a version bump::v$cli is tagged already, but this push to main changes code (release PR merged without a version bump?). Nothing was tagged and no build started. Changed outside docs: $(printf '%s' "$changed" | head -n 5 | tr '\n' ' ')"
+              0) echo "::notice title=No release::v$cli is tagged already; this push to main changes only docs or profile data and starts no release." ;;
+              1) echo "::error title=Release without a version bump::v$cli is tagged already, but this push to main changes code (release PR merged without a version bump?). Nothing was tagged and no build started. Changed outside docs and profile data: $(printf '%s' "$changed" | head -n 5 | tr '\n' ' ')"
                  exit 1 ;;
               *) echo "::warning title=No release::v$cli is tagged already, and the push could not be compared with ${BEFORE:0:9}."
                  exit 0 ;;
@@ -117,13 +118,13 @@ jobs:
           if git merge-base --is-ancestor "$GITHUB_SHA" origin/next-release; then
             echo "::notice::next-release has main already"
           else
-            # a docs only pull request may target main: expected, and the next release merges it in
+            # a docs or profile data pull request may target main: expected, and the next release merges it in
             base="$(git merge-base "$GITHUB_SHA" origin/next-release || true)"
             rc=0
-            if [[ -n "$base" ]]; then scripts/docs-only.sh "$base" "$GITHUB_SHA" >/dev/null || rc=$?; else rc=2; fi
+            if [[ -n "$base" ]]; then scripts/docs-only.sh --or-profile-data "$base" "$GITHUB_SHA" >/dev/null || rc=$?; else rc=2; fi
             if [[ "$rc" == 0 ]]; then
-              echo "::notice title=main is ahead::main ($GITHUB_SHA) has docs commits that next-release has not. The next release brings them in with one merge commit before it fast forwards main (maintainers/releasing.md)."
+              echo "::notice title=main is ahead::main ($GITHUB_SHA) has docs or profile data commits that next-release has not. The next release brings them in with one merge commit before it fast forwards main (maintainers/releasing.md)."
             else
-              echo "::warning title=main is ahead::main ($GITHUB_SHA) has commits that next-release has not, and not only docs. The next release is a fast forward of main to next-release, so it is refused until this is sorted out (maintainers/releasing.md)."
+              echo "::warning title=main is ahead::main ($GITHUB_SHA) has commits that next-release has not, and not only docs or profile data. The next release is a fast forward of main to next-release, so it is refused until this is sorted out (maintainers/releasing.md)."
             fi
           fi

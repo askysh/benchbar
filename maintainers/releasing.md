@@ -39,10 +39,12 @@ then holds the very commits that were reviewed and run by CI on
 be merged back. A fast forward needs `main` to be an ancestor of
 `next-release`. The one exception to "only a release moves `main`" is a
 docs only pull request, which may target `main` so that it goes live on the
-site at once (see [The docs site](#the-docs-site)): the next release first
+site at once (see [The docs site](#the-docs-site)), or one that changes only
+the table of built in profiles (see [Fixing a profile without a
+release](#fixing-a-profile-without-a-release)): the next release first
 brings those commits into `next-release` with one merge commit (step 6 of
 [Cutting a release](#cutting-a-release)). A commit on `main` that changes
-anything but docs makes the release refuse.
+anything else makes the release refuse.
 
 ### Repository settings
 
@@ -79,6 +81,37 @@ touches code, targets `next-release`. The squash commit on `main` is a commit
 merge commit of `main` into `next-release` (step 6). That merge changes only
 docs, so CI runs no tests on it and the release gate walks back to the last
 commit that did.
+
+## Fixing a profile without a release
+
+`benchbar profile refresh`, `benchbar install` and `benchbar doctor --fetch`
+read `config/release-profiles.tsv` from `main`, so a merge there reaches every
+user of a version that has the command (0.9.1 and newer), with no release. Use
+it when a built in profile is wrong or about to break: Homebrew disables a
+formula, a Node reaches its end.
+
+1. Branch from `main`. Change only `config/release-profiles.tsv`; docs and a
+   changelog fragment may go with it, nothing else. The columns stay as they
+   are: a CLI refuses a table whose header is not the one it knows, so a new
+   column needs a release. A new value of `status` does too.
+2. `scripts/check-profile-formulae.sh` on a Mac says whether Homebrew keeps
+   the formulae. Try the table on a throwaway bench: `install` of a checkout
+   with the change, then `doctor`.
+3. Open the pull request against `main`. CI runs the whole suite for it
+   (`config/` is code to `scripts/ci-plan.sh`); `tests/test-profile-data.sh`
+   holds the file to the rules the CLI checks it with. Merge when "CI result"
+   is green: what is on `main` is live within minutes.
+4. `auto-tag.yml` sees no new version and starts no release (a notice, by
+   `scripts/docs-only.sh --or-profile-data`). `benchbar profile refresh` on
+   your own machine shows the change.
+5. The next release merges the commit into `next-release` first, like a docs
+   fix (step 6 below). That merge is code to CI, so it needs its own green
+   "CI result" and its own "Real install result (macOS)": the gate does not
+   walk past it. To have the change on `next-release` earlier, open the same
+   change there too.
+
+A wrong table is put right the same way: a second pull request. A CLI that
+cannot use the published one keeps the one it has.
 
 ## Cutting a release
 
@@ -156,11 +189,13 @@ On `next-release`, then into `main`:
    Then it asks, and pushes with `git push origin <sha>:refs/heads/main`
    (`--yes` skips the question).
 
-   **When `main` is ahead (docs fixes).** A docs only pull request may
-   target `main` (see [The docs site](#the-docs-site)), so `main` can have
+   **When `main` is ahead (docs and profile data fixes).** A docs only pull
+   request may target `main` (see [The docs site](#the-docs-site)), and so may
+   one that changes only the table of built in profiles ([Fixing a profile
+   without a release](#fixing-a-profile-without-a-release)), so `main` can have
    commits that `next-release` has not, and then it is not an ancestor. The
-   script lists them. When every one changes only docs
-   (`scripts/docs-only.sh`), it offers a sync: it makes one real merge
+   script lists them. When every one changes only docs or that table
+   (`scripts/docs-only.sh --or-profile-data`), it offers a sync: it makes one real merge
    commit of `origin/main` into `origin/next-release` (it builds the merge
    in memory, so your working tree and branches stay as they are), shows it
    and, after a yes (or with `--yes`), pushes it with
@@ -169,17 +204,18 @@ On `next-release`, then into `main`:
    stops it with nothing pushed: bring the docs change over by pull request.
    The merge is a commit CI has not run yet, so the script then stops at the
    gate ("CI result" is not green on the merge yet); wait for CI on
-   `next-release`, run the script again, and it is a plain fast forward. The
-   merge changes only docs, so the gate walks back to the last code commit
-   and needs a green result there too. `--dry-run` shows the sync and
-   pushes nothing. When any commit that only `main` has changes code, the
+   `next-release`, run the script again, and it is a plain fast forward. When
+   the merge changes only docs, the gate walks back to the last code commit
+   and needs a green result there too; when it brings profile data, CI tests the
+   merge itself, and the real installs have to be started on it as well. `--dry-run` shows the sync and
+   pushes nothing. When any commit that only `main` has changes anything else, the
    script refuses and names it. It never forces, never rewrites history and
    never merges the other way (`next-release` into `main`).
 7. `auto-tag.yml` runs `scripts/check-version.sh` (every place says the same
    version, CHANGELOG.md has its section, no fragment is left), refuses a
    release candidate version on `main`, tags `vX.Y.Z` on that commit and
    starts `release.yml` and `release-windows.yml` for the tag. A push to
-   `main` that keeps the version and changes only docs tags nothing (a
+   `main` that keeps the version and changes only docs or profile data tags nothing (a
    notice); one that changes code **fails** ("release PR merged without a
    version bump?"). A tag pushed by hand still starts both release workflows.
    If `main` has a commit that `next-release` has not (a docs fix that was

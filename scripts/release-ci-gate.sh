@@ -18,6 +18,9 @@
 # nothing when SHA is such a commit. The gate walks back the first parent line
 # over the commits that changed only docs, and also needs a green "CI result"
 # on the nearest commit that changed code: the one whose push ran the tests.
+# A commit that changes config/release-profiles.tsv (it may be on main between
+# two releases) is no docs commit here: CI ran the tests on it, so it is that
+# nearest commit and needs a green result of its own.
 #
 # The real installs on macOS (real-install.yml: a real `benchbar install` and
 # the upgrade from the last release, on a hosted Mac) are not part of "CI
