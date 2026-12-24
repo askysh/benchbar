@@ -68,7 +68,8 @@ for f in "$ROOT"/.github/workflows/*.yml "$ROOT"/.github/actions/*/action.yml; d
   esac
   assert_not_contains "$body" "latest-stable"
 done
-assert_contains "$(cat "$ROOT/.github/workflows/ci.yml")" "bash:3.2.57@sha256:"
+assert_contains "$(cat "$ROOT/.github/workflows/ci.yml")" ".github/tool-pins/Dockerfile"
+[[ "$(sed -n 's/^FROM //p' "$ROOT/.github/tool-pins/Dockerfile")" =~ ^bash:3\.2\.[0-9]+@sha256:[0-9a-f]{64}$ ]] || fail ".github/tool-pins/Dockerfile does not name one bash 3.2 image by digest"
 
 # ---- dependabot: one entry per package manager, all on next-release, all with a cooldown
 set +e
@@ -88,7 +89,8 @@ for e in entries:
     if not re.search(r"^    cooldown:\n      default-days: [1-9]", e, re.M):
         bad.append(f"{eco}: no cooldown")
 want = {"github-actions": "/", "gomod": "/windows/shim", "nuget": "/windows/tray", "dotnet-sdk": "/windows/tray",
-        "swift": "/macos", "bun": "/site"}
+        "swift": "/macos", "bun": "/site",
+        "pre-commit": "/.github/tool-pins", "docker": "/.github/tool-pins"}
 for eco, d in want.items():
     if d not in found.get(eco, []):
         bad.append(f"{eco} does not watch {d}")
@@ -99,7 +101,7 @@ PY
 CODE=$?
 set -e
 assert_eq 0 "$CODE" "(dependabot)"$'\n'"$OUT"
-for dir in windows/shim windows/tray macos site; do
+for dir in windows/shim windows/tray macos site .github/tool-pins; do
   [[ -d "$ROOT/$dir" ]] || fail "dependabot.yml watches $dir, which does not exist"
 done
 
@@ -167,10 +169,19 @@ assert_contains "$(cat "$ROOT/macos/Package.swift")" "swift-tools-version"
 
 # ---- the build tools of the CI: a version and a 64 digit sha256 for every archive
 TOOLS="$(cat "$ROOT/scripts/ci-install-tool.sh")"
-assert_eq "shellcheck 0.11.0
-xcodegen 2.47.0
-actionlint 1.7.12
-zizmor 1.32.0" "$(bash "$ROOT/scripts/ci-install-tool.sh" --list)" "(the pinned tools; update this list with the script)"
+# Dependabot reads the versions from .github/tool-pins; every file that uses one says the same
+OUT="$(python3 -I "$ROOT/scripts/sync-tool-pins.py" --check 2>&1)" || fail "a tool pin differs from .github/tool-pins:"$'\n'"$OUT"
+# and the check sees a version that differs, in every file it covers, and writes nothing
+PINS_COPY="$TMP_DIR/pins"; mkdir -p "$PINS_COPY"
+(cd "$ROOT" && tar cf - .github/tool-pins .github/workflows/ci.yml scripts/sync-tool-pins.py scripts/ci-install-tool.sh 00-linux-system-deps.sh lib/frappe-local/bench.sh lib/frappe-local/ui.sh site/.bun-version docs/reference tests/*.sh tests/mocks/npm) | (cd "$PINS_COPY" && tar xf -)
+sed 's/^\(    rev: .*\.\)[0-9]*$/\1999/' "$ROOT/.github/tool-pins/.pre-commit-config.yaml" >"$PINS_COPY/.github/tool-pins/.pre-commit-config.yaml"
+before="$(cd "$PINS_COPY" && find . -type f -exec cksum {} + | sort)"
+if OUT="$(python3 -I "$PINS_COPY/scripts/sync-tool-pins.py" --check 2>&1)"; then fail "sync-tool-pins.py --check passed with every version changed"; fi
+for want in "ci-install-tool.sh: koalaman/shellcheck" "ci-install-tool.sh: yonaskolb/XcodeGen" "ci-install-tool.sh: rhysd/actionlint" "ci-install-tool.sh: zizmorcore/zizmor" \
+  "ci.yml: golang/vuln" ".bun-version: oven-sh/bun" "00-linux-system-deps.sh: astral-sh/uv" "bench.sh: astral-sh/uv" "00-linux-system-deps.sh: Schniz/fnm" "ui.sh: frappe/bench" "ui.sh: yarnpkg/yarn"; do
+  assert_contains "$OUT" "$want"
+done
+assert_eq "$before" "$(cd "$PINS_COPY" && find . -type f -exec cksum {} + | sort)" "(--check writes nothing)"
 sums="$(grep -oE 'SUM=[0-9a-f]+' <<<"$TOOLS" | cut -d= -f2)"
 assert_eq "13" "$(grep -c . <<<"$sums")" "(one sum per tool and platform: shellcheck 4, xcodegen 1, actionlint 4, zizmor 4)"
 while IFS= read -r s; do
