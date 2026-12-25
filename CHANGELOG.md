@@ -4,6 +4,74 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+## 0.9.1 - 2026-12-25
+
+### Command line
+
+- `benchbar doctor` has a new check, `low_ram_autostart`: a warning, never a failure, on a machine with 8 GB of RAM or less when the bench or Homebrew's MariaDB starts at login. It says how much RAM they use now, the fix is `benchbar autostart off`, and `doctor --ack low_ram_autostart` silences it. `repair` offers the fix as a question and never runs it under `--yes` (#307).
+- `benchbar status --json` has a `memory` object: the resident bytes of the bench's processes, MariaDB and Redis right now (`bench_bytes`, `mariadb_bytes`, `redis_bytes`, `total_bytes`), from one `ps` (#308).
+- A `--background` run that is refused at once because more than one bench is possible now says so: exit 1 and the refusal, not an `op_id` line that says `starting` and exit 0. Its operation record ends `failed` (#413).
+- `benchbar op wait` waits a moment for the `done` line of a run that has just finished, so the run's output file has it when `op wait` returns (#413).
+- The `done` line of `benchbar pull` has `log`, the path of the run's log, as the one of `repair` has (#413).
+- `benchbar approvals` lists the approval requests that wait for you (`--json` too). `benchbar approve CODE` shows the tool, the arguments and the plan, asks y/N, and lets the agent apply that plan once. `benchbar reject CODE` refuses it. Both are a person's decision, as `lan-guard` is: they refuse `--for-agent`, `benchbar mcp`, `BENCHBAR_NONINTERACTIVE` and a run without a terminal, and `--yes` never skips the question of `approve` (#452).
+- `benchbar lan-guard install` (and **Turn on network protection** in the app) works again on macOS. It wrote the pf anchor without a newline at the end of its last rule, so pf refused the file with a syntax error and the bench ports stayed open on the LAN. The anchor now ends in a newline, and pf checks the new file before it replaces the old one. An anchor that an earlier version wrote counts as outdated, so `benchbar lan-guard install` writes it again. When pf refuses the anchor, the error now shows pf's own message without the warnings that pfctl prints on every load (#453).
+- On Linux, one `benchbar repair` is enough when a profile moves to a newer Node. The systemd unit and the shell helpers it wrote named a folder that did not exist until Node was installed, so the bench could start without Node until a second `repair`.
+- `benchbar profile edit NAME` changes a team profile of your own without opening its file: base, description, site, scheduler, branches and apps, with a review first and your comments kept. `--as NEW` writes your own copy of a built in, imported or subscribed profile (#486).
+- A team profile can name its own Node and Python (`node = "26"`, `python = "3.12"`), which replace the ones of its base on macOS and Linux. Such a file is `schema = 3`; a benchbar before 0.9.1 refuses it (#486).
+- `benchbar profile refresh` gets newer Python, Node and MariaDB versions for the built in profiles without a new BenchBar, and never older ones. `benchbar doctor --fetch` says when there are any, and the fix of a formula that Homebrew disables names it first (#486).
+- `benchbar profile show NAME --json` prints one profile with what its file sets and what its base gives, and `profile list --json` says whether a profile can be edited and why not (#486).
+- The token of `benchbar install` and `benchbar repair` covers the Python and Node of the profile, so a plan made before the profile changed is refused (#486).
+
+- `benchbar repair` installs the profile's Python with Homebrew when it is missing, as it did with uv on Linux, before it rebuilds the env. On Linux the systemd unit and the shell block name the Node that the same repair installed, so one repair is enough (#486).
+- The shell block keeps the MariaDB of the default bench. Setting up or repairing another bench could point it at a MariaDB that no bench runs (#486).
+- `benchbar repair` and `benchbar adopt` show their "Apply N change(s)?" question again. Since 0.9.0 it was asked but not shown, so the terminal seemed to wait for nothing and the next key cancelled the run. Error messages of the same run could be missing too (#492).
+- After `benchbar repair` restarted a bench, it waits until the bench answers before it checks the site. A good repair no longer ends with "Site ping: ping returned 000" (#492).
+- `benchbar doctor` no longer says that a healthy runner "hangs" when the check itself takes longer than a few seconds (#492).
+- A `benchbar adopt` that you answer with no ends with "Cancelled", without a "Command failed" line (#492).
+
+### Install
+
+- `benchbar install` asks "Start this bench when you log in?" at a terminal. On a Mac or Linux machine with 8 GB of RAM or less the default is no, so a new bench no longer starts at every login and uses 1 to 1.5 GB of RAM you did not ask for. `--autostart on|off` chooses without a question, and `--yes` or `BENCHBAR_NONINTERACTIVE=1` use the RAM based default. The plan, the plan JSON (`autostart`, `autostart_source`, `ram_bytes`) and the new "Starts at login" box at the end say what starts at login (the bench, MariaDB), what it costs and how to change it (#306, #308).
+- `v15-lts` uses Node 24 instead of Node 22, which Homebrew deprecated on 2026-10-30. A new bench gets it at once. An existing v15 bench keeps running on Node 22 until you run `benchbar repair`: it installs Node 24, puts yarn under it and rewrites the bench's service files, and leaves Node 22 on the machine. `v16-lts` already used Node 24.
+- `benchbar install` checks for newer versions of the built in profiles before its plan, 5 seconds at most. Without a network it goes on with the ones it has (#486).
+- On Linux, the install plan says "this computer has 8 GB of RAM", not "this Mac" (#492).
+
+### Mac app
+
+- After Break Lease, a pull's banner again has the Administrator line, and a rollback's banner has "The state before is kept as ..." and its snapshot and backup lists are read again. A change that has its own banner scope (Team Profiles) keeps it through Break Lease.
+- A bench command that prints "plan token expired" or "plan changed since it was shown" no longer sends Run Bench Command back to Review Again: only the command line tool's own refusal does, and the command's output stays data.
+- BenchBar asks you when an agent's apply needs your approval outside its client. A notification reads "An agent asks to run benchbar_app_add on main-v16-bench" and names the code. Its two buttons and a click open a window with the tool, the bench, the arguments, the whole plan and the time left, and there you choose Approve or Reject. Nothing is answered from the banner, and Return does not approve. A request that runs out, or that you answer in a terminal, ends its window with a short line. When notifications are off the window opens by itself. At rest the app starts no process for this: it watches the requests folder and reads `benchbar approvals --json` only while a request file is there (#452).
+- The Sharing tab shows the **I give out the seats** switch and its caption once. They were shown four times, and the lines of a running room were also repeated (#454).
+- Team Profiles can change a profile. **Edit…** in the menu of a profile you wrote opens a form for its base, Node, Python, site, description, branches and apps, then shows what changes and whose code an install would run, and Save writes exactly that. A built in, imported or subscribed profile has **Customize…**, which saves your changes as a new profile (#487).
+- **Check for Profile Updates** in the Add Profile menu fetches corrections to the built in profiles without a new version of BenchBar, and shows them before you apply them (#487).
+
+### Windows tray
+
+- The tray asks you when an agent's apply needs your approval outside its client. A notification reads "An agent asks to run benchbar_app_add on main-v16-bench" and names the code. A click opens a window with the tool, the bench, who asked, the arguments, the whole plan and the time left, and there you choose Approve or Reject. Nothing is answered from the notification, and Enter does not approve. A request that runs out, or that you answer in a terminal, ends its window with a short line. When notifications are off the window opens by itself, and the tray menu has "Review N approval requests..." while any wait. The tray reads `benchbar approvals --json` every 10 seconds only while an MCP server of BenchBar runs on Windows or a request waits (#452).
+- Team Profiles can edit a profile. **Edit...** changes the base, Node, Python, site, description, branches and apps of a profile you wrote, and **Customize...** saves your changes to a built in, imported or subscribed profile as a new one. You review the plan before Save writes it, and no bench changes (#488).
+- **Add Profile > Check for Profile Updates** looks for newer versions in the built in profiles without a new BenchBar release, shows what differs and stores it when you confirm (#488).
+
+### benchbar.exe
+
+- `benchbar.exe` is built with Go 1.27.5, which fixes four security problems in Go's standard library (GO-2026-7038, GO-2026-7049, GO-2026-7051 and GO-2026-7052) that the 0.9.0 build could reach.
+
+### Agents and MCP
+
+- An apply tool no longer depends on the client's own approval when the client cannot ask you. A client without MCP elicitation, or one that cancels the question at once, now gets an approval request: the call tells the agent a six character code, and the apply runs only after you approve that request in BenchBar. The call waits up to 45 seconds (`BENCHBAR_MCP_APPROVAL_WAIT`) for your answer. If you have not answered, the agent calls the tool again later and the same request is found. A request is open for 10 minutes (`BENCHBAR_MCP_APPROVAL_TTL`) and is used once. `BENCHBAR_MCP_APPROVAL=client` in the server's environment keeps the behaviour of 0.9.0 (#452).
+- An apply tool no longer says that the person did not approve when the client cancelled the approval request itself. Only a decline is reported as the person's answer. A cancel within a second is reported as a client that could not show the question, with the next steps. Set `BENCHBAR_MCP_ELICIT=off` in the server's environment for a client that declares elicitation but cannot show it (#452).
+
+### New defaults
+
+- A new install on a machine with 8 GB of RAM or less has autostart off. Larger machines keep it on, and an existing bench keeps its setting. MariaDB still starts at login from Homebrew on every machine; `brew services stop mariadb@10.11` stops it (#306).
+
+### Docs
+
+- A new FAQ entry, "My Mac is slow after installing BenchBar", covers autostart, MariaDB at login, memory pressure and a short `trustd` spike after a large install. The README links to it (#308).
+
+### For contributors
+
+- A pull request that changes only `config/release-profiles.tsv` may target `main`, like a docs only one: it reaches users without a release. CI still tests it like code (#486).
+
 ## 0.9.0 - 2026-11-30
 
 ### Command line

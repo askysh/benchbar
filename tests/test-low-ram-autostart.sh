@@ -76,7 +76,7 @@ assert_not_contains "$OUT" "Start this bench when you log in?"
 export MOCK_HW_MEMSIZE="$GB16"
 run_fm_split install --dry-run --yes --bench-dir "$BENCH" --site macdev
 assert_contains "$OUT" "Start at login"
-assert_contains "$OUT" "on (this Mac has 16 GB of RAM)"
+assert_contains "$OUT" "on (this computer has 16 GB of RAM)"
 
 # ---- a terminal is asked, with the RAM based default as the answer of a bare return
 run_ask() { # INPUT ARGS...: benchbar ARGS with INPUT typed at its prompts, in a pty
@@ -117,7 +117,7 @@ assert_contains "$inst" "MariaDB     yes"
 assert_contains "$inst" "1 to 1.5 GB"
 assert_contains "$inst" "benchbar autostart on"
 assert_contains "$inst" "brew services stop"
-assert_contains "$inst" "Start at login: off (this Mac has 8 GB of RAM)"
+assert_contains "$inst" "Start at login: off (this computer has 8 GB of RAM)"
 # a second install keeps the choice and writes nothing
 snap_before="$(snapshot "$HOME" "$BENCH")"
 sleep 1

@@ -179,7 +179,7 @@ a bench that starts at login uses 1 to 1.5 GB of RAM, and
 
 ## What's new and what is next
 
-The latest release is 0.9.0.
+The latest release is 0.9.1.
 [What's new](https://benchbar.akashmishra.com/whats-new/) says what changed
 in each release and what to do when you update. The [ROADMAP](ROADMAP.md)
 says what comes next, and the [CHANGELOG](CHANGELOG.md) is the full log.

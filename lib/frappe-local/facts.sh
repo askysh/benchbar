@@ -32,7 +32,9 @@ fl_facts_begin() {
   fl_facts_end
   FL_FACTS_DIR="$(mktemp -d "${TMPDIR:-/tmp}/benchbar-facts.XXXXXX" 2>/dev/null)" || FL_FACTS_DIR=""
   if [[ -n "$FL_FACTS_DIR" ]] && ! { true <&9; } 2>/dev/null && mkfifo "${FL_FACTS_DIR}/wake" 2>/dev/null; then
-    if exec 9<>"${FL_FACTS_DIR}/wake" 2>/dev/null; then FL_FACTS_WAKE=9; fi
+    # the braces matter: "exec 9<>FILE 2>/dev/null" has no command, so it would send the stderr of the
+    # whole run to /dev/null for good, with every question ("read -p" asks there) and every error on it
+    if { exec 9<>"${FL_FACTS_DIR}/wake"; } 2>/dev/null; then FL_FACTS_WAKE=9; fi
   fi
   return 0
 }
@@ -54,7 +56,7 @@ fl_facts_end() {
     rm -rf "$FL_AF_DIR"
     FL_AF_DIR=""; FL_AF_PIDS=()
   fi
-  if [[ -n "$FL_FACTS_WAKE" ]]; then exec 9<&- 2>/dev/null || true; FL_FACTS_WAKE=""; fi
+  if [[ -n "$FL_FACTS_WAKE" ]]; then { exec 9<&-; } 2>/dev/null || true; FL_FACTS_WAKE=""; fi
   # a job stopped a moment ago can still have a write in flight, so a removal that
   # leaves the folder ("directory not empty") is tried again, for up to a second
   local __try=0

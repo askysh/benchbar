@@ -416,6 +416,7 @@ act_write_plist() {
     # RunAtLoad starts it unless autostart is off; kickstart is a no-op when it already runs
     fl_agent_kickstart >/dev/null 2>&1 || true
     fl_ok "agent reloaded; the bench restarts under the new agent"
+    FL_REPAIR_RESTARTED=1
   else
     fl_ok "agent loaded (bench stays stopped until benchup)"
   fi
@@ -953,6 +954,13 @@ fl_repair_engine() {
   if [[ "${FL_DRY_RUN:-0}" == "1" ]]; then
     fl_info "dry-run: skipping the verify pass because nothing was changed"
   else
+    # a bench that this run restarted takes some seconds to answer: checked at once, a good repair
+    # ends with a FAIL of the site ping. One that does not come up is still a FAIL after the wait.
+    if [[ "${FL_REPAIR_RESTARTED:-0}" == "1" ]]; then
+      FL_REPAIR_RESTARTED=0
+      fl_info "waiting for the bench to answer (up to ${FL_UP_WAIT_SECS} s)"
+      fl_wait_for_ping || true
+    fi
     printf '\n%sVerify%s\n' "$FL_BOLD" "$FL_RESET"
     # every action finished; a failure from here on is a check, not a command
     FL_LAST_COMMAND=""

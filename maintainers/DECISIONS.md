@@ -1353,6 +1353,10 @@ Written for the macOS arm64 runner shortage of November 2026 (pull requests wait
 - The macOS MariaDB drop-in keeps the name `frappe-mac-local-only.cnf` and its "Written by frappe-mac" line: renaming it would orphan the file on every existing install and change the template hash for nothing a person sees. Linux keeps its own name.
 - `fl_process_running NAME` matches the process name (`pgrep -x`) when NAME is a bare word, so `vim mariadbd.cnf` or `tail -f mariadbd.log` is no MariaDB; a pattern with anything else still matches the command line. `fl_port_listening` on macOS asks netstat when lsof sees nothing, because lsof run by a normal user does not list a socket owned by root.
 
+## Terminal output (0.9.1, #492)
+
+- A redirection on an `exec` without a command is for the rest of the run: `exec 9<>FILE 2>/dev/null` in `facts.sh` sent all of stderr away, and with it every `read -p` question after a doctor run (0.9.0). Such a line is written `{ exec ...; } 2>/dev/null`, and `tests/test-terminal-question.sh` looks for others. That test gives the CLI a pty on stdin, stdout and stderr: a terminal on stdin alone could not show the bug.
+
 ## Supply chain (0.9.0, issue 133)
 
 - Every `uses:` of every workflow and composite action is a full commit sha with the version in a comment (`# v7.0.1`), the actions of GitHub included. A tag can be moved to other code, and every job holds a token, the release job next to the signing keys. Dependabot moves the sha and the comment together, a week after a release (`cooldown`). `tests/test-supply-chain.sh` fails on an action that is not pinned.

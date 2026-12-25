@@ -36,7 +36,7 @@ if [[ -n "${BENCHBAR_SUDO_PASSWORD:+x}" ]]; then
   exec "$BASH" "${BASH_SOURCE[0]}" "$@"
 fi
 
-FL_VERSION="0.9.1-rc.1"
+FL_VERSION="0.9.1"
 
 # Resolve the real script location even when invoked through a symlink
 # (for example ~/.local/bin/frappe-mac).
@@ -625,7 +625,7 @@ case "$COMMAND" in
   # exit by hand: install's own codes (2 the password, 1 a cancel) must not
   # pass through the ERR trap, which maps an incidental 2 to 1
   install) cmd_install || exit $? ;;
-  adopt) cmd_adopt "${ARGS[0]:-}" ;;
+  adopt) cmd_adopt "${ARGS[0]:-}" || exit $? ;;
   service) cmd_service ;;
   mariadb-password) fl_context_init "$OPT_BENCH_DIR" "$OPT_SITE" "$OPT_PROFILE"; fl_cmd_mariadb_password ;;
   # exit 1 by hand: a failing check must not reach the ERR trap, whose

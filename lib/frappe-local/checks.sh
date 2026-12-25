@@ -572,6 +572,9 @@ chk_runner_heartbeat() {
     return 0
   fi
   age=$(( $(fl_now) - $(fl_file_mtime "$hb") ))
+  # a doctor run keeps the time it started with (fl_now), and a run can take longer than the runner
+  # waits between two beats: a beat that came after the start is not "in the future"
+  if [[ "$age" -lt 0 && ! ( "${FL_TESTING:-}" == "1" && -n "${FL_NOW:-}" ) ]]; then age=$(( $(date +%s) - $(fl_file_mtime "$hb") )); fi
   if [[ "$age" -le "-$FL_HEARTBEAT_FUTURE_SECS" ]]; then
     chk__set warn "the runner's last heartbeat is dated $(( -age ))s in the future (pid ${SJ_PID}): the clock moved back and the runner has not beaten since, it hangs" "$fix"
   elif [[ "$age" -gt "$FL_HEARTBEAT_STALE_SECS" ]]; then

@@ -1353,7 +1353,7 @@ fl_need_check() {
 }
 
 fl_confirm() {
-  local prompt="$1" answer
+  local prompt="$1" answer rc=0
   fl_spinner_pause
   if [[ "${FL_ASSUME_YES:-0}" == "1" ]]; then
     fl_info "auto-confirmed: ${prompt}"
@@ -1367,8 +1367,9 @@ fl_confirm() {
     return 1
   fi
   if [[ "$FL_TTY" == "1" ]] && command -v gum >/dev/null 2>&1; then
-    gum confirm "$prompt" && return 0
-    return 1
+    gum confirm "$prompt" || rc=$?
+    # 1 is No and 130 Ctrl+C; anything else means gum could not ask, which is not an answer
+    case "$rc" in 0) return 0 ;; 1|130) return 1 ;; esac
   fi
   read -r -p "  ${prompt} [y/N] " answer
   [[ "$answer" =~ ^[Yy]$ ]]
