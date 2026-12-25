@@ -1899,6 +1899,95 @@
       "description": "One line of the stream of repair.",
       "oneOf": [{"$ref": "#/$defs/repairPlan"}, {"$ref": "#/$defs/repairStepLine"}, {"$ref": "#/$defs/doneLine"}]
     },
+    "openResult": {
+      "type": "object",
+      "description": "benchbar open --json without --as: the site as nobody in particular.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "site": {"type": "string"},
+        "user": {"const": null},
+        "full_name": {"const": null},
+        "user_type": {"const": null},
+        "path": {"type": "string"},
+        "opened": {"type": "boolean"},
+        "url": {"type": "string", "x-conditional": true, "description": "only with --print-url"}
+      },
+      "required": ["schema_version", "cli_version", "site", "user", "full_name", "user_type", "path", "opened"],
+      "x-doc": ["`benchbar open --json`"],
+      "x-since": "0.8.1"
+    },
+    "openAsResult": {
+      "type": "object",
+      "description": "benchbar open --as USER --json: the user it signed in as. url is a credential.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "site": {"type": "string"},
+        "user": {"type": "string"},
+        "full_name": {"type": ["string", "null"]},
+        "user_type": {"type": "string"},
+        "path": {"type": "string"},
+        "opened": {"type": "boolean"},
+        "url": {"type": "string", "x-conditional": true, "description": "only with --print-url: it holds a login session"}
+      },
+      "required": ["schema_version", "cli_version", "site", "user", "full_name", "user_type", "path", "opened"],
+      "x-doc": ["`benchbar open --json`"],
+      "x-since": "0.8.1"
+    },
+    "siteUser": {
+      "type": "object",
+      "description": "One enabled user of a site (users --json).",
+      "properties": {
+        "name": {"type": "string"},
+        "full_name": {"type": "string"},
+        "user_type": {"type": "string"},
+        "roles": {"type": "array", "items": {"type": "string"}, "description": "the five rarest"},
+        "role_count": {"type": "integer"},
+        "last_login": {"type": ["string", "null"]}
+      },
+      "required": ["name", "full_name", "user_type", "roles", "role_count", "last_login"],
+      "x-doc": ["`benchbar users --json`"],
+      "x-since": "0.8.1"
+    },
+    "userList": {
+      "type": "object",
+      "description": "benchbar users --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "site": {"type": "string"},
+        "users": {"type": "array", "items": {"$ref": "#/$defs/siteUser"}},
+        "truncated": {"type": "boolean"}
+      },
+      "required": ["schema_version", "cli_version", "site", "users", "truncated"],
+      "x-doc": ["`benchbar users --json`"],
+      "x-since": "0.8.1"
+    },
+    "siteOpenAs": {
+      "description": "benchbar site open-as status --json, and the done line of site open-as on and off that ran.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "event": {"const": "done", "x-conditional": true},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "default_site": {"type": ["string", "null"]},
+            "open_as_enabled": {"type": "boolean"},
+            "developer_mode": {"type": "boolean"},
+            "open_as": {"type": "boolean"},
+            "log": {"type": ["string", "null"], "x-conditional": true}
+          },
+          "required": ["schema_version", "cli_version", "bench", "site", "default_site", "open_as_enabled", "developer_mode", "open_as"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar site open-as status --json`"],
+      "x-since": "0.8.1"
+    },
     "document": {
       "type": "object",
       "description": "Any other versioned document of the CLI: the envelope only, until it has a definition of its own.",

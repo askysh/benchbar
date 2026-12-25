@@ -15,6 +15,9 @@
 swift macos/BenchBar/CLI/Models.swift BenchPorts ports portBlock
 swift macos/BenchBar/CLI/Models.swift SiteInfo site
 swift macos/BenchBar/CLI/Models.swift BenchSummary listBench
+swift macos/BenchBar/CLI/OpenAs.swift OpenAsResult openAsResult
+swift macos/BenchBar/CLI/OpenAs.swift SiteUser siteUser
+swift macos/BenchBar/CLI/OpenAs.swift UserList userList
 swift macos/BenchBar/CLI/Models.swift BenchList list
 swift macos/BenchBar/CLI/Models.swift BenchStatus status stateFile
 swift macos/BenchBar/CLI/Models.swift DoctorCheck doctorCheck
@@ -132,6 +135,7 @@ csread windows/tray/Tray.Core/Cli/CommandCatalogue.cs commands
 csread windows/tray/Tray.Core/Activity/ActivityModels.cs leaseList history opList stats runPlan runResult
 csread windows/tray/Tray.Core/Sites/SiteModels.cs siteBackups siteBackup siteDropPlan siteDropResult
 csread windows/tray/Tray.Core/Sites/SiteMoveModels.cs siteMovePlan
+csread windows/tray/Tray.Core/Sites/OpenAsModels.cs openAsResult userList
 csread windows/tray/Tray.Core/Sites/PullModels.cs pullPlan
 csread windows/tray/Tray.Core/Activity/SnapshotModels.cs siteSnapshots siteSnapshotResult siteRestorePlan
 csread windows/tray/Tray.Core/Discovery/ScanModels.cs scan list
@@ -154,7 +158,6 @@ mcpreaders lib/frappe-local/mcp.py stream_plan stream_done keep_generated_passwo
 # Models that read the CLI's JSON and are not checked yet, and why. A new model is mapped above or lands here with a reason.
 #   skip FILE STRUCT reason       one Codable struct of a mapped Swift file
 #   skipfile FILE reason          every model of a file
-skipfile macos/BenchBar/CLI/OpenAs.swift no definition yet: open-as
 skipfile macos/BenchBar/CLI/ProfileModels.swift no definition yet: profile sharing documents
 skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileValues an inline object of profileShow: values
 skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileDefaults an inline object of profileShow: defaults
@@ -176,7 +179,6 @@ skipfile windows/tray/Tray.Core/Setup/SetupService.cs the Windows shim's setup d
 skipfile windows/tray/Tray.Core/Setup/StepText.cs the Windows shim's step ids
 skipfile windows/tray/Tray.Core/Share/ShareModel.cs no definition yet: share status and rooms
 skipfile windows/tray/Tray.Core/Share/ShareModels.cs no definition yet: share documents
-skipfile windows/tray/Tray.Core/Sites/OpenAsModels.cs no definition yet: open-as
 skipfile windows/tray/Tray.Core/TrayConfig.cs the tray's own settings, not CLI output
 skipfile windows/tray/Tray.Core/Update/SelfUpdate.cs the shim's self-update document
 skip macos/BenchBar/CLI/CommandCatalog.swift CommandCatalog.Command built from Entry, which is mapped above: it decodes nothing itself

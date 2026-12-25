@@ -24,10 +24,11 @@ check() {
   [[ -z "$out" ]] || printf '%s\n' "$out"
 }
 
-# four more passes run beside this one, each in a shell of its own: the same live checks as the Linux CLI
+# five more passes run beside this one, each in a shell of its own: the same live checks as the Linux CLI
 # of WSL (--live-only; the platform is chosen when the harness is sourced), the plans and results of
 # the site commands (--sites-only), the plans of the app commands, whose git is the real one (--apps-only),
-# and the set up of a second bench (--setup-only: scan, adopt, ports, repair)
+# the set up of a second bench (--setup-only: scan, adopt, ports, repair), and what a person does: open as
+# a user (--person-only)
 if [[ -z "${1:-}" ]]; then
   check fixtures
   check models
@@ -82,8 +83,10 @@ PY
   APPS_PID=$!
   bash "${BASH_SOURCE[0]}" --setup-only >"$TMP_DIR/setup.out" 2>&1 &
   SETUP_PID=$!
+  bash "${BASH_SOURCE[0]}" --person-only >"$TMP_DIR/person.out" 2>&1 &
+  PERSON_PID=$!
   # shellcheck disable=SC2016  # expanded when it runs
-  on_exit 'kill "$LINUX_PID" "$SITES_PID" "$APPS_PID" "$SETUP_PID" 2>/dev/null || true'
+  on_exit 'kill "$LINUX_PID" "$SITES_PID" "$APPS_PID" "$SETUP_PID" "$PERSON_PID" 2>/dev/null || true'
 fi
 
 # ---- live: one fake bench, every command that prints a document
@@ -259,6 +262,28 @@ if [[ "${1:-}" == "--setup-only" ]]; then
   exit 0
 fi
 
+if [[ "${1:-}" == "--person-only" ]]; then
+  # ---- open as a user, on a mock bench that runs: BENCHBAR_SUDO=gui is the app after its own question
+  printf 'port 11000\n' >"$BENCH/config/redis_queue.conf"; printf 'port 13000\n' >"$BENCH/config/redis_cache.conf"
+  printf '127.0.0.1 macdev\n' >>"$FL_HOSTS_FILE"
+  printf '{\n "db_name": "_macdev",\n "developer_mode": 1\n}\n' >"$BENCH/sites/macdev/site_config.json"
+  printf '[{"name": "Administrator", "full_name": "Administrator", "user_type": "System User", "enabled": 1, "roles": ["System Manager"], "last_login": null},
+    {"name": "priya@example.com", "full_name": "Priya N", "user_type": "System User", "enabled": 1, "roles": ["Stock User"], "last_login": "2026-10-29 10:00:00"}]\n' >"$MOCK_STATE/users.json"
+  add_listener 8000 4242 python; add_listener 13000 4243 redis-server
+  live siteOpenAs open-as-status.json site open-as status --json --bench-dir "$BENCH"
+  BENCHBAR_SUDO=gui live streamLine open-as-dry.jsonl site open-as on --dry-run --yes --json --bench-dir "$BENCH"
+  BENCHBAR_SUDO=gui live siteOpenAs open-as-on.json site open-as on --yes --json --bench-dir "$BENCH"
+  assert_eq "True True" "$(jget "$LIVE/open-as-on.json" '"%s %s" % (d["open_as_enabled"], d["open_as"])')"
+  live userList users.json users --json --bench-dir "$BENCH"
+  assert_eq "2" "$(jget "$LIVE/users.json" 'len(d["users"])')"
+  live openResult open.json open --no-browser --json --bench-dir "$BENCH"
+  live openResult open-url.json open --print-url --json --bench-dir "$BENCH"
+  live openAsResult open-as.json open --as priya@example.com --json --bench-dir "$BENCH"
+  assert_eq "priya@example.com False" "$(jget "$LIVE/open-as.json" '"%s %s" % (d["user"], "url" in d)')"
+  printf 'test-json-schema (person): ok\n'
+  exit 0
+fi
+
 # the stream of a command that changes things: plan, steps, done with its envelope
 live serviceLine service.jsonl service --yes --json --bench-dir "$BENCH"
 
@@ -368,5 +393,7 @@ wait "$APPS_PID" || { cat "$TMP_DIR/apps.out" >&2; fail "the live checks of the 
 cat "$TMP_DIR/apps.out"
 wait "$SETUP_PID" || { cat "$TMP_DIR/setup.out" >&2; fail "the live checks of the set up of a bench"; }
 cat "$TMP_DIR/setup.out"
+wait "$PERSON_PID" || { cat "$TMP_DIR/person.out" >&2; fail "the live checks of open as"; }
+cat "$TMP_DIR/person.out"
 
 printf 'test-json-schema: ok\n'

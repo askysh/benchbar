@@ -109,6 +109,7 @@ windows/tray/fixtures/cli/run-plan.json           runPlan
 windows/tray/fixtures/cli/run-read.json           runResult
 windows/tray/fixtures/cli/envelope-run-refused.jsonl  runRefusal
 windows/tray/fixtures/cli/site-add-plan.json       siteAddPlan
+windows/tray/fixtures/cli/site-open-as-on.json    siteOpenAs
 windows/tray/fixtures/cli/sites-restore-plan*.json siteRestorePlan
 windows/tray/fixtures/cli/sites-drop-plan*.json   siteDropPlan
 windows/tray/fixtures/cli/sites-drop-result.json  siteDropResult

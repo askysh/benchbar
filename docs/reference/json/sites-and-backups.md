@@ -62,6 +62,34 @@ bench). One document:
 (without `All`, `Guest` and `Desk User`). `last_login` is Frappe's text, or
 null. `truncated` is true when more users match than `--limit` (1 to 500, default 50).
 
+## `benchbar open --json`
+
+`benchbar open [--site S] [--as USER] [--path P] [--no-browser] [--print-url] --json`, since 0.8.1. One document:
+
+```json
+{"schema_version":1,"cli_version":"0.9.1","site":"mysite.localhost","user":"priya@example.com","full_name":"Priya","user_type":"System User","path":"/app","opened":true}
+```
+
+`user`, `full_name` and `user_type` are the user `--as` signed in as, and null
+without `--as`. `opened` is false with `--no-browser` and with `--print-url`.
+Only `--print-url` adds `url`. With `--as` that link holds a login session, so
+it is for a person: the command refuses an agent, and nothing logs it.
+
+## `benchbar site open-as status --json`
+
+`benchbar site open-as on|off|status [NAME] --json`, since 0.8.1. `status` prints
+one document. `on` and `off` stream, and their `done` line (`event`) has the same
+fields and `log`, the file of the run (null for a dry run):
+
+```json
+{"schema_version":1,"cli_version":"0.9.1","bench":"/Users/you/frappe-bench","site":"macdev","default_site":"macdev",
+ "open_as_enabled":true,"developer_mode":true,"open_as":true,"exit":0,"changed":[],"warnings":[],"next_actions":[],"state_after":null}
+```
+
+`open_as_enabled`, `developer_mode` and `open_as` are the fields of the site in
+[`site list --json`](#sites). `on` is a person's decision: it
+refuses an agent and a run without a terminal.
+
 ## `benchbar site add NAME --dry-run --json`
 
 The plan of a site add, read only, with the token that `--apply TOKEN --yes`

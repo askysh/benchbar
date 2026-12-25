@@ -76,6 +76,8 @@ that an app or the MCP server reads:
 | `siteMovePlan`, `siteMoveResult` | the plan and the result of `site move` |
 | `siteSnapshots`, `siteSnapshotResult`, `siteSnapshotDrop` | `site snapshots`, `site snapshot` and `site snapshot drop` |
 | `pullPlan`, `pullDone`, `pullLine` | the `plan` and `done` lines of `pull`, and any line of it |
+| `userList` | `users --json` |
+| `openResult`, `openAsResult`, `siteOpenAs` | `open --json`, `open --as USER --json` and `site open-as ... --json` |
 | `profileList`, `profileShow` | `profile list --json` and `profile show NAME --json` |
 | `profileEdit`, `profileRefresh` | `profile edit NAME ... --json` and `profile refresh --json` |
 | `labsList` | `labs list --json` |
@@ -120,7 +122,7 @@ has its own page for the fields of its documents.
 | Page | Documents |
 |---|---|
 | [List, status, stats, wait and logs](reference/json/list-and-status.md) | `list`, `status`, `stats`, `wait`, `logs` and the `ready` object |
-| [Sites, backups and snapshots](reference/json/sites-and-backups.md) | `site add`, `users`, `service`, `site backup`, snapshots, `site restore`, `site move` |
+| [Sites, backups and snapshots](reference/json/sites-and-backups.md) | `site add`, `users`, `open`, `site open-as`, `service`, `site backup`, snapshots, `site restore`, `site move` |
 | [Install, adopt, doctor and repair](reference/json/install-and-doctor.md) | `install`, `adopt`, `doctor`, `doctor --prerequisites`, `repair` |
 | [Apps](reference/json/apps.md) | `app list`, `app focus`, `app update`, `app add` |
 | [Lock, profiles and pull](reference/json/teams.md) | `lock check`, the `profile` commands, `pull` |
