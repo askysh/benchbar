@@ -114,6 +114,7 @@ export default defineConfig({
         {
           label: 'Concepts',
           items: [
+            { label: 'How BenchBar works', slug: 'concepts/architecture' },
             { label: 'Compared with other ways to run a bench', slug: 'concepts/alternatives' },
             { label: 'Port blocks', slug: 'concepts/port-blocks' },
             { label: 'How sharing keeps your bench safe', slug: 'concepts/sharing-safety' },
