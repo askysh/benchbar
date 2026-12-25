@@ -902,11 +902,11 @@ A release builds the same way a week later. Nothing it uses follows
 |---|---|---|
 | GitHub Actions | a commit sha and a version comment on every `uses:` | Dependabot, weekly, a week after the release |
 | Swift packages (Sparkle, swift-subprocess) | `macos/Package.resolved`, copied into the generated project by `scripts/macos-packages.sh`; builds run with `-disableAutomaticPackageResolution` | Dependabot reads `macos/Package.swift` and updates both files; change the same range in `project.yml` or `sparkle.yml` if the range moves (`tests/test-supply-chain.sh` fails when they differ) |
-| XcodeGen, shellcheck, actionlint, zizmor | version and sha256 in `scripts/ci-install-tool.sh` | Dependabot moves the version in `.github/tool-pins`; `scripts/sync-tool-pins.py` writes it and the sums, see below |
+| XcodeGen, shellcheck, actionlint, zizmor | version and sha256 in `scripts/ci-install-tool.sh` | Dependabot moves the version in `scripts/tool-pins`; `scripts/sync-tool-pins.py` writes it and the sums, see below |
 | Xcode | `xcode-version: '26.6'` in `ci.yml`, `snapshots.yml` and the `release-prepare` action | by hand, together with the snapshot references |
 | Go (the shim) | `go` in `windows/shim/go.mod`; govulncheck in `ci.yml` fails the job on a known vulnerability | by hand, for a supported release; `x/sys` through Dependabot |
 | NuGet and the .NET SDK (the tray) | `Directory.Packages.props`, `global.json` | Dependabot |
-| `bash:3.2.57` image of the CI tests | its digest in `.github/tool-pins/Dockerfile` | Dependabot |
+| `bash:3.2.57` image of the CI tests | its digest in `scripts/tool-pins/Dockerfile` | Dependabot |
 | uv and fnm installers of the Linux install | version, URL and sha256 at the top of `00-linux-system-deps.sh` | Dependabot and `scripts/sync-tool-pins.py`, see below |
 | The bench CLI (`frappe-bench`, PyPI) and `yarn` (npm) the installer, `repair` and `doctor` install | `FL_PIN_FRAPPE_BENCH` and `FL_PIN_YARN` in `lib/frappe-local/ui.sh` | Dependabot and `scripts/sync-tool-pins.py`, after a real install, see below |
 | govulncheck, Bun (the docs site) | `ci.yml`, `site/.bun-version` | Dependabot and `scripts/sync-tool-pins.py`, see below |
@@ -924,7 +924,7 @@ workflows are checked by actionlint and zizmor in the `workflows` job of
 ### Bumping the tool pins
 
 Dependabot cannot read a version in a shell script, so every such tool has an
-entry in `.github/tool-pins/.pre-commit-config.yaml`, and Dependabot moves the
+entry in `scripts/tool-pins/.pre-commit-config.yaml`, and Dependabot moves the
 `rev` there (its pre-commit updater follows the release tags of a repository;
 nothing here runs pre-commit). Its pull request fails `tests/test-supply-chain.sh`
 until the version is also where it is used. To finish it, or to move a tool

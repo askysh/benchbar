@@ -74,7 +74,7 @@ app_paths='^(macos/.*|examples/.*|scripts/(macos-[a-z-]+|release-local|app-[a-z-
 shim_paths='^(windows/shim/.*|lib/frappe-local/commands\.sh)$'
 pin_paths='^tests/(test-[a-z0-9-]+-pin\.sh|golden/.*|lib/pin\.(sh|sed))$'
 # (the Dockerfile names the image the bash 3.2 leg runs on)
-ci_paths='^(\.github/workflows/ci\.yml|\.github/tool-pins/Dockerfile|scripts/ci-plan\.sh)$'
+ci_paths='^(\.github/workflows/ci\.yml|scripts/tool-pins/Dockerfile|scripts/ci-plan\.sh)$'
 docs_paths='^(docs/.*|site/.*|.*\.md|LICENSE)$'
 
 out() { printf '%s=%s\n' "$1" "$2"; }

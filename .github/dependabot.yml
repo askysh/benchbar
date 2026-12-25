@@ -12,14 +12,14 @@
 #                   is what every build uses (macos/DECISIONS.md, "Swift
 #                   package pins")
 #   bun             the docs site (site/)
-#   pre-commit      the tools pinned by hand (.github/tool-pins): shellcheck,
+#   pre-commit      the tools pinned by hand (scripts/tool-pins): shellcheck,
 #                   XcodeGen, actionlint, zizmor, govulncheck, Bun, and what
 #                   the CLI installs on a user's machine (uv, fnm, frappe-bench,
 #                   yarn). It follows the release tags of each repository. Its
 #                   pull request needs one more commit before it is green:
 #                   python3 -I scripts/sync-tool-pins.py
 #   docker          the digest of the bash 3.2 image of the CI tests
-#                   (.github/tool-pins/Dockerfile)
+#                   (scripts/tool-pins/Dockerfile)
 #
 # GitHub reads this file from main, so a change here works from the next
 # release on. Updates go to
@@ -102,7 +102,7 @@ updates:
       default-days: 7
 
   - package-ecosystem: pre-commit
-    directory: /.github/tool-pins
+    directory: /scripts/tool-pins
     target-branch: next-release
     schedule:
       interval: weekly
@@ -110,7 +110,7 @@ updates:
       default-days: 7
 
   - package-ecosystem: docker
-    directory: /.github/tool-pins
+    directory: /scripts/tool-pins
     target-branch: next-release
     schedule:
       interval: weekly

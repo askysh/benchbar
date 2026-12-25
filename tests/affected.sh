@@ -217,7 +217,7 @@ while IFS= read -r f; do
     packaging/*) pick test-packaging; pick test-homebrew ;;
     scripts/macos-release.sh) pick test-release-workflows; pick test-supply-chain; shell=1 ;;
     .github/workflows/release.yml | .github/workflows/release-windows.yml | .github/workflows/homebrew-tap.yml | .github/workflows/auto-tag.yml | .github/actions/*) pick_family "test-release-workflows test-version-sources"; pick test-supply-chain ;;
-    .github/workflows/* | .github/dependabot.yml | .github/tool-pins/* | scripts/sync-tool-pins.py | site/.bun-version | .github/zizmor.yml | .github/actionlint.yaml | macos/Package.swift | macos/Package.resolved | macos/project.yml | macos/sparkle.yml | windows/shim/go.mod) pick test-supply-chain ;;
+    .github/workflows/* | .github/dependabot.yml | scripts/tool-pins/* | scripts/sync-tool-pins.py | site/.bun-version | .github/zizmor.yml | .github/actionlint.yaml | macos/Package.swift | macos/Package.resolved | macos/project.yml | macos/sparkle.yml | windows/shim/go.mod) pick test-supply-chain ;;
     macos/BenchBarTests/Fixtures/*) pick_family "test-json test-install-json test-lock test-json-schema" ;;
     windows/tray/fixtures/* | tests/record-tray-fixtures.sh) pick test-tray-fixtures; pick_family test-json-schema; shell=1 ;;
     schema/* | scripts/json-schema-check.py | macos/BenchBar/CLI/* | windows/tray/Tray.Core/*.cs | windows/tray/Tray.Core/Cli/* | windows/tray/Tray.Core/Health/* | windows/tray/Tray.Core/Labs/* | windows/tray/Tray.Core/Logs/*) pick test-json-schema ;;

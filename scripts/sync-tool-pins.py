@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the versions of .github/tool-pins/.pre-commit-config.yaml where they are used.
+"""Write the versions of scripts/tool-pins/.pre-commit-config.yaml where they are used.
 
     python3 -I scripts/sync-tool-pins.py           change the files that differ
     python3 -I scripts/sync-tool-pins.py --check   change nothing, exit 1 if one differs
@@ -18,7 +18,7 @@ import sys
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PINS = ".github/tool-pins/.pre-commit-config.yaml"
+PINS = "scripts/tool-pins/.pre-commit-config.yaml"
 CI_TOOL = "scripts/ci-install-tool.sh"
 LINUX = "00-linux-system-deps.sh"
 VER = r"([0-9]+\.[0-9]+\.[0-9]+)"
