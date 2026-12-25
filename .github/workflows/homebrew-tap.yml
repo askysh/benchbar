@@ -149,6 +149,9 @@ jobs:
       - name: brew style and brew audit
         if: steps.version.outputs.skip != 'true'
         env:
+          # --online asks the GitHub API; without a token the runner's shared address
+          # is often past its 60 calls an hour. This one is the job's own, read only.
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
           SIGNED: ${{ steps.files.outputs.signed }}
         run: |
           brew style askysh/tap/benchbar
