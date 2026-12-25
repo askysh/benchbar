@@ -286,8 +286,8 @@ jobs:
           # bash 3.2.57 by its digest, not only its tag: a tag can be moved.
           # The digest is of the multi-architecture index of the official
           # image. It is in a Dockerfile so that Dependabot can move it.
-          BASH32_IMAGE="$(sed -n 's/^FROM //p' .github/tool-pins/Dockerfile)"
-          case "$BASH32_IMAGE" in bash:3.2.*@sha256:*) ;; *) echo "::error::no bash 3.2 image by digest in .github/tool-pins/Dockerfile"; exit 1 ;; esac
+          BASH32_IMAGE="$(sed -n 's/^FROM //p' scripts/tool-pins/Dockerfile)"
+          case "$BASH32_IMAGE" in bash:3.2.*@sha256:*) ;; *) echo "::error::no bash 3.2 image by digest in scripts/tool-pins/Dockerfile"; exit 1 ;; esac
           for attempt in 1 2 3; do docker pull -q "$BASH32_IMAGE" >/dev/null && break; [ "$attempt" = 3 ] && exit 1; sleep 5; done
           # A flaky test is an annotation and a row in the job summary here too: run-tests.sh
           # prints the "::warning" line only when it sees GITHUB_ACTIONS, and writes the row
