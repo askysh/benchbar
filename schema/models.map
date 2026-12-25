@@ -125,6 +125,7 @@ csread windows/tray/Tray.Core/Labs/LabsModel.cs labsList
 csread windows/tray/Tray.Core/Logs/LogModels.cs logs
 csread windows/tray/Tray.Core/Status/StatusExtras.cs status ready notice lease
 csread windows/tray/Tray.Core/Health/Prerequisites.cs doctorPrerequisites prerequisite
+csread windows/tray/Tray.Core/Cli/PlanModels.cs siteAddPlan siteDropPlan siteRestorePlan siteMovePlan runPlan pullPlan appAddPlan appUpdatePlan portsPlan servicePlan planLine
 csread windows/tray/Tray.Core/Cli/ResultEnvelope.cs doneFields doneLine
 csread windows/tray/Tray.Core/Approvals/ApprovalModels.cs approvalsList approval
 csread windows/tray/Tray.Core/Cli/CommandCatalogue.cs commands
@@ -165,7 +166,6 @@ skip macos/BenchBar/CLI/Models.swift Skipped not a document: moves a list reader
 skip macos/BenchBar/CLI/Models.swift SchemaProbe reads schema_version only
 skip macos/BenchBar/CLI/Models.swift BugReportFile no definition yet: bug report file list
 skipfile windows/tray/Tray.Core/Cli/CliClient.cs runs the commands; its few keys are the envelope of the CliModels.cs row
-skipfile windows/tray/Tray.Core/Cli/PlanModels.cs one reader for every plan document: it also reads fields of the app add, service and ports plans, which have no definition yet
 skipfile windows/tray/Tray.Core/CustomRunner.cs the tray's own settings, not CLI output
 skipfile windows/tray/Tray.Core/Profiles/ProfileModels.cs no definition yet: profile documents (list, export, import, subscribe, update, check)
 skipfile windows/tray/Tray.Core/Profiles/ProfileRuns.cs no definition yet: profile documents
