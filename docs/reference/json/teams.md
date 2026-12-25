@@ -304,7 +304,8 @@ Added in 0.5. Unlike the commands above, `pull` changes things, so it
 streams: one JSON object per line on stdout, written as the run goes, and
 every human line on stderr. Use it with `--yes` (a gate that cannot be
 answered counts as no). Each line carries `schema_version`,
-`cli_version` and `event`:
+`cli_version` and `event`, and since 0.9 the `op_id` of the run when it changes
+things:
 
 ```json
 {"schema_version":1,"cli_version":"0.5.0","event":"plan","source":"prod:erp.example.com","host":"prod","remote_site":"erp.example.com","remote_bench":"~/frappe-bench","from_dir":null,"bench":"/Users/you/frappe-bench","site":"erpcopy","replace":false,"backup":{"name":"20260925_020000-erp_example_com-database.sql.gz","new":false,"bytes":734003200,"age_hours":31,"encrypted":false},"encryption_key":true,"apps":[{"app":"frappe","production_version":"15.40.0","production_branch":"version-15","local_version":"15.41.0","local_branch":"version-15","status":"local newer"}],"migrate":true,"steps":["Download the backup","Restore into erpcopy","..."],"dry_run":false}
@@ -320,7 +321,7 @@ answered counts as no). Each line carries `schema_version`,
 | `gate` | `name` (`new_backup`, `apply`, `replace`), `answer` (`yes`, `no`) | a question the run asked. `new_backup` is `yes` only when the typed (or `--confirm-site`) name matches |
 | `progress` | `file`, `bytes`, `total` | after each downloaded file; `bytes` counts the files so far |
 | `step` | `n`, `id`, `name`, `status` | `n` counts from 1 in the order of `plan.steps`; `status` is `done`, `unchanged`, `skipped` or `failed` |
-| `done` | `exit`, `site`, `warnings`, `error_id` and `missing` on a refusal that has them, and on success `url`, `decrypt` and `neutralised` | always the last line: also after a refusal or a failure (`exit` 1) and after `--dry-run` (`dry_run: true`) |
+| `done` | `exit`, `site`, `warnings`, `log` (since 0.9.1, the run's log file), `error_id` and `missing` on a refusal that has them, and on success `url`, `decrypt` and `neutralised` | always the last line: also after a refusal or a failure (`exit` 1) and after `--dry-run` (`dry_run: true`) |
 
 `apps[].status` is `ok`, `missing`, `skipped` (`--skip-app`), `branch
 differs`, `local older` or `local newer`. `decrypt.ok` and

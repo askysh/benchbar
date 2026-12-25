@@ -48,6 +48,17 @@ macos/BenchBarTests/Fixtures/op-status-done.json  opRecord
 macos/BenchBarTests/Fixtures/run-plan.json        runPlan
 macos/BenchBarTests/Fixtures/run-read.json        runResult
 macos/BenchBarTests/Fixtures/run-refused.jsonl    runRefusal
+macos/BenchBarTests/Fixtures/site-add-plan*.json  siteAddPlan
+macos/BenchBarTests/Fixtures/site-restore-plan*.json      siteRestorePlan
+macos/BenchBarTests/Fixtures/site-drop-plan.json  siteDropPlan
+macos/BenchBarTests/Fixtures/site-drop.json       siteDropResult
+macos/BenchBarTests/Fixtures/site-move-plan*.json siteMovePlan
+macos/BenchBarTests/Fixtures/snapshots.json       siteSnapshots
+macos/BenchBarTests/Fixtures/snapshot-take.json   siteSnapshotResult
+macos/BenchBarTests/Fixtures/snapshot-drop.json   siteSnapshotDrop
+macos/BenchBarTests/Fixtures/snapshot-rollback-plan*.json  siteRestorePlan
+macos/BenchBarTests/Fixtures/snapshot-rollback.json        siteRestoreResult
+macos/BenchBarTests/Fixtures/pull-*.jsonl         pullLine
 macos/BenchBarTests/Fixtures/bench-gc-apply.jsonl       document   # one document, not a stream
 macos/BenchBarTests/Fixtures/bench-retire-result.jsonl  document
 macos/BenchBarTests/Fixtures/*.jsonl              streamLine
@@ -80,6 +91,18 @@ windows/tray/fixtures/cli/op-list.json            opList
 windows/tray/fixtures/cli/run-plan.json           runPlan
 windows/tray/fixtures/cli/run-read.json           runResult
 windows/tray/fixtures/cli/envelope-run-refused.jsonl  runRefusal
+windows/tray/fixtures/cli/site-add-plan.json       siteAddPlan
+windows/tray/fixtures/cli/sites-restore-plan*.json siteRestorePlan
+windows/tray/fixtures/cli/sites-drop-plan*.json   siteDropPlan
+windows/tray/fixtures/cli/sites-drop-result.json  siteDropResult
+windows/tray/fixtures/cli/site-move-plan*.json    siteMovePlan
+windows/tray/fixtures/cli/snapshots-list.json     siteSnapshots
+windows/tray/fixtures/cli/snapshot-take.json      siteSnapshotResult
+windows/tray/fixtures/cli/snapshot-drop.json      siteSnapshotDrop
+windows/tray/fixtures/cli/snapshot-rollback-plan*.json  siteRestorePlan
+windows/tray/fixtures/cli/snapshot-rollback.json  siteRestoreResult
+windows/tray/fixtures/cli/pull-*.jsonl            pullLine
+windows/tray/fixtures/cli/envelope-pull-done.jsonl  pullLine
 windows/tray/fixtures/cli/bench-gc-apply.jsonl       document   # one document, not a stream
 windows/tray/fixtures/cli/bench-retire-result.jsonl  document
 windows/tray/fixtures/cli/*.jsonl                 streamLine

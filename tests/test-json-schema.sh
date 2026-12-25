@@ -3,7 +3,7 @@
 # it agrees with it (scripts/json-schema-check.py, docs/json-schema.md):
 #   fixtures  every fixture of the Mac app and the Windows tray fits its definition
 #   live      what the CLI of this checkout prints under the mocks fits too, and prints
-#             every field the schema lists (a field marked x-conditional may be absent)
+#             every field the schema lists (a field marked x-conditional may be absent) and no other
 #   models    the Swift and C# models and mcp.py read only fields the schema has, and
 #             need only fields it requires (schema/models.map)
 #   docs      the prose and the schema name the same fields
@@ -24,9 +24,10 @@ check() {
   [[ -z "$out" ]] || printf '%s\n' "$out"
 }
 
-# the second pass (below) is the same live checks as the Linux CLI of WSL, in a shell of its own,
-# because the platform is chosen when the harness is sourced
-if [[ "${1:-}" != "--live-only" ]]; then
+# two more passes run beside this one, each in a shell of its own: the same live checks as the Linux CLI
+# of WSL (--live-only; the platform is chosen when the harness is sourced), and the plans and results of
+# the site commands (--sites-only)
+if [[ -z "${1:-}" ]]; then
   check fixtures
   check models
   check docs
@@ -49,13 +50,27 @@ p = problems('X = {}\nOUTPUT_SCHEMAS = {**X}\n')
 assert len(p) == 1 and "spreads another dict" in p[0], p
 p = problems('OUTPUT_SCHEMAS = {}\n_COMMON_OUT = {"exit": {"type": "string"}, "nope": {"type": "string"}}\n')
 assert any("_COMMON_OUT says exit is string" in x for x in p) and any("_COMMON_OUT has nope" in x for x in p), p
+# what the CLI prints has no field the schema lacks (nested ones too), and the values of a map are checked
+def live(name, doc):
+    with open(sys.argv[2], "w") as f:
+        json.dump(doc, f)
+    return chk.check_files(True, name, [sys.argv[2]])
+good = {"on": True, "counts": {"webhooks": 2}, "labels": {"webhooks": "webhooks switched off"}}
+assert live("pullNeutralised", good) == [], live("pullNeutralised", good)
+p = live("pullNeutralised", dict(good, extra=1))
+assert len(p) == 1 and "the schema has no field extra" in p[0], p
+p = live("pullNeutralised", dict(good, counts={"webhooks": "2"}))
+assert len(p) == 1 and "counts.webhooks: expected integer" in p[0], p
 PY
-  python3 -I "$TMP_DIR/mcpcheck.py" "$ROOT/scripts/json-schema-check.py" || fail "json-schema-check: the MCP output checks (#418)"
+  python3 -I "$TMP_DIR/mcpcheck.py" "$ROOT/scripts/json-schema-check.py" "$TMP_DIR/mcpcheck.json" || fail "json-schema-check: the checks of the checker (#418)"
 
-  # the live checks as the Linux CLI, beside the ones below (they share nothing: a HOME and mocks of its own)
+  # the other passes, beside the checks below (they share nothing: a HOME and mocks of their own)
   BENCHBAR_TEST_PLATFORM=linux bash "${BASH_SOURCE[0]}" --live-only >"$TMP_DIR/linux.out" 2>&1 &
   LINUX_PID=$!
-  on_exit 'kill "$LINUX_PID" 2>/dev/null || true'
+  bash "${BASH_SOURCE[0]}" --sites-only >"$TMP_DIR/sites.out" 2>&1 &
+  SITES_PID=$!
+  # shellcheck disable=SC2016  # expanded when it runs
+  on_exit 'kill "$LINUX_PID" "$SITES_PID" 2>/dev/null || true'
 fi
 
 # ---- live: one fake bench, every command that prints a document
@@ -76,6 +91,87 @@ live() {
   [[ "$CODE" == 0 || ( "$def" == doctor* && "$CODE" == 1 ) || ( "$def" == runRefusal && "$CODE" == 64 ) ]] || fail "benchbar $* exited $CODE: $(cat "$LIVE/$name.err")"
   check live "$def" "$LIVE/$name"
 }
+
+if [[ "${1:-}" == "--sites-only" ]]; then
+  # ---- the documents of a site: two benches of their own, with a dump that names the apps of the site
+  printf 'rootpw' >"$MOCK_STATE/mariadb_root_pw"
+  export MARIADB_ROOT_PASSWORD=rootpw
+  SRC="$HOME/dev/docs-src"; TGT="$HOME/dev/docs-tgt"
+  make_fake_bench "$SRC" macdev
+  make_fake_bench "$TGT" tgtdev
+  sed_inplace 's/"webserver_port": 8000/"webserver_port": 8001/; s/"socketio_port": 9000/"socketio_port": 9001/' "$TGT/sites/common_site_config.json"
+  for b in "$SRC" "$TGT"; do
+    cp "$ROOT/tests/mocks/frappe-python" "$b/env/bin/python"; chmod +x "$b/env/bin/python"
+    printf 'port 11000\n' >"$b/config/redis_queue.conf"; printf 'port 13000\n' >"$b/config/redis_cache.conf"
+  done
+  printf '3306 111 mariadbd 127.0.0.1\n' >"$MOCK_LISTEN"
+  printf '%s\n' "INSERT INTO \`tabDefaultValue\` VALUES ('a','__default','installed_apps','[\\\"frappe\\\",\\\"erpnext\\\"]');" >"$TMP_DIR/dump.sql"
+  export MOCK_BENCH_BACKUP_DB="$TMP_DIR/dump.sql.gz"
+  gzip -c "$TMP_DIR/dump.sql" >"$MOCK_BENCH_BACKUP_DB"
+  "$FM" register "$SRC" "$TGT" >/dev/null 2>&1 || fail "register"
+  mkdir -p "$SRC/sites/acme.localhost"
+  printf '{"db_name":"_acme","db_password":"acmedbpw"}\n' >"$SRC/sites/acme.localhost/site_config.json"
+  printf 'frappe 1.0.0\nerpnext 1.0.0\n' >"$SRC/sites/acme.localhost/installed_apps"
+  # token NAME: the token of the plan kept as NAME
+  token() { jget "$LIVE/$1" 'd["token"]'; }
+  # live_last DEFINITION NAME: the last line of the stream kept as NAME, against a definition of its own
+  live_last() { tail -n1 "$LIVE/$2" >"$LIVE/last-$2"; check live "$1" "$LIVE/last-$2"; }
+
+  # site add: the plan, and the done line of the run
+  export ADMIN_PASSWORD=adminpw
+  live siteAddPlan site-add-plan.json site add qa.localhost --apps erpnext --dry-run --json --bench-dir "$SRC"
+  live streamLine site-add.jsonl site add qa.localhost --apps erpnext --apply "$(token site-add-plan.json)" --yes --jsonl --bench-dir "$SRC"
+  live_last siteAddDone site-add.jsonl
+
+  # snapshots: a dry run, one taken, the list, a rollback (plan and result), a prune (plan) and a drop
+  live siteSnapshotResult snapshot-dry.json site snapshot acme.localhost --dry-run --json --bench-dir "$SRC"
+  live siteSnapshotResult snapshot.json site snapshot acme.localhost --label "Before upgrade" --json --bench-dir "$SRC"
+  SNAP="$(jget "$LIVE/snapshot.json" 'd["snapshot"]["id"]')"
+  live siteRestorePlan rollback-plan.json site rollback acme.localhost --to "$SNAP" --dry-run --json --bench-dir "$SRC"
+  live siteRestoreResult rollback.json site rollback acme.localhost --to "$SNAP" --apply "$(token rollback-plan.json)" --yes --json --bench-dir "$SRC"
+  assert_eq "$SNAP $SNAP" "$(jget "$LIVE/rollback-plan.json" 'd["rollback"]["snapshot"]') $(jget "$LIVE/rollback.json" 'd["rollback"]["snapshot"]')"
+  mkdir -p "$SRC/sites/acme.localhost/snapshots/.incomplete-20260930_000001"; printf 'x' >"$SRC/sites/acme.localhost/snapshots/.incomplete-20260930_000001/20260930_000001-acme_localhost-database.sql.gz"
+  live siteSnapshots snapshots.json site snapshots acme.localhost --json --bench-dir "$SRC"
+  assert_eq "2 1" "$(jget "$LIVE/snapshots.json" '"%d %d" % (len(d["snapshots"]), len(d["leftovers"]))')"
+  live siteSnapshotDrop snapshot-prune.json site snapshot drop acme.localhost --prune --keep 1 --dry-run --json --bench-dir "$SRC"
+  BENCHBAR_NONINTERACTIVE=0 live siteSnapshotDrop snapshot-drop.json site snapshot drop acme.localhost "$SNAP" --yes --json --bench-dir "$SRC"
+
+  # site restore: a plan with an error (no set), one that can run, and its result
+  live siteRestorePlan restore-plan-errors.json site restore acme.localhost --from 20200101_000000 --dry-run --json --bench-dir "$SRC"
+  assert_eq "None" "$(jget "$LIVE/restore-plan-errors.json" 'd["source"]["set"]')"
+  live siteBackup restore-set.json site backup acme.localhost --with-files --json --bench-dir "$SRC"
+  live siteRestorePlan restore-plan.json site restore acme.localhost --from "$(jget "$LIVE/restore-set.json" 'd["backup"]["stamp"]')" --with-files --dry-run --json --bench-dir "$SRC"
+  live siteRestoreResult restore.json site restore acme.localhost --from "$(jget "$LIVE/restore-set.json" 'd["backup"]["stamp"]')" --with-files --apply "$(token restore-plan.json)" --yes --json --bench-dir "$SRC"
+
+  # pull from a folder: the plan with its done line, a run, and a refusal
+  PULLSET="$TMP_DIR/pullset"; mkdir -p "$PULLSET"
+  gzip -c "$TMP_DIR/dump.sql" >"$PULLSET/20260925_020000-erp_example_com-database.sql.gz"
+  mktar "$PULLSET/20260925_020000-erp_example_com-files.tar"; mktar "$PULLSET/20260925_020000-erp_example_com-private-files.tar"
+  printf '{"db_name":"_prod","db_password":"proddbpw","encryption_key":"prodEncKey"}\n' >"$PULLSET/20260925_020000-erp_example_com-site_config_backup.json"
+  live pullLine pull-dry.jsonl pull --from-dir "$PULLSET" --as copy.localhost --dry-run --json --bench-dir "$SRC"
+  live pullLine pull.jsonl pull --from-dir "$PULLSET" --as copy.localhost --yes --json --bench-dir "$SRC"
+  live_last pullDone pull.jsonl
+  assert_eq "True 2" "$(jget "$LIVE/last-pull.jsonl" '"%s %s" % (d["neutralised"]["on"], d["neutralised"]["counts"]["webhooks"])')"
+  "$FM" pull --from-dir "$PULLSET" --as copy.localhost --yes --json --bench-dir "$SRC" >"$LIVE/pull-refused.jsonl" 2>/dev/null </dev/null && fail "a pull onto a site that is there must be refused"
+  live_last pullDone pull-refused.jsonl
+
+  # bench drop-site is in the plain python mock, the restore steps are in the other one
+  cp "$ROOT/tests/mocks/env-python" "$SRC/env/bin/python"
+  # site drop: the plan and the result, of a site that has a snapshot
+  live siteSnapshotResult snapshot-qa.json site snapshot qa.localhost --json --bench-dir "$SRC"
+  live siteDropPlan drop-plan.json site drop qa.localhost --confirm-site qa.localhost --dry-run --json --bench-dir "$SRC"
+  live siteDropResult drop.json site drop qa.localhost --confirm-site qa.localhost --apply "$(token drop-plan.json)" --yes --json --bench-dir "$SRC"
+  assert_eq "$SRC/archived/sites/qa.localhost" "$(jget "$LIVE/drop.json" 'd["archived_path"]')"
+  assert_eq "1 1" "$(jget "$LIVE/drop-plan.json" 'd["snapshots"]["count"]') $(jget "$LIVE/drop.json" 'd["snapshots"]["count"]')"
+
+  # site move: a plan with an error (the default site), one that can run, and its result
+  live siteMovePlan move-plan-errors.json site move macdev --to-bench "$TGT" --dry-run --json --bench-dir "$SRC"
+  live siteMovePlan move-plan.json site move acme.localhost --to-bench "$TGT" --dry-run --json --bench-dir "$SRC"
+  live siteMoveResult move.json site move acme.localhost --to-bench "$TGT" --apply "$(token move-plan.json)" --yes --json --bench-dir "$SRC"
+  assert_eq "True" "$(jget "$LIVE/move.json" 'd["moved"]')"
+  printf 'test-json-schema (sites): ok\n'
+  exit 0
+fi
 
 # the stream of a command that changes things: plan, steps, done with its envelope
 live streamLine service.jsonl service --yes --json --bench-dir "$BENCH"
@@ -127,7 +223,6 @@ live labsList labs-list.json labs list --json
 live portsCheck ports-check.json ports check --json --bench-dir "$BENCH"
 live where where.json where --json
 live report report.json report --json
-live document site-add-plan.json site add qa.localhost --dry-run --json --bench-dir "$BENCH"
 live document ports-plan.json ports plan --json --bench-dir "$BENCH" -- "$BENCH"
 live commands commands.json commands --json
 # the commands of a lab that is on carry its name and are not gated
@@ -182,5 +277,7 @@ assert_eq "True done" "$(jget "$LIVE/op-wait.json" '"%s %s" % (d["background"], 
 
 wait "$LINUX_PID" || { cat "$TMP_DIR/linux.out" >&2; fail "the live checks as the Linux CLI"; }
 cat "$TMP_DIR/linux.out"
+wait "$SITES_PID" || { cat "$TMP_DIR/sites.out" >&2; fail "the live checks of the site commands"; }
+cat "$TMP_DIR/sites.out"
 
 printf 'test-json-schema: ok\n'

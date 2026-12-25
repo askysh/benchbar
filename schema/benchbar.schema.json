@@ -251,7 +251,11 @@
         "fix_command": {"type": ["string", "null"]},
         "fix_quoted": {"type": "boolean", "x-since": "0.8"},
         "free_gb": {"type": "integer", "x-conditional": true},
-        "port_offset": {"type": ["integer", "null"], "x-conditional": true}
+        "port_offset": {"type": ["integer", "null"], "x-conditional": true},
+        "enabled": {"type": "boolean", "x-since": "0.8.1", "x-conditional": true, "description": "Linux: systemd and linger"},
+        "total_mb": {"type": ["integer", "null"], "x-since": "0.8.1", "x-conditional": true, "description": "Linux: memory"},
+        "max_user_watches": {"type": ["integer", "null"], "x-since": "0.8.3", "x-conditional": true, "description": "Linux: inotify_watches"},
+        "needs_password": {"type": "boolean", "x-since": "0.8.1", "x-conditional": true, "description": "Linux: mariadb_password"}
       },
       "required": ["id", "level"],
       "x-doc": ["`benchbar doctor --prerequisites --json`"]
@@ -387,7 +391,8 @@
         "size_bytes": {"type": "integer"},
         "with_files": {"type": "boolean"},
         "encrypted": {"type": "boolean"},
-        "partial": {"type": "boolean"}
+        "partial": {"type": "boolean"},
+        "complete": {"type": "boolean", "x-since": "0.9"}
       },
       "required": ["stamp", "time", "path", "database", "size_bytes", "with_files", "encrypted", "partial"],
       "x-doc": ["Site backups"]
@@ -417,7 +422,7 @@
             "bench": {"type": "string"},
             "site": {"type": "string"},
             "dry_run": {"type": "boolean"},
-            "backup": {"$ref": "#/$defs/backup"}
+            "backup": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/backup"}], "description": "null in a dry run"}
           },
           "required": ["schema_version", "site", "backup"]
         },
@@ -1029,6 +1034,550 @@
       "x-doc": ["Operation handles (0.9)"],
       "x-since": "0.9"
     },
+    "siteStepResult": {
+      "type": "object",
+      "description": "One step of the result of a site restore, rollback or move. pending: a step before it failed.",
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "status": {"type": "string", "enum": ["pending", "done", "unchanged", "skipped", "failed"]}
+      },
+      "required": ["id", "name", "status"],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "siteAddStep": {
+      "type": "object",
+      "properties": {
+        "kind": {"type": "string", "enum": ["new_site", "install", "hosts"]},
+        "name": {"type": "string"},
+        "command": {"type": "string", "description": "what it does, in words where a password is involved; not a line to run"}
+      },
+      "required": ["kind", "name", "command"],
+      "x-doc": ["`benchbar site add NAME --dry-run --json`"],
+      "x-since": "0.8"
+    },
+    "siteAddPlan": {
+      "type": "object",
+      "description": "benchbar site add NAME --dry-run --json. A site add that cannot run is refused and prints no plan.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "dry_run": {"const": true},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "exists": {"type": "boolean"},
+        "apps": {"type": "array", "items": {"type": "string"}},
+        "default_site": {"type": ["string", "null"], "description": "null when the bench names none"},
+        "default_moves": {"const": false},
+        "backup": {"type": "null"},
+        "hosts_entry": {"type": "boolean", "description": "the hosts line of the name is there already"},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/siteAddStep"}},
+        "touches": {"type": "array", "items": {"type": "string", "enum": ["database", "site_folder", "hosts"]}},
+        "changes": {"type": "boolean"},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "dry_run", "bench", "site", "exists", "apps", "default_site", "default_moves", "backup", "hosts_entry", "steps", "touches", "changes", "token"],
+      "x-doc": ["`benchbar site add NAME --dry-run --json`"],
+      "x-since": "0.8"
+    },
+    "siteAddDone": {
+      "description": "The done line of a benchbar site add that ran (exit 0). A refusal ends in a plain done line.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "event": {"const": "done"},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "default_site": {"type": ["string", "null"]},
+            "created": {"type": "boolean", "description": "false when the site was there and only got apps"},
+            "log": {"type": ["string", "null"]}
+          },
+          "required": ["schema_version", "event", "site", "created"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar site add NAME --dry-run --json`"],
+      "x-since": "0.8"
+    },
+    "siteSnapshotSize": {
+      "type": "object",
+      "description": "The snapshots a dropped site takes with it into archived/sites.",
+      "properties": {"count": {"type": "integer"}, "size_bytes": {"type": "integer"}},
+      "required": ["count", "size_bytes"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "siteDropStep": {
+      "type": "object",
+      "properties": {"title": {"type": "string"}, "command": {"type": "string"}, "needs_password": {"type": "boolean"}},
+      "required": ["title", "command", "needs_password"],
+      "x-doc": ["Site backups"]
+    },
+    "siteDropPlan": {
+      "type": "object",
+      "description": "benchbar site drop NAME --confirm-site NAME --dry-run --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "dry_run": {"const": true},
+        "is_default": {"type": "boolean"},
+        "new_default": {"type": ["string", "null"]},
+        "default_site": {"type": ["string", "null"], "x-since": "0.8"},
+        "database": {"type": ["string", "null"], "x-since": "0.9", "description": "the db_name of the site's own site_config.json; null when it names none"},
+        "token": {"type": "string", "x-since": "0.9"},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/siteDropStep"}},
+        "snapshots": {"$ref": "#/$defs/siteSnapshotSize", "x-since": "0.9", "x-conditional": true}
+      },
+      "required": ["schema_version", "bench", "site", "dry_run", "is_default", "new_default", "steps"],
+      "x-doc": ["Site backups"]
+    },
+    "siteDropResult": {
+      "description": "benchbar site drop NAME --confirm-site NAME --json: what was dropped, then the done fields (0.8).",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "dry_run": {"const": false},
+            "dropped": {"const": true},
+            "archived_path": {"type": ["string", "null"]},
+            "backup": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/backup"}]},
+            "new_default": {"type": ["string", "null"]},
+            "default_site": {"type": ["string", "null"], "x-since": "0.8"},
+            "hosts_removed": {"type": "boolean"},
+            "manual_step": {"type": ["string", "null"]},
+            "snapshots": {"$ref": "#/$defs/siteSnapshotSize", "x-since": "0.9", "x-conditional": true}
+          },
+          "required": ["schema_version", "bench", "site", "dry_run", "dropped", "archived_path", "backup", "new_default", "hosts_removed", "manual_step"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["Site backups"]
+    },
+    "siteRestoreSource": {
+      "type": "object",
+      "properties": {
+        "site": {"type": ["string", "null"], "description": "null for a path and for a rollback"},
+        "set": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/backup"}], "description": "null when no set was found (errors says why)"},
+        "restores_files": {"type": "boolean"},
+        "encryption_key": {"type": "boolean"}
+      },
+      "required": ["site", "set", "restores_files", "encryption_key"],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "siteRestoreBackupFirst": {
+      "type": "object",
+      "properties": {"will_run": {"type": "boolean"}, "with_files": {"const": true}, "folder": {"type": "string"}},
+      "required": ["will_run", "with_files", "folder"],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "siteRestoreStep": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "enum": ["snapshot", "local_backup", "quiesce", "new_site", "restore", "encryption_key", "neutralise", "resume", "before_migrate", "migrate", "clear_cache", "hosts", "verify"]},
+        "name": {"type": "string"},
+        "touches": {"type": "array", "items": {"type": "string", "enum": ["backup", "database", "files", "site_config", "common_site_config", "cache", "hosts"]}}
+      },
+      "required": ["id", "name", "touches"],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "rollbackPlan": {
+      "type": "object",
+      "description": "The rollback object of the plan of a site rollback.",
+      "properties": {
+        "snapshot": {"type": "string"},
+        "label": {"type": ["string", "null"]},
+        "time": {"type": ["string", "null"]},
+        "snapshot_first": {"const": "before rollback"},
+        "apps_match": {"type": ["boolean", "null"]},
+        "changed_apps": {"type": "array", "items": {"type": "string"}},
+        "default_site": {"type": "boolean", "description": "the site is the default site of the bench"}
+      },
+      "required": ["snapshot", "label", "time", "snapshot_first", "apps_match", "changed_apps", "default_site"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "rollbackResult": {
+      "type": "object",
+      "description": "The rollback object of the result of a site rollback.",
+      "properties": {"snapshot": {"type": "string"}, "before_rollback": {"type": "string"}, "undo": {"type": "string"}},
+      "required": ["snapshot", "before_rollback", "undo"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "siteRestorePlan": {
+      "type": "object",
+      "description": "benchbar site restore TARGET --from STAMP --dry-run --json, and site rollback NAME --to SNAPSHOT --dry-run --json, which adds rollback.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "dry_run": {"const": true},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "new": {"type": "boolean"},
+        "exists": {"type": "boolean"},
+        "source": {"$ref": "#/$defs/siteRestoreSource"},
+        "backup_first": {"$ref": "#/$defs/siteRestoreBackupFirst"},
+        "migrate": {"type": "boolean"},
+        "before_migrate": {"type": ["string", "null"]},
+        "before_migrate_sha256": {"type": ["string", "null"]},
+        "touches": {"type": "array", "items": {"type": "string", "enum": ["backup", "database", "files", "site_config", "common_site_config", "hosts"]}},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/siteRestoreStep"}},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "needs": {"type": "array", "items": {"type": "string"}},
+        "errors": {"type": "array", "items": {"type": "string"}},
+        "rollback": {"$ref": "#/$defs/rollbackPlan", "x-since": "0.9", "x-conditional": true},
+        "can_apply": {"type": "boolean"},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "dry_run", "bench", "site", "new", "exists", "source", "backup_first", "migrate", "before_migrate", "before_migrate_sha256", "touches", "steps", "warnings", "needs", "errors", "can_apply", "token"],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "siteRestoreVerify": {
+      "type": "object",
+      "properties": {
+        "apps": {"type": "array", "items": {"type": "string"}},
+        "default_site": {"type": ["string", "null"]},
+        "answers": {"type": ["boolean", "null"], "description": "null while the bench is stopped"}
+      },
+      "required": ["apps", "default_site", "answers"],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "siteRestoreResult": {
+      "description": "benchbar site restore ... --apply TOKEN --yes --json, and site rollback, which adds rollback: what ran, then the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "token": {"type": "string"},
+            "applied": {"const": true},
+            "ok": {"type": "boolean"},
+            "new": {"type": "boolean"},
+            "backup": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/backup"}]},
+            "set_copy": {"type": ["string", "null"]},
+            "steps": {"type": "array", "items": {"$ref": "#/$defs/siteStepResult"}},
+            "verify": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/siteRestoreVerify"}], "description": "null when the run did not get to the end check"},
+            "rollback": {"$ref": "#/$defs/rollbackResult", "x-since": "0.9", "x-conditional": true}
+          },
+          "required": ["schema_version", "bench", "site", "token", "applied", "ok", "new", "backup", "set_copy", "steps", "verify"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "siteMoveStep": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "enum": ["backup", "restore", "migrate", "check", "drop"]},
+        "name": {"type": "string"},
+        "touches": {"type": "array", "items": {"type": "string"}, "description": "in words (target database, source site folder)"}
+      },
+      "required": ["id", "name", "touches"],
+      "x-doc": ["`benchbar site move --json`"],
+      "x-since": "0.9"
+    },
+    "siteMoveAddress": {
+      "type": "object",
+      "description": "The hosts object of a move: the name stays and the port is the other bench's.",
+      "properties": {"line": {"type": "string"}, "url_before": {"type": "string"}, "url_after": {"type": "string"}, "port_changes": {"type": "boolean"}},
+      "required": ["line", "url_before", "url_after", "port_changes"],
+      "x-doc": ["`benchbar site move --json`"],
+      "x-since": "0.9"
+    },
+    "siteMovePlan": {
+      "type": "object",
+      "description": "benchbar site move NAME --to-bench PATH --dry-run --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "dry_run": {"const": true},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "to_bench": {"type": "string"},
+        "apps": {"type": "array", "items": {"type": "string"}},
+        "missing_apps": {"type": "array", "items": {"type": "string"}},
+        "default_site": {"type": ["string", "null"]},
+        "target_default_site": {"type": ["string", "null"]},
+        "migrate": {"type": "boolean"},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/siteMoveStep"}},
+        "stays": {"type": "array", "items": {"type": "string"}},
+        "hosts": {"$ref": "#/$defs/siteMoveAddress"},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "needs": {"type": "array", "items": {"type": "string"}},
+        "errors": {"type": "array", "items": {"type": "string"}},
+        "next_actions": {"type": "array", "items": {"$ref": "#/$defs/nextAction"}},
+        "can_apply": {"type": "boolean"},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "dry_run", "bench", "site", "to_bench", "apps", "missing_apps", "default_site", "target_default_site", "migrate", "steps", "stays", "hosts", "warnings", "needs", "errors", "next_actions", "can_apply", "token"],
+      "x-doc": ["`benchbar site move --json`"],
+      "x-since": "0.9"
+    },
+    "siteMoveVerify": {
+      "type": "object",
+      "properties": {
+        "apps": {"type": "array", "items": {"type": "string"}},
+        "answers": {"type": ["boolean", "null"], "description": "null while the other bench is stopped"}
+      },
+      "required": ["apps", "answers"],
+      "x-doc": ["`benchbar site move --json`"],
+      "x-since": "0.9"
+    },
+    "siteMoveResult": {
+      "description": "benchbar site move ... --apply TOKEN --yes --json: what ran, then the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "to_bench": {"type": "string"},
+            "token": {"type": "string"},
+            "applied": {"const": true},
+            "ok": {"type": "boolean"},
+            "moved": {"type": "boolean"},
+            "failed_step": {"type": ["string", "null"]},
+            "backup": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/backup"}]},
+            "archived_path": {"type": ["string", "null"]},
+            "address": {"type": "string"},
+            "steps": {"type": "array", "items": {"$ref": "#/$defs/siteStepResult"}},
+            "verify": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/siteMoveVerify"}], "description": "null when the run did not get to the check"}
+          },
+          "required": ["schema_version", "bench", "site", "to_bench", "token", "applied", "ok", "moved", "failed_step", "backup", "archived_path", "address", "steps", "verify"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar site move --json`"],
+      "x-since": "0.9"
+    },
+    "snapshotApp": {
+      "type": "object",
+      "properties": {"name": {"type": "string"}, "commit": {"type": ["string", "null"]}, "branch": {"type": ["string", "null"]}},
+      "required": ["name", "commit", "branch"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "siteSnapshot": {
+      "type": "object",
+      "description": "One snapshot of a site: a backup with files in sites/NAME/snapshots/ID.",
+      "properties": {
+        "id": {"type": "string"},
+        "site": {"type": "string"},
+        "label": {"type": ["string", "null"]},
+        "time": {"type": ["string", "null"], "description": "null when neither the manifest nor a backup file says it"},
+        "stamp": {"type": "string"},
+        "path": {"type": "string"},
+        "size_bytes": {"type": "integer"},
+        "db_size_bytes": {"type": "integer"},
+        "with_files": {"type": "boolean"},
+        "complete": {"type": "boolean"},
+        "rollback_of": {"type": ["string", "null"]},
+        "before_rollback": {"type": "boolean"},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/snapshotApp"}},
+        "apps_match": {"type": ["boolean", "null"]},
+        "changed_apps": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["id", "site", "label", "time", "stamp", "path", "size_bytes", "db_size_bytes", "with_files", "complete", "rollback_of", "before_rollback", "apps", "apps_match", "changed_apps"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "snapshotLeftover": {
+      "type": "object",
+      "properties": {"id": {"type": "string"}, "path": {"type": "string"}, "size_bytes": {"type": "integer"}, "move_back": {"type": "string"}},
+      "required": ["id", "path", "size_bytes", "move_back"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "siteSnapshots": {
+      "type": "object",
+      "description": "benchbar site snapshots NAME --json, newest first.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "folder": {"type": "string"},
+        "keep": {"type": "integer"},
+        "snapshots": {"type": "array", "items": {"$ref": "#/$defs/siteSnapshot"}},
+        "over_limit": {"type": "array", "items": {"type": "string"}},
+        "held_back": {"type": "array", "items": {"type": "string"}},
+        "held_back_bytes": {"type": "integer"},
+        "leftovers": {"type": "array", "items": {"$ref": "#/$defs/snapshotLeftover"}},
+        "last_rollback_snapshot": {"type": ["string", "null"]},
+        "total_bytes": {"type": "integer"},
+        "free_bytes": {"type": ["integer", "null"]}
+      },
+      "required": ["schema_version", "bench", "site", "folder", "keep", "snapshots", "over_limit", "held_back", "held_back_bytes", "leftovers", "last_rollback_snapshot", "total_bytes", "free_bytes"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "siteSnapshotResult": {
+      "description": "benchbar site snapshot NAME --json: the snapshot just taken, then the done fields. A dry run has no keep, no over_limit and no done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "dry_run": {"type": "boolean"},
+            "snapshot": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/siteSnapshot"}], "description": "null in a dry run"},
+            "keep": {"type": "integer", "x-conditional": true},
+            "over_limit": {"type": "array", "items": {"type": "string"}, "x-conditional": true}
+          },
+          "required": ["schema_version", "bench", "site", "dry_run", "snapshot"]
+        },
+        {"x-conditional": true, "$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "siteSnapshotDrop": {
+      "description": "benchbar site snapshot drop NAME ... --json: what was removed, then the done fields. A dry run, and a prune with nothing to remove, has would_drop, held_back and held_back_bytes instead of the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "dry_run": {"type": "boolean"},
+            "would_drop": {"type": "array", "items": {"type": "string"}, "x-conditional": true},
+            "dropped": {"type": "array", "items": {"type": "string"}},
+            "freed_bytes": {"type": "integer"},
+            "held_back": {"type": "array", "items": {"type": "string"}, "x-conditional": true},
+            "held_back_bytes": {"type": "integer", "x-conditional": true}
+          },
+          "required": ["schema_version", "bench", "site", "dry_run", "dropped", "freed_bytes"]
+        },
+        {"x-conditional": true, "$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "pullBackup": {
+      "type": "object",
+      "properties": {
+        "name": {"type": ["string", "null"], "description": "null, as bytes and age_hours, with --new-backup: that backup does not exist yet"},
+        "new": {"type": "boolean"},
+        "bytes": {"type": ["integer", "null"]},
+        "age_hours": {"type": ["integer", "null"]},
+        "encrypted": {"type": "boolean"}
+      },
+      "required": ["name", "new", "bytes", "age_hours", "encrypted"],
+      "x-doc": ["`benchbar pull --json`"]
+    },
+    "pullApp": {
+      "type": "object",
+      "properties": {
+        "app": {"type": "string"},
+        "production_version": {"type": ["string", "null"]},
+        "production_branch": {"type": ["string", "null"]},
+        "local_version": {"type": ["string", "null"]},
+        "local_branch": {"type": ["string", "null"]},
+        "status": {"type": "string", "enum": ["ok", "missing", "skipped", "branch differs", "local older", "local newer"]}
+      },
+      "required": ["app", "production_version", "production_branch", "local_version", "local_branch", "status"],
+      "x-doc": ["`benchbar pull --json`"]
+    },
+    "pullPlan": {
+      "type": "object",
+      "description": "The plan line of benchbar pull.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "event": {"const": "plan"},
+        "op_id": {"type": "string", "x-since": "0.9", "x-conditional": true},
+        "source": {"type": "string"},
+        "host": {"type": ["string", "null"]},
+        "remote_site": {"type": ["string", "null"]},
+        "remote_bench": {"type": ["string", "null"]},
+        "from_dir": {"type": ["string", "null"]},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "replace": {"type": "boolean"},
+        "backup": {"$ref": "#/$defs/pullBackup"},
+        "encryption_key": {"type": "boolean"},
+        "neutralise": {"type": "boolean", "x-since": "0.9"},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/pullApp"}},
+        "migrate": {"type": "boolean"},
+        "create_site": {"type": "boolean", "x-since": "0.8"},
+        "before_migrate": {"type": ["string", "null"], "x-since": "0.8"},
+        "needs": {"type": "array", "items": {"type": "string"}, "x-since": "0.8"},
+        "steps": {"type": "array", "items": {"type": "string"}, "description": "the names of the steps, as the step lines give them"},
+        "dry_run": {"type": "boolean"},
+        "token": {"type": "string", "x-since": "0.9"}
+      },
+      "required": ["schema_version", "event", "source", "host", "remote_site", "remote_bench", "from_dir", "bench", "site", "replace", "backup", "encryption_key", "apps", "migrate", "steps", "dry_run"],
+      "x-doc": ["`benchbar pull --json`"]
+    },
+    "pullDecrypt": {
+      "type": "object",
+      "properties": {"ok": {"type": ["integer", "null"]}, "failed": {"type": ["integer", "null"]}},
+      "required": ["ok", "failed"],
+      "x-doc": ["`benchbar pull --json`"]
+    },
+    "pullNeutralised": {
+      "type": "object",
+      "description": "What the neutralisation changed. counts and labels have one key per part of it (stored_secrets, webhooks, ...).",
+      "properties": {
+        "on": {"type": "boolean"},
+        "counts": {"type": "object", "additionalProperties": {"type": "integer"}, "x-conditional": true},
+        "labels": {"type": "object", "additionalProperties": {"type": "string"}, "x-conditional": true}
+      },
+      "required": ["on"],
+      "x-doc": ["`benchbar pull --json`"],
+      "x-since": "0.9"
+    },
+    "pullDone": {
+      "description": "The done line of benchbar pull, always the last one: also after a refusal, a failure and a dry run. url, decrypt and neutralised only after a pull that ran.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "event": {"const": "done"},
+            "site": {"type": ["string", "null"], "description": "null when the run stopped before it knew the name"},
+            "url": {"type": "string", "x-conditional": true},
+            "decrypt": {"$ref": "#/$defs/pullDecrypt", "x-conditional": true},
+            "neutralised": {"$ref": "#/$defs/pullNeutralised", "x-since": "0.9", "x-conditional": true},
+            "dry_run": {"const": true, "x-conditional": true},
+            "log": {"type": ["string", "null"], "x-since": "0.9.1"}
+          },
+          "required": ["schema_version", "event", "exit", "site", "warnings"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar pull --json`"]
+    },
+    "pullLine": {
+      "description": "One line of benchbar pull --json.",
+      "oneOf": [{"$ref": "#/$defs/pullPlan"}, {"$ref": "#/$defs/gateLine"}, {"$ref": "#/$defs/progressLine"}, {"$ref": "#/$defs/stepLine"}, {"$ref": "#/$defs/pullDone"}]
+    },
     "document": {
       "type": "object",
       "description": "Any other versioned document of the CLI: the envelope only, until it has a definition of its own.",
@@ -1253,7 +1802,8 @@
         "cli_version": {"type": "string"},
         "event": {"const": "gate"},
         "name": {"type": "string", "enum": ["new_backup", "apply", "replace"]},
-        "answer": {"type": "string", "enum": ["yes", "no"]}
+        "answer": {"type": "string", "enum": ["yes", "no"]},
+        "op_id": {"type": "string", "x-since": "0.9", "x-conditional": true}
       },
       "required": ["event", "name", "answer"],
       "x-doc": ["`benchbar pull --json`"]

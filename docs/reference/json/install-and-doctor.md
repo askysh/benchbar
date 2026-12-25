@@ -278,9 +278,10 @@ On Linux (Ubuntu 24.04, WSL too) the list is its own, in this order:
 `linux_distro`, `architecture`, `regular_user`, `sudo` (installed, and
 the user is in the `sudo` or `admin` group; the check never runs sudo),
 `apt` (a mirror answers; unreachable is a `warn`), `systemd` (PID 1;
-carries `enabled`), `linger` (carries `enabled`), `memory` (`warn` below
+carries `enabled`), `linger` (carries `enabled`), `user_bus` (0.9: `systemctl --user` answers), `memory` (`warn` below
 3500 MB, `fail` below 1800 MB; carries `total_mb`), `disk_free`,
-`bench_folder`, `mariadb_password` (`warn` with `needs_password` when a
+`inotify_watches` (0.8.3: `warn` below 524288 file watchers; carries
+`max_user_watches`), `bench_folder`, `mariadb_password` (`warn` with `needs_password` when a
 running MariaDB has a root password benchbar does not know) and
 `default_ports`.
 

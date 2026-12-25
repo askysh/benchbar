@@ -8,7 +8,8 @@ so the schema cannot quietly grow past what is checked. The checks:
   fixtures   every recorded fixture of the apps validates (schema/fixtures.map)
   validate   DEF FILE...  one or more files (a .jsonl line each) against a definition
   live       DEF FILE...  as validate, and every field the schema lists must be printed
-                          (a field marked x-conditional may be absent)
+                          (a field marked x-conditional may be absent) and every printed
+                          field must be in the schema
   models     the Swift and C# models and mcp.py read only fields the schema has, and need
                           only fields it requires (schema/models.map)
   docs       the JSON docs (docs/json-schema.md, docs/reference/json) and the schema name the same fields
@@ -26,7 +27,7 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SCHEMA_PATH = os.path.join(ROOT, "schema", "benchbar.schema.json")
 IGNORED = {"$schema", "$id", "$comment", "$defs", "title", "description", "default", "examples"}
-KNOWN = {"$ref", "type", "enum", "const", "properties", "required", "items", "allOf", "anyOf", "oneOf"}
+KNOWN = {"$ref", "type", "enum", "const", "properties", "required", "items", "allOf", "anyOf", "oneOf", "additionalProperties"}
 
 
 class SchemaError(Exception):
@@ -96,6 +97,13 @@ class Validator:
                     errors += self.check(value[name], sub, path + "." + name, strict)
                 elif strict and not self.resolve(sub).get("x-conditional") and not sub.get("x-conditional") and name not in schema.get("required", []):
                     errors.append("%s: the schema lists %s but the CLI did not print it" % (path, name))
+            # a map: any key, and every value is checked (the parts of a neutralisation)
+            if "additionalProperties" in schema:
+                if not isinstance(schema["additionalProperties"], dict):
+                    raise SchemaError("additionalProperties is the schema of the values of a map, never true or false")
+                for name, x in value.items():
+                    if name not in props:
+                        errors += self.check(x, schema["additionalProperties"], path + "." + name, strict)
         if isinstance(value, list):
             if "items" in schema:
                 for i, item in enumerate(value):
@@ -127,12 +135,15 @@ def unknown_keys(root, value, schema, path="$"):
     if isinstance(value, dict):
         if any(m.get("x-open") for m in parts):
             return out
-        known = {}
+        known, rest = {}, None
         for m in parts:
+            rest = m.get("additionalProperties", rest)
             for k, sub in m.get("properties", {}).items():
                 known.setdefault(k, sub)
         for k, x in value.items():
-            if k not in known:
+            if k not in known and rest is not None:
+                out += unknown_keys(root, x, rest, path + "." + k)
+            elif k not in known:
                 out.append("%s: the schema has no field %s" % (path, k))
             else:
                 out += unknown_keys(root, x, known[k], path + "." + k)
@@ -293,7 +304,10 @@ def check_files(live, name, files):
     problems = []
     for path in files:
         for i, doc in enumerate(documents(path)):
-            problems += ["%s #%d %s" % (path, i + 1, e) for e in v.check(doc, {"$ref": "#/$defs/" + name})]
+            found = v.check(doc, {"$ref": "#/$defs/" + name})
+            if live:
+                found += unknown_keys(root, doc, {"$ref": "#/$defs/" + name})
+            problems += ["%s #%d %s" % (path, i + 1, e) for e in found]
     return problems
 
 

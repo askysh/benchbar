@@ -62,6 +62,30 @@ swift macos/BenchBar/CLI/RunModels.swift RunOutcome runResult
 swift macos/BenchBar/CLI/RunModels.swift OpRecord opRecord
 swift macos/BenchBar/CLI/RunModels.swift OpRecord.Named opStep opProgress
 swift macos/BenchBar/CLI/RunModels.swift OpList opList
+swift macos/BenchBar/CLI/SiteModels.swift SiteDropPlan siteDropPlan
+swift macos/BenchBar/CLI/SiteModels.swift SiteDropPlan.Step siteDropStep
+swift macos/BenchBar/CLI/SiteModels.swift SiteDropResult siteDropResult
+swift macos/BenchBar/CLI/SiteAddPlan.swift SiteAddPlan siteAddPlan
+swift macos/BenchBar/CLI/SiteAddPlan.swift SiteAddPlan.Step siteAddStep
+swift macos/BenchBar/CLI/RestorePlan.swift SiteRestorePlan siteRestorePlan
+swift macos/BenchBar/CLI/RestorePlan.swift SiteRestorePlan.Source siteRestoreSource
+swift macos/BenchBar/CLI/RestorePlan.swift SiteRestorePlan.BackupFirst siteRestoreBackupFirst
+swift macos/BenchBar/CLI/RestorePlan.swift SiteRestorePlan.Step siteRestoreStep
+swift macos/BenchBar/CLI/SiteMovePlan.swift SiteMovePlan siteMovePlan
+swift macos/BenchBar/CLI/SiteMovePlan.swift SiteMovePlan.Step siteMoveStep
+swift macos/BenchBar/CLI/SiteMovePlan.swift SiteMovePlan.Address siteMoveAddress
+swift macos/BenchBar/CLI/SiteMovePlan.swift SiteMovePlan.Suggestion nextAction
+swift macos/BenchBar/CLI/SnapshotModels.swift SiteSnapshot siteSnapshot
+swift macos/BenchBar/CLI/SnapshotModels.swift SiteSnapshot.App snapshotApp
+swift macos/BenchBar/CLI/SnapshotModels.swift SiteSnapshotList siteSnapshots
+swift macos/BenchBar/CLI/SnapshotModels.swift SiteSnapshotResult siteSnapshotResult
+swift macos/BenchBar/CLI/SnapshotModels.swift RollbackInfo rollbackPlan
+swift macos/BenchBar/CLI/SnapshotModels.swift RollbackResult siteRestoreResult
+swift macos/BenchBar/CLI/PullPlan.swift PullPlan pullPlan
+swift macos/BenchBar/CLI/PullPlan.swift PullPlan.Backup pullBackup
+swift macos/BenchBar/CLI/PullPlan.swift PullPlan.AppStatus pullApp
+swift macos/BenchBar/CLI/PullPlan.swift PullDone pullDone
+swift macos/BenchBar/CLI/PullPlan.swift PullDone.Neutralised pullNeutralised
 swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalRequest approval
 swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalList approvalsList
 
@@ -89,6 +113,10 @@ csread windows/tray/Tray.Core/Cli/ResultEnvelope.cs doneFields doneLine
 csread windows/tray/Tray.Core/Approvals/ApprovalModels.cs approvalsList approval
 csread windows/tray/Tray.Core/Cli/CommandCatalogue.cs commands
 csread windows/tray/Tray.Core/Activity/ActivityModels.cs leaseList history opList stats runPlan runResult
+csread windows/tray/Tray.Core/Sites/SiteModels.cs siteBackups siteBackup siteDropPlan siteDropResult
+csread windows/tray/Tray.Core/Sites/SiteMoveModels.cs siteMovePlan
+csread windows/tray/Tray.Core/Sites/PullModels.cs pullPlan
+csread windows/tray/Tray.Core/Activity/SnapshotModels.cs siteSnapshots siteSnapshotResult siteRestorePlan
 csread windows/tray/Tray.Core/Profiles/ProfileEditModels.cs profileShow profileEdit profileRefresh
 
 swiftread macos/BenchBar/CLI/Models.swift planLine repairStepLine doneLine
@@ -104,8 +132,6 @@ mcpreaders lib/frappe-local/mcp.py stream_plan stream_done keep_generated_passwo
 #   skip FILE STRUCT reason       one Codable struct of a mapped Swift file
 #   skipfile FILE reason          every model of a file
 skipfile macos/BenchBar/CLI/AppAddPlan.swift no definition yet: app add plan
-skipfile macos/BenchBar/CLI/RestorePlan.swift no definition yet: site restore plan
-skipfile macos/BenchBar/CLI/SiteAddPlan.swift no definition yet: site add plan
 skipfile macos/BenchBar/CLI/OpenAs.swift no definition yet: open-as
 skipfile macos/BenchBar/CLI/ProfileModels.swift no definition yet: profile sharing documents
 skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileValues an inline object of profileShow: values
@@ -124,14 +150,11 @@ skip macos/BenchBar/CLI/Models.swift Action repair plan action: read through the
 skip macos/BenchBar/CLI/Models.swift BugReportFile no definition yet: bug report file list
 skip macos/BenchBar/CLI/PortModels.swift PortPlan no definition yet: ports plan
 skip macos/BenchBar/CLI/PortModels.swift PortPlan.Entry no definition yet: ports plan
-skip macos/BenchBar/CLI/SiteModels.swift SiteDropPlan no definition yet: site drop
-skip macos/BenchBar/CLI/SiteModels.swift SiteDropPlan.Step no definition yet: site drop
-skip macos/BenchBar/CLI/SiteModels.swift SiteDropResult no definition yet: site drop
 skip macos/BenchBar/CLI/SiteModels.swift LockCheck no definition yet: lock check
 skip macos/BenchBar/CLI/SiteModels.swift LockCheck.Drift no definition yet: lock check
 skipfile windows/tray/Tray.Core/Apps/AppModels.cs no definition yet: app update and app add plans
 skipfile windows/tray/Tray.Core/Cli/CliClient.cs runs the commands; its few keys are the envelope of the CliModels.cs row
-skipfile windows/tray/Tray.Core/Cli/PlanModels.cs no definition yet: site add, restore and drop plans
+skipfile windows/tray/Tray.Core/Cli/PlanModels.cs one reader for every plan document: it also reads fields of the app add, service and ports plans, which have no definition yet
 skipfile windows/tray/Tray.Core/CustomRunner.cs the tray's own settings, not CLI output
 skipfile windows/tray/Tray.Core/Discovery/ScanModels.cs no definition yet: scan
 skipfile windows/tray/Tray.Core/Discovery/SetupPlanModels.cs no definition yet: adopt and ports plans
@@ -148,20 +171,13 @@ skipfile windows/tray/Tray.Core/Setup/StepText.cs the Windows shim's step ids
 skipfile windows/tray/Tray.Core/Share/ShareModel.cs no definition yet: share status and rooms
 skipfile windows/tray/Tray.Core/Share/ShareModels.cs no definition yet: share documents
 skipfile windows/tray/Tray.Core/Sites/OpenAsModels.cs no definition yet: open-as
-skipfile windows/tray/Tray.Core/Sites/SiteModels.cs no definition yet: site restore and drop documents (site list and backups are read here too)
 skipfile windows/tray/Tray.Core/TrayConfig.cs the tray's own settings, not CLI output
 skipfile windows/tray/Tray.Core/Update/SelfUpdate.cs the shim's self-update document
 skip macos/BenchBar/CLI/CommandCatalog.swift CommandCatalog.Command built from Entry, which is mapped above: it decodes nothing itself
 skip macos/BenchBar/CLI/Models.swift RedisServices status.redis is inline in the status definition, with no definition of its own
 skip macos/BenchBar/CLI/Models.swift RedisServices.Server status.redis is inline in the status definition, with no definition of its own
-skipfile macos/BenchBar/CLI/PullPlan.swift no definition yet: pull plan and pull done
 skipfile macos/BenchBar/CLI/ServiceInstallPlan.swift no definition yet: service install plan
-skipfile macos/BenchBar/CLI/SiteMovePlan.swift no definition yet: site move plan
-skipfile macos/BenchBar/CLI/SnapshotModels.swift no definition yet: snapshots and rollback
 skipfile macos/BenchBar/CLI/TidyModels.swift no definition yet: bench gc, orphan databases and tidy plan
-skipfile windows/tray/Tray.Core/Activity/SnapshotModels.cs no definition yet: snapshots and rollback
 skipfile windows/tray/Tray.Core/Share/ShareGuestModel.cs no definition yet: share join and joined
 skipfile windows/tray/Tray.Core/Share/ShareGuestModels.cs no definition yet: share join and joined
-skipfile windows/tray/Tray.Core/Sites/PullModels.cs no definition yet: pull plan and pull done
-skipfile windows/tray/Tray.Core/Sites/SiteMoveModels.cs no definition yet: site move plan
 skipfile windows/tray/Tray.Core/Tidy/TidyModels.cs no definition yet: bench gc, orphan databases and tidy plan

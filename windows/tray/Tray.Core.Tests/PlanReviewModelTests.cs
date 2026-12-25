@@ -49,11 +49,11 @@ public class PlanReviewModelTests
     [Fact]
     public async Task APlanWithErrorsOrNothingToDoCannotBeConfirmed()
     {
-        var (blocked, _, _, _) = Make(plan: "site-add-plan-blocked.json");
+        var (blocked, _, _, _) = Make(plan: "sites-restore-plan-blocked.json");
         await blocked.LoadAsync(TestContext.Current.CancellationToken);
         Assert.Equal(PlanPhase.Review, blocked.Phase);
         Assert.False(blocked.CanConfirm);
-        Assert.Equal("MariaDB is not running.", blocked.Message);
+        Assert.Equal("MariaDB is not running (nothing listens on 3306); start it: sudo systemctl start mariadb", blocked.Message);
 
         var (empty, _, _, _) = Make(plan: "plan-no-changes.json");
         await empty.LoadAsync(TestContext.Current.CancellationToken);

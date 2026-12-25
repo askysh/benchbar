@@ -44,6 +44,7 @@ Raycast extensions and the like can rely on it too.
 | `benchbar site rollback NAME --to SNAPSHOT --dry-run --json` | the plan and result of a rollback: [site restore](reference/json/sites-and-backups.md#benchbar-site-restore---json) with a `rollback` block (0.9.0) |
 | `benchbar up\|down\|restart\|service\|site add\|site default --json` | JSON lines ending in one `done` (0.8), see [the done fields](#the-done-fields-08) |
 | `benchbar site drop NAME --json` | the plan (with `--dry-run`) or the result of dropping a site (0.5.8) |
+| `benchbar site move NAME --to-bench PATH --json` | the plan and result of moving a site to another bench (0.9), see [site move](reference/json/sites-and-backups.md#benchbar-site-move---json) |
 | `benchbar op status [OP_ID]\|list\|wait OP_ID --json` | the long runs: one record or the recent ones (0.9), see [operation handles](reference/json/operations.md#operation-handles-09) |
 | `<state folder>/ops/<op_id>.json` | the record a run keeps of itself, rewritten at each step (0.9) |
 | `benchbar history [--bench PATH] [--since TIME] [--limit N] --json` | the runs that changed things on this machine, newest first (0.9), see [action history](reference/json/operations.md#action-history-09) |
@@ -68,6 +69,12 @@ that an app or the MCP server reads:
 | `opList`, `opRecord` | `op list --json`, `op status OP_ID --json` and `op wait OP_ID --json` |
 | `appList`, `appFocus` | `app list --json` and `app focus --json` |
 | `siteList`, `siteBackups`, `siteBackup` | `site list`, `site backups` and `site backup` |
+| `siteAddPlan`, `siteAddDone` | the plan of `site add` and the `done` line of its run |
+| `siteDropPlan`, `siteDropResult` | the plan and the result of `site drop` |
+| `siteRestorePlan`, `siteRestoreResult` | the plan and the result of `site restore` and `site rollback` |
+| `siteMovePlan`, `siteMoveResult` | the plan and the result of `site move` |
+| `siteSnapshots`, `siteSnapshotResult`, `siteSnapshotDrop` | `site snapshots`, `site snapshot` and `site snapshot drop` |
+| `pullPlan`, `pullDone`, `pullLine` | the `plan` and `done` lines of `pull`, and any line of it |
 | `profileList`, `profileShow` | `profile list --json` and `profile show NAME --json` |
 | `profileEdit`, `profileRefresh` | `profile edit NAME ... --json` and `profile refresh --json` |
 | `labsList` | `labs list --json` |
@@ -93,7 +100,7 @@ How to read it:
 `tests/test-json-schema.sh` keeps the file, the CLI and its readers together.
 It checks that every recorded fixture of the Mac app and the Windows tray fits
 its definition (`schema/fixtures.map`), that what the CLI prints under the
-mocks fits and prints every non conditional field, that the Swift models, the
+mocks fits, prints every non conditional field and no field the schema lacks, that the Swift models, the
 tray's C# models and the MCP server read only fields the schema has and need
 only fields it requires (`schema/models.map`, `CLI_READS` in
 `lib/frappe-local/mcp.py`), and that these pages name every field of the
@@ -109,7 +116,7 @@ has its own page for the fields of its documents.
 | Page | Documents |
 |---|---|
 | [List, status, stats, wait and logs](reference/json/list-and-status.md) | `list`, `status`, `stats`, `wait`, `logs` and the `ready` object |
-| [Sites, backups and snapshots](reference/json/sites-and-backups.md) | `site add`, `users`, `service`, `site backup`, snapshots, `site restore` |
+| [Sites, backups and snapshots](reference/json/sites-and-backups.md) | `site add`, `users`, `service`, `site backup`, snapshots, `site restore`, `site move` |
 | [Install, adopt, doctor and repair](reference/json/install-and-doctor.md) | `install`, `adopt`, `doctor`, `doctor --prerequisites`, `repair` |
 | [Apps](reference/json/apps.md) | `app list`, `app focus`, `app update`, `app add` |
 | [Lock, profiles and pull](reference/json/teams.md) | `lock check`, the `profile` commands, `pull` |
