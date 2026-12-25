@@ -213,7 +213,7 @@ fl_install_autostart_print() {
     flag) why="--autostart ${INSTALL_AUTOSTART}" ;;
     asked) why="your answer" ;;
     kept) why="as this bench has it now" ;;
-    *) if [[ -n "$INSTALL_RAM_BYTES" ]]; then why="this Mac has $(fl_install_ram_text) of RAM"; else why="the default"; fi ;;
+    *) if [[ -n "$INSTALL_RAM_BYTES" ]]; then why="this computer has $(fl_install_ram_text) of RAM"; else why="the default"; fi ;;
   esac
   fl_info "Start at login: ${INSTALL_AUTOSTART} (${why}); change it any time with: ${FL_SELF} autostart ${other}"
 }
