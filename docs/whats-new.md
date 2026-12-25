@@ -10,7 +10,7 @@ change, written for contributors, is the
 The [Features](features.md) page lists every feature with the version it
 came in.
 
-## 0.9.1 (coming)
+## 0.9.1 (2026-12-25)
 
 0.9.1 fixes the network protection of a Mac, which 0.9.0 could not turn on,
 and moves v15 benches to a Node that Homebrew still supports. You can now
