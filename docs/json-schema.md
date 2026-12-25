@@ -80,6 +80,10 @@ that an app or the MCP server reads:
 | `openResult`, `openAsResult`, `siteOpenAs` | `open --json`, `open --as USER --json` and `site open-as ... --json` |
 | `profileList`, `profileShow` | `profile list --json` and `profile show NAME --json` |
 | `profileEdit`, `profileRefresh` | `profile edit NAME ... --json` and `profile refresh --json` |
+| `profileExportPlan`, `profileExportResult`, `profileExportRefusal` | `profile export NAME --json`: the plan, the result, and the refusal of a drop |
+| `profileImportPlan`, `profileImportResult` | `profile import SRC --json` |
+| `profileSubscribeResult`, `profileUpdatePlan`, `profileCheck` | `profile subscribe`, `profile update` and `profile check` |
+| `profileRemovePlan`, `profileRemoveResult` | `profile remove NAME --json` |
 | `labsList` | `labs list --json` |
 | `commands` | `commands --json` |
 | `portsCheck`, `portsPlan` | `ports check --json` and `ports plan --json` |

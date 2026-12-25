@@ -2,4 +2,6 @@
 
 - Every model of the Mac app, the Windows tray and the MCP server that reads
   the CLI's JSON is checked against `schema/benchbar.schema.json` now. New are
-  the documents of `open`, `users` and `site open-as` (#418).
+  the documents of `open`, `users`, `site open-as` and of the commands that
+  share a profile: `export`, `import`, `check`, `subscribe`, `update` and
+  `remove` (#418).

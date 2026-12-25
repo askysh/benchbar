@@ -437,18 +437,7 @@
         "kind": {"type": "string", "enum": ["builtin", "team"]},
         "source": {"type": "string", "enum": ["builtin", "path", "subscribed", "imported", "user"]},
         "source_url": {"type": ["string", "null"], "x-since": "0.6"},
-        "subscription": {
-          "type": ["object", "null"],
-          "properties": {
-            "repo": {"type": "string"},
-            "dir": {"type": "string"},
-            "behind": {"type": "integer"},
-            "days": {"type": ["integer", "null"]},
-            "fetched_at": {"type": "string"}
-          },
-          "required": ["repo", "dir"],
-          "x-since": "0.6"
-        },
+        "subscription": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/profileSubscription"}], "x-since": "0.6"},
         "shadowed_by": {"type": ["string", "null"], "x-since": "0.6"},
         "schema": {"type": ["integer", "null"], "x-since": "0.6"},
         "file": {"type": "string"},
@@ -1987,6 +1976,255 @@
       ],
       "x-doc": ["`benchbar site open-as status --json`"],
       "x-since": "0.8.1"
+    },
+    "profileSubscription": {
+      "type": "object",
+      "description": "Where a subscribed profile comes from (profile list --json, subscription).",
+      "properties": {
+        "repo": {"type": "string"},
+        "dir": {"type": "string"},
+        "behind": {"type": ["integer", "null"]},
+        "days": {"type": ["integer", "null"]},
+        "fetched_at": {"type": ["string", "null"]}
+      },
+      "required": ["repo", "dir", "behind", "days", "fetched_at"],
+      "x-doc": ["`benchbar profile list --json`"],
+      "x-since": "0.6"
+    },
+    "profileExportApp": {
+      "type": "object",
+      "description": "One app of the plan of profile export.",
+      "properties": {
+        "name": {"type": "string"},
+        "repo": {"type": "string"},
+        "exported_repo": {"type": "string"},
+        "current_branch": {"type": "string"},
+        "exported_branch": {"type": "string"},
+        "default_branch": {"type": ["string", "null"]},
+        "branch_verified": {"type": "boolean"},
+        "access": {"type": "string", "enum": ["public", "private", "personal", "unknown"]},
+        "requires": {"type": "array", "items": {"type": "string"}},
+        "keep": {"type": "boolean"}
+      },
+      "required": ["name", "repo", "exported_repo", "current_branch", "exported_branch", "default_branch", "branch_verified", "access", "requires", "keep"],
+      "x-doc": ["`benchbar profile export NAME --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileExportPlan": {
+      "type": "object",
+      "description": "benchbar profile export NAME --plan --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "name": {"type": "string"},
+        "base": {"type": "string"},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/profileExportApp"}},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "digest": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "name", "base", "apps", "warnings", "digest"],
+      "x-doc": ["`benchbar profile export NAME --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileExportResult": {
+      "type": "object",
+      "description": "benchbar profile export NAME --out FILE --yes --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "path": {"type": "string"},
+        "apps": {"type": "integer"},
+        "dropped": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["schema_version", "cli_version", "path", "apps", "dropped"],
+      "x-doc": ["`benchbar profile export NAME --plan --json`", "Profile sharing"],
+      "x-since": "0.6"
+    },
+    "profileExportBlock": {
+      "type": "object",
+      "description": "A dropped app that kept apps require.",
+      "properties": {
+        "app": {"type": "string"},
+        "required_by": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["app", "required_by"],
+      "x-doc": ["`benchbar profile export NAME --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileExportRefusal": {
+      "type": "object",
+      "description": "What profile export --yes --json prints (exit 1) for a drop that a kept app requires.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "error": {"type": "string"},
+        "blocked": {"type": "array", "items": {"$ref": "#/$defs/profileExportBlock"}}
+      },
+      "required": ["schema_version", "cli_version", "error", "blocked"],
+      "x-doc": ["`benchbar profile export NAME --plan --json`", "Profile sharing"],
+      "x-since": "0.6"
+    },
+    "profileRepoCheck": {
+      "type": "object",
+      "description": "Whether git reads one repo with the person's own credentials; reachable is null when it could not tell.",
+      "properties": {
+        "app": {"type": "string"},
+        "repo": {"type": "string"},
+        "reachable": {"type": ["boolean", "null"]},
+        "reason": {"type": ["string", "null"]},
+        "commit": {"type": ["string", "null"], "x-since": "0.8"}
+      },
+      "required": ["app", "repo", "reachable", "reason"],
+      "x-doc": ["`benchbar profile check NAME --json`", "`benchbar profile import SRC [--as NAME] --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileImportApp": {
+      "type": "object",
+      "description": "One app of the plan of profile import.",
+      "properties": {
+        "name": {"type": "string"},
+        "repo": {"type": "string"},
+        "branch": {"type": "string"},
+        "access": {"type": ["string", "null"]},
+        "requires": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["name", "repo", "branch", "access", "requires"],
+      "x-doc": ["`benchbar profile import SRC [--as NAME] --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileImportCheck": {
+      "type": "object",
+      "description": "The access check of the plan of profile import.",
+      "properties": {
+        "repos": {"type": "array", "items": {"$ref": "#/$defs/profileRepoCheck"}}
+      },
+      "required": ["repos"],
+      "x-doc": ["`benchbar profile import SRC [--as NAME] --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileImportPlan": {
+      "type": "object",
+      "description": "benchbar profile import SRC --plan --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "name": {"type": "string"},
+        "source": {"type": "string"},
+        "exists": {"type": "boolean"},
+        "diff": {"type": ["string", "null"]},
+        "base": {"type": "string"},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/profileImportApp"}},
+        "check": {"$ref": "#/$defs/profileImportCheck"},
+        "skipped_apps": {"type": "array", "items": {"type": "string"}},
+        "runs_code_from": {"type": "array", "items": {"type": "string"}, "x-since": "0.9"},
+        "new_owners": {"type": "array", "items": {"type": "string"}, "x-since": "0.9"},
+        "digest": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "name", "source", "exists", "diff", "base", "apps", "check", "skipped_apps", "digest"],
+      "x-doc": ["`benchbar profile import SRC [--as NAME] --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileImportResult": {
+      "type": "object",
+      "description": "benchbar profile import SRC --yes --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "name": {"type": "string"},
+        "path": {"type": "string"},
+        "source": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "name", "path", "source"],
+      "x-doc": ["`benchbar profile import SRC [--as NAME] --plan --json`", "Profile sharing"],
+      "x-since": "0.6"
+    },
+    "profileCheck": {
+      "type": "object",
+      "description": "benchbar profile check NAME --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "name": {"type": "string"},
+        "repos": {"type": "array", "items": {"$ref": "#/$defs/profileRepoCheck"}},
+        "skipped_apps": {"type": "array", "items": {"type": "string"}},
+        "frappe_commit": {"type": ["string", "null"], "x-since": "0.8"},
+        "erpnext_commit": {"type": ["string", "null"], "x-since": "0.8"}
+      },
+      "required": ["schema_version", "cli_version", "name", "repos", "skipped_apps"],
+      "x-doc": ["`benchbar profile check NAME --json`", "Profile sharing"],
+      "x-since": "0.6"
+    },
+    "profileSubscribeResult": {
+      "type": "object",
+      "description": "benchbar profile subscribe GIT_URL --json, with --plan and with --yes.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "repo": {"type": "string"},
+        "dir": {"type": "string"},
+        "profiles": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["schema_version", "cli_version", "repo", "dir", "profiles"],
+      "x-doc": ["`benchbar profile subscribe GIT_URL [--plan|--yes] --json`", "Profile sharing"],
+      "x-since": "0.6"
+    },
+    "profileUpdate": {
+      "type": "object",
+      "description": "One imported or subscribed profile of profile update.",
+      "properties": {
+        "name": {"type": "string"},
+        "kind": {"type": "string", "enum": ["imported", "subscribed"]},
+        "behind": {"type": ["integer", "null"]},
+        "diff": {"type": ["string", "null"]}
+      },
+      "required": ["name", "kind", "behind", "diff"],
+      "x-doc": ["`benchbar profile update NAME|--all --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileUpdatePlan": {
+      "type": "object",
+      "description": "benchbar profile update NAME|--all --plan --json, and with --yes what was applied.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "updates": {"type": "array", "items": {"$ref": "#/$defs/profileUpdate"}},
+        "digest": {"type": "string"},
+        "applied": {"type": "boolean", "x-conditional": true, "description": "with --yes only"}
+      },
+      "required": ["schema_version", "cli_version", "updates", "digest"],
+      "x-doc": ["`benchbar profile update NAME|--all --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileRemovePlan": {
+      "type": "object",
+      "description": "benchbar profile remove NAME --dry-run --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "name": {"type": "string"},
+        "dry_run": {"const": true},
+        "kind": {"type": "string", "enum": ["file", "subscription"]},
+        "moves": {"type": "string"},
+        "to": {"type": "string"},
+        "subscription": {"type": ["string", "null"]},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "name", "dry_run", "kind", "moves", "to", "subscription", "token"],
+      "x-doc": ["`benchbar profile remove NAME --yes --json`", "Profile sharing"],
+      "x-since": "0.9"
+    },
+    "profileRemoveResult": {
+      "type": "object",
+      "description": "benchbar profile remove NAME --yes --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "name": {"type": "string"},
+        "moved_to": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "name", "moved_to"],
+      "x-doc": ["`benchbar profile remove NAME --yes --json`", "Profile sharing"],
+      "x-since": "0.6"
     },
     "document": {
       "type": "object",

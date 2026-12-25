@@ -33,6 +33,22 @@ swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileDetail profileShow
 swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan profileEdit
 swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditResult profileEdit
 swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileRefresh profileRefresh
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileSubscription profileSubscription
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileExportPlan profileExportPlan
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileExportPlan.App profileExportApp
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileExportResult profileExportResult
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileExportRefusal profileExportRefusal
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileExportRefusal.Blocked profileExportBlock
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileRepoCheck profileRepoCheck
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileImportPlan profileImportPlan
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileImportPlan.App profileImportApp
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileImportPlan.Check profileImportCheck
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileImportResult profileImportResult
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileCheck profileCheck
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileSubscribeResult profileSubscribeResult
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileUpdatePlan profileUpdatePlan
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileUpdatePlan.Update profileUpdate
+swift macos/BenchBar/CLI/ProfileModels.swift ProfileRemoveResult profileRemoveResult
 swift macos/BenchBar/CLI/PendingOperation.swift PendingOperation pendingOperation appPendingRecord
 swift macos/BenchBar/CLI/PendingOperation.swift PendingOperation.Step pendingStep
 swift macos/BenchBar/CLI/PortModels.swift PortCheck portsCheck
@@ -144,6 +160,8 @@ csread windows/tray/Tray.Core/Health/OverviewModels.cs lockCheck
 csread windows/tray/Tray.Core/Health/RepairModel.cs repairPlan
 csread windows/tray/Tray.Core/Ports/PortModels.cs portsCheck portsPlan
 csread windows/tray/Tray.Core/Apps/AppModels.cs appList appFocus appAddPlan appUpdatePlan
+csread windows/tray/Tray.Core/Profiles/ProfileModels.cs profileList profileExportPlan profileExportResult profileImportPlan profileImportResult profileCheck profileSubscribeResult profileUpdatePlan profileRemoveResult
+csread windows/tray/Tray.Core/Profiles/ProfileRuns.cs profileExportRefusal
 csread windows/tray/Tray.Core/Profiles/ProfileEditModels.cs profileShow profileEdit profileRefresh
 
 swiftread macos/BenchBar/CLI/Models.swift repairPlan repairStepLine doneLine
@@ -158,7 +176,6 @@ mcpreaders lib/frappe-local/mcp.py stream_plan stream_done keep_generated_passwo
 # Models that read the CLI's JSON and are not checked yet, and why. A new model is mapped above or lands here with a reason.
 #   skip FILE STRUCT reason       one Codable struct of a mapped Swift file
 #   skipfile FILE reason          every model of a file
-skipfile macos/BenchBar/CLI/ProfileModels.swift no definition yet: profile sharing documents
 skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileValues an inline object of profileShow: values
 skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileDefaults an inline object of profileShow: defaults
 skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileDetail.App an inline object of profileShow: apps[]
@@ -170,8 +187,6 @@ skip macos/BenchBar/CLI/Models.swift SchemaProbe reads schema_version only
 skip macos/BenchBar/CLI/Models.swift BugReportFile no definition yet: bug report file list
 skipfile windows/tray/Tray.Core/Cli/CliClient.cs runs the commands; its few keys are the envelope of the CliModels.cs row
 skipfile windows/tray/Tray.Core/CustomRunner.cs the tray's own settings, not CLI output
-skipfile windows/tray/Tray.Core/Profiles/ProfileModels.cs no definition yet: profile documents (list, export, import, subscribe, update, check)
-skipfile windows/tray/Tray.Core/Profiles/ProfileRuns.cs no definition yet: profile documents
 skipfile windows/tray/Tray.Core/Report/BugReport.cs no definition yet: report parts
 skipfile windows/tray/Tray.Core/Setup/InstallModels.cs the Windows shim's setup stream, not the CLI
 skipfile windows/tray/Tray.Core/Setup/SetupModels.cs the Windows shim's setup documents

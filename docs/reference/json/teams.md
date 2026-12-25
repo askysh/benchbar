@@ -288,6 +288,12 @@ the reviewed commit, not a newer one.
 `{"name","moved_to"}`: the file or subscription folder now under
 `~/.config/benchbar/removed/<timestamp>/`.
 
+Since 0.9 `--dry-run --json` prints the plan,
+`{"name","dry_run":true,"kind","moves","to","subscription","token"}`: `kind` is
+`file` or `subscription`, `moves` the path it would move and `to` where,
+`subscription` the repo of a subscription (or null), and `token` is for
+`--apply TOKEN --yes`.
+
 ### `benchbar profile check NAME --json`
 
 `{"name","repos":[{"app","repo","reachable","reason","commit"}],"skipped_apps":[...],"frappe_commit","erpnext_commit"}`,

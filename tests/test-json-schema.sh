@@ -24,11 +24,11 @@ check() {
   [[ -z "$out" ]] || printf '%s\n' "$out"
 }
 
-# five more passes run beside this one, each in a shell of its own: the same live checks as the Linux CLI
+# six more passes run beside this one, each in a shell of its own: the same live checks as the Linux CLI
 # of WSL (--live-only; the platform is chosen when the harness is sourced), the plans and results of
 # the site commands (--sites-only), the plans of the app commands, whose git is the real one (--apps-only),
-# the set up of a second bench (--setup-only: scan, adopt, ports, repair), and what a person does: open as
-# a user (--person-only)
+# the set up of a second bench (--setup-only: scan, adopt, ports, repair), what a person does: open as
+# a user (--person-only), and the profiles a team shares (--profiles-only)
 if [[ -z "${1:-}" ]]; then
   check fixtures
   check models
@@ -85,8 +85,10 @@ PY
   SETUP_PID=$!
   bash "${BASH_SOURCE[0]}" --person-only >"$TMP_DIR/person.out" 2>&1 &
   PERSON_PID=$!
+  bash "${BASH_SOURCE[0]}" --profiles-only >"$TMP_DIR/profiles.out" 2>&1 &
+  PROFILES_PID=$!
   # shellcheck disable=SC2016  # expanded when it runs
-  on_exit 'kill "$LINUX_PID" "$SITES_PID" "$APPS_PID" "$SETUP_PID" "$PERSON_PID" 2>/dev/null || true'
+  on_exit 'kill "$LINUX_PID" "$SITES_PID" "$APPS_PID" "$SETUP_PID" "$PERSON_PID" "$PROFILES_PID" 2>/dev/null || true'
 fi
 
 # ---- live: one fake bench, every command that prints a document
@@ -103,8 +105,8 @@ live() {
   "$FM" "$@" >"$LIVE/$name" 2>"$LIVE/$name.err" </dev/null
   CODE=$?
   set -e
-  # doctor exits 1 for a failing check, lock check for a drift, and both still print the document; a run that is refused exits 64
-  [[ "$CODE" == 0 || ( "$def" =~ ^(doctor|lockCheck) && "$CODE" == 1 ) || ( "$def" == runRefusal && "$CODE" == 64 ) ]] || fail "benchbar $* exited $CODE: $(cat "$LIVE/$name.err")"
+  # doctor exits 1 for a failing check, lock check for a drift, profile export for a drop it refuses, and they still print the document; a run that is refused exits 64
+  [[ "$CODE" == 0 || ( "$def" =~ ^(doctor|lockCheck|profileExportRefusal) && "$CODE" == 1 ) || ( "$def" == runRefusal && "$CODE" == 64 ) ]] || fail "benchbar $* exited $CODE: $(cat "$LIVE/$name.err")"
   check live "$def" "$LIVE/$name"
 }
 
@@ -284,6 +286,47 @@ if [[ "${1:-}" == "--person-only" ]]; then
   exit 0
 fi
 
+if [[ "${1:-}" == "--profiles-only" ]]; then
+  # ---- profile export, import, check, subscribe, update and remove: the remotes are local repos the git mock maps
+  # shellcheck source=tests/lib/apps-fixtures.sh
+  . "$ROOT/tests/lib/apps-fixtures.sh"
+  export BENCHBAR_ALLOW_LOCAL_REPOS=1
+  PROFILES="$HOME/.config/benchbar/profiles"; mkdir -p "$PROFILES"
+  make_app_remote acme_base; make_app_remote acme_hr acme_base
+  printf 'https://github.com/acme/acme_base.git\t%s\tpublic\nhttps://github.com/acme/acme_hr.git\t%s\tprivate\nhttps://github.com/acme/ghost.git\t%s\tgone\n' \
+    "$REMOTES/acme_base.git" "$REMOTES/acme_hr.git" "$REMOTES/nothing.git" >"$MOCK_STATE/git_remotes"
+  printf 'schema = 2\nbase = "v15-lts"\ndescription = "Acme"\n[[apps]]\nname = "acme_base"\nrepo = "https://github.com/acme/acme_base.git"\nbranch = "main"\n[[apps]]\nname = "acme_hr"\nrepo = "https://github.com/acme/acme_hr.git"\nbranch = "main"\nrequires = ["acme_base"]\n' >"$PROFILES/acme.toml"
+  live profileExportPlan export-plan.json profile export acme --plan --json
+  live profileExportRefusal export-refusal.json profile export acme --drop acme_base --out "$TMP_DIR/no.toml" --yes --json
+  live profileExportResult export.json profile export acme --out "$TMP_DIR/shared.toml" --yes --json
+  printf '[[apps]]\nname = "ghost"\nrepo = "https://github.com/acme/ghost.git"\nbranch = "main"\n' >>"$TMP_DIR/shared.toml"
+  live profileImportPlan import-plan.json profile import "$TMP_DIR/shared.toml" --as shared --plan --json
+  assert_eq "['ghost'] False" "$(jget "$LIVE/import-plan.json" '"%s %s" % (d["skipped_apps"], d["check"]["repos"][2]["reachable"])')"
+  live profileImportResult import.json profile import "$TMP_DIR/shared.toml" --as shared --yes --json
+  live profileCheck check.json profile check shared --json
+  BENCHBAR_OFFLINE=1 live profileCheck check-offline.json profile check shared --json
+  assert_eq "None" "$(jget "$LIVE/check-offline.json" 'd["repos"][0]["reachable"]')"
+  sed_inplace 's/^description = "Acme"$/description = "Acme 2"/' "$TMP_DIR/shared.toml"
+  live profileUpdatePlan update-plan.json profile update shared --plan --json
+  live profileUpdatePlan update.json profile update shared --yes --json
+  assert_eq "imported None True" "$(jget "$LIVE/update.json" '"%s %s %s" % (d["updates"][0]["kind"], d["updates"][0]["behind"], d["applied"])')"
+  # a repo of profiles, subscribed to
+  mkdir -p "$WORK/team/profiles"
+  printf 'base = "v15-lts"\ndescription = "Team"\n[[apps]]\nname = "acme_hr"\nrepo = "https://github.com/acme/acme_hr.git"\nbranch = "main"\n' >"$WORK/team/profiles/team-a.toml"
+  git -C "$WORK/team" init -q -b main . && git -C "$WORK/team" add -A && git -C "$WORK/team" commit -q -m profiles
+  git clone -q --bare "$WORK/team" "$REMOTES/team.git"
+  live profileSubscribeResult subscribe-plan.json profile subscribe "file://$REMOTES/team.git" --plan --json
+  live profileSubscribeResult subscribe.json profile subscribe "file://$REMOTES/team.git" --yes --json
+  live profileList profile-list-shared.json profile list --json
+  assert_eq "0" "$(jget "$LIVE/profile-list-shared.json" '[p for p in d["profiles"] if p["name"] == "team-a"][0]["subscription"]["behind"]')"
+  live profileRemovePlan remove-plan.json profile remove team-a --dry-run --json
+  live profileRemoveResult remove.json profile remove team-a --yes --json
+  live profileRemovePlan remove-plan-file.json profile remove shared --dry-run --json
+  assert_eq "subscription file" "$(jget "$LIVE/remove-plan.json" 'd["kind"]') $(jget "$LIVE/remove-plan-file.json" 'd["kind"]')"
+  printf 'test-json-schema (profiles): ok\n'
+  exit 0
+fi
+
 # the stream of a command that changes things: plan, steps, done with its envelope
 live serviceLine service.jsonl service --yes --json --bench-dir "$BENCH"
 
@@ -395,5 +438,7 @@ wait "$SETUP_PID" || { cat "$TMP_DIR/setup.out" >&2; fail "the live checks of th
 cat "$TMP_DIR/setup.out"
 wait "$PERSON_PID" || { cat "$TMP_DIR/person.out" >&2; fail "the live checks of open as"; }
 cat "$TMP_DIR/person.out"
+wait "$PROFILES_PID" || { cat "$TMP_DIR/profiles.out" >&2; fail "the live checks of the shared profiles"; }
+cat "$TMP_DIR/profiles.out"
 
 printf 'test-json-schema: ok\n'
