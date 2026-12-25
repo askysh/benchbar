@@ -90,7 +90,9 @@ only the app's `.git`). Without `--dry-run`, `--json` streams (see the top of th
 | `commits_total` | number | all commits in `from..to` |
 | `sites` | array of strings | the sites that have the app: each is backed up (unless `skip_backup`) and migrated |
 | `steps` | array | in order: `Back up S`, `Fast forward`, `Python requirements`, `Node requirements`, `Migrate S`, `Build`, and `Restart` when the bench runs; empty when there is nothing to do. Each has `kind` (`backup`, `fast_forward`, `requirements_python`, `requirements_node`, `migrate`, `build`, `restart`) and `target` (a site, the app, or `""`) besides `name` and `command` |
-| `pending` | object or null | the record of an earlier run of this update that stopped part way (the same object `status --json` lists in `pending_operations`, plus `schema_version`, `started_at`), or `null`. With a record, `from` and `to` are the range that run reviewed, `steps` are only the steps it did not finish (the run takes them even when the app is already at `to`), and `commits` is `from..to` |
+| `pending` | object or null | the record of an earlier run of this update that stopped part way (the same object `status --json` lists in `pending_operations`, plus `schema_version`, `started_at`), or `null`. With a record, `from` and `to` are the range that run reviewed, `steps` are only the steps it did not finish (the run takes them even when the app is already at `to`), and `commits` is `from..to`. Its fields: `op` (`app_update`), `app`, `branch`, `from`, `to`, `steps[]` (`kind`, `target`, `name`), `failed_step`, `reason`, `url` (always null here), `started_at` and `updated_at` |
+| `can_apply` | bool | added in 0.9: `false` when there is nothing to do |
+| `token` | string or null | added in 0.9: what `--apply TOKEN --yes` needs; `null` when there is nothing to do |
 | `newer_commits` | number | with a record: commits the remote has beyond `to`; they wait for the next run. `0` otherwise |
 
 An app moved by hand since the record was written (its HEAD is neither
@@ -135,7 +137,7 @@ branch) exits 1 with the reason as text; anything else is a plan, with
 | `target` | string | what was asked for, without a user name or token |
 | `app` | string | the app name: `--name`, else the package folder that holds `hooks.py`, else the repo name |
 | `package` | string or null | that package folder; `null` when `hooks.py` could not be read |
-| `repo` | string | the URL `get-app` gets |
+| `repo` | string or null | the URL `get-app` gets; `null` for an app of the bench that has no git remote |
 | `branch` | string or null | `null` when it could not be told (then `errors` says so) |
 | `commit` | string or null | the commit the plan read `hooks.py` from: the pin (always the full hash) when `--commit` is given, else the branch tip; `--apply` stops before build and install when `get-app` checks out another one, and when a pinned commit is not reached by the clone |
 | `commit_source` | string | `pin` (`--commit`; for an app already in the bench, it is at the pin) or `branch` |
@@ -145,11 +147,11 @@ branch) exits 1 with the reason as text; anything else is a plan, with
 | `sites[]` | array | the target sites (`--site`, `--all-sites`, `--install-on`) and whether each has the app already (in a batch: the union over the apps, `installed` true when no app of the batch needs an install there) |
 | `apps[]` | array | present only when several apps were given: one entry per target, in the order given, with its own `app`, `package`, `target`, `repo`, `branch`, `branch_source`, `commit`, `commit_source`, `present`, `reachable`, `install_on` (the sites of its `--install-on`, empty when it has none), `sites[]` (its own sites and whether it is installed there) and `required_apps` (the names its `hooks.py` requires). The fields above describe the first target; `required_apps[]`, `missing_required`, `order` and `steps[]` cover the whole batch |
 | `sites_error` | string or null | as in `app list --json` |
-| `required_apps[]` | array | every app `hooks.py` requires, followed through the ones that get cloned; `present` in the bench, `resolves` through `source` (`apps_tsv` or `team_profile`) with its `repo`, `branch` and `commit` |
+| `required_apps[]` | array | every app `hooks.py` requires (`name`, and `required_by`, the app that asks for it), followed through the ones that get cloned; `present` in the bench, `resolves` through `source` (`apps_tsv` or `team_profile`) with its `repo`, `branch` and `commit` |
 | `missing_required` | array of strings | the required apps the plan clones or cannot resolve |
 | `order` | array of strings | the apps the plan clones, each after the apps it requires (ties keep the order the plan always had), the apps being added after the ones they need when they are cloned; the required apps of every target are one graph, an app two targets require is cloned once. A cycle in `required_apps` is an `errors` entry, `required_apps cycle: a -> b -> a`, with `can_apply` false |
 | `reason` | string or null | set when a record of an earlier, unfinished add of this app is merged into the plan (the build, installs and restart it did not finish are `steps`, `changes` is true); otherwise `null` |
-| `steps[]` | array | in the order `--apply` runs them; `kind` is `clone_required`, `clone`, `requirements_python` (only when an earlier run left a cloned app without its pip install), `build` (one for every app that is cloned), `install` (one per app and site, site by site, each site in dependency order; named `Install APP on SITE` when several apps were given) or `restart` (once, run only when the bench is running); `note` says what else the step does, for `install` that it changes the site's database like a migrate of these apps |
+| `steps[]` | array | in the order `--apply` runs them; `kind` is `clone_required`, `clone`, `requirements_python` (only when an earlier run left a cloned app without its pip install), `build` (one for every app that is cloned), `backup` (0.9: one per site that gets an install, before its installs, unless `--skip-backup`), `install` (one per app and site, site by site, each site in dependency order; named `Install APP on SITE` when several apps were given) or `restart` (once, run only when the bench is running); `note` says what else the step does, for `install` that it changes the site's database like a migrate of these apps |
 | `errors` | array of strings | why the plan cannot run: an unreadable repo, a missing branch, no `hooks.py`, a required app nothing resolves |
 | `changes` | bool | `false` when there is nothing to do |
 | `can_apply` | bool | `false` when `errors` is not empty |

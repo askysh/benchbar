@@ -29,7 +29,7 @@ swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileDetail profileShow
 swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan profileEdit
 swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditResult profileEdit
 swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileRefresh profileRefresh
-swift macos/BenchBar/CLI/PendingOperation.swift PendingOperation pendingOperation
+swift macos/BenchBar/CLI/PendingOperation.swift PendingOperation pendingOperation appPendingRecord
 swift macos/BenchBar/CLI/PendingOperation.swift PendingOperation.Step pendingStep
 swift macos/BenchBar/CLI/PortModels.swift PortCheck portsCheck
 swift macos/BenchBar/CLI/Models.swift ReadyInfo ready
@@ -86,6 +86,14 @@ swift macos/BenchBar/CLI/PullPlan.swift PullPlan.Backup pullBackup
 swift macos/BenchBar/CLI/PullPlan.swift PullPlan.AppStatus pullApp
 swift macos/BenchBar/CLI/PullPlan.swift PullDone pullDone
 swift macos/BenchBar/CLI/PullPlan.swift PullDone.Neutralised pullNeutralised
+swift macos/BenchBar/CLI/AppAddPlan.swift AppAddPlan appAddPlan
+swift macos/BenchBar/CLI/AppAddPlan.swift AppAddPlan.Site appAddSite
+swift macos/BenchBar/CLI/AppAddPlan.swift AppAddPlan.Required appAddRequired
+swift macos/BenchBar/CLI/AppAddPlan.swift AppAddPlan.Step appAddStep
+swift macos/BenchBar/CLI/AppAddPlan.swift AppAddPlan.Target appAddTarget
+swift macos/BenchBar/CLI/Models.swift AppUpdatePlan appUpdatePlan
+swift macos/BenchBar/CLI/Models.swift AppUpdatePlan.Commit appUpdateCommit
+swift macos/BenchBar/CLI/Models.swift AppUpdatePlan.Step appUpdateStep
 swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalRequest approval
 swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalList approvalsList
 
@@ -117,6 +125,7 @@ csread windows/tray/Tray.Core/Sites/SiteModels.cs siteBackups siteBackup siteDro
 csread windows/tray/Tray.Core/Sites/SiteMoveModels.cs siteMovePlan
 csread windows/tray/Tray.Core/Sites/PullModels.cs pullPlan
 csread windows/tray/Tray.Core/Activity/SnapshotModels.cs siteSnapshots siteSnapshotResult siteRestorePlan
+csread windows/tray/Tray.Core/Apps/AppModels.cs appList appFocus appAddPlan appUpdatePlan
 csread windows/tray/Tray.Core/Profiles/ProfileEditModels.cs profileShow profileEdit profileRefresh
 
 swiftread macos/BenchBar/CLI/Models.swift planLine repairStepLine doneLine
@@ -131,7 +140,6 @@ mcpreaders lib/frappe-local/mcp.py stream_plan stream_done keep_generated_passwo
 # Models that read the CLI's JSON and are not checked yet, and why. A new model is mapped above or lands here with a reason.
 #   skip FILE STRUCT reason       one Codable struct of a mapped Swift file
 #   skipfile FILE reason          every model of a file
-skipfile macos/BenchBar/CLI/AppAddPlan.swift no definition yet: app add plan
 skipfile macos/BenchBar/CLI/OpenAs.swift no definition yet: open-as
 skipfile macos/BenchBar/CLI/ProfileModels.swift no definition yet: profile sharing documents
 skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileValues an inline object of profileShow: values
@@ -143,16 +151,12 @@ skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileRefresh.Change an inline 
 skip macos/BenchBar/CLI/Models.swift Skipped not a document: moves a list reader past a bad entry
 skip macos/BenchBar/CLI/Models.swift BenchScan no definition yet: scan
 skip macos/BenchBar/CLI/Models.swift SchemaProbe reads schema_version only
-skip macos/BenchBar/CLI/Models.swift AppUpdatePlan no definition yet: app update plan
-skip macos/BenchBar/CLI/Models.swift AppUpdatePlan.Commit no definition yet: app update plan
-skip macos/BenchBar/CLI/Models.swift AppUpdatePlan.Step no definition yet: app update plan
 skip macos/BenchBar/CLI/Models.swift Action repair plan action: read through the dictionary of RepairEvent, checked by the swiftread row
 skip macos/BenchBar/CLI/Models.swift BugReportFile no definition yet: bug report file list
 skip macos/BenchBar/CLI/PortModels.swift PortPlan no definition yet: ports plan
 skip macos/BenchBar/CLI/PortModels.swift PortPlan.Entry no definition yet: ports plan
 skip macos/BenchBar/CLI/SiteModels.swift LockCheck no definition yet: lock check
 skip macos/BenchBar/CLI/SiteModels.swift LockCheck.Drift no definition yet: lock check
-skipfile windows/tray/Tray.Core/Apps/AppModels.cs no definition yet: app update and app add plans
 skipfile windows/tray/Tray.Core/Cli/CliClient.cs runs the commands; its few keys are the envelope of the CliModels.cs row
 skipfile windows/tray/Tray.Core/Cli/PlanModels.cs one reader for every plan document: it also reads fields of the app add, service and ports plans, which have no definition yet
 skipfile windows/tray/Tray.Core/CustomRunner.cs the tray's own settings, not CLI output

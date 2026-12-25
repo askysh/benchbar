@@ -499,6 +499,8 @@ def check_swift(root, file, struct, defs):
             for d, req, names in required:
                 if key in names and key not in req:
                     problems.append("%s: the model needs it, %s does not require it" % (where, d))
+                elif key in names and not typ.endswith("?") and "null" in json_types(root, properties_of(root, d)[key]):
+                    problems.append("%s: the model needs a value, %s says it can be null" % (where, d))
     return problems
 
 

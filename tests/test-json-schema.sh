@@ -24,9 +24,9 @@ check() {
   [[ -z "$out" ]] || printf '%s\n' "$out"
 }
 
-# two more passes run beside this one, each in a shell of its own: the same live checks as the Linux CLI
-# of WSL (--live-only; the platform is chosen when the harness is sourced), and the plans and results of
-# the site commands (--sites-only)
+# three more passes run beside this one, each in a shell of its own: the same live checks as the Linux CLI
+# of WSL (--live-only; the platform is chosen when the harness is sourced), the plans and results of
+# the site commands (--sites-only), and the plans of the app commands, whose git is the real one (--apps-only)
 if [[ -z "${1:-}" ]]; then
   check fixtures
   check models
@@ -59,6 +59,14 @@ good = {"on": True, "counts": {"webhooks": 2}, "labels": {"webhooks": "webhooks 
 assert live("pullNeutralised", good) == [], live("pullNeutralised", good)
 p = live("pullNeutralised", dict(good, extra=1))
 assert len(p) == 1 and "the schema has no field extra" in p[0], p
+# a Swift field that cannot be nil reads no field the schema says can be null (an optional one may)
+def swift(typ):
+    with open(sys.argv[2], "w") as f:
+        f.write("struct Probe: Codable {\n    var app: String\n    var repo: %s\n}\n" % typ)
+    return chk.check_swift(root, sys.argv[2], "Probe", ["appAddPlan"])
+assert swift("String?") == [], swift("String?")
+p = swift("String")
+assert len(p) == 1 and "Probe.repo: the model needs a value, appAddPlan says it can be null" in p[0], p
 p = live("pullNeutralised", dict(good, counts={"webhooks": "2"}))
 assert len(p) == 1 and "counts.webhooks: expected integer" in p[0], p
 PY
@@ -69,8 +77,10 @@ PY
   LINUX_PID=$!
   bash "${BASH_SOURCE[0]}" --sites-only >"$TMP_DIR/sites.out" 2>&1 &
   SITES_PID=$!
+  bash "${BASH_SOURCE[0]}" --apps-only >"$TMP_DIR/apps.out" 2>&1 &
+  APPS_PID=$!
   # shellcheck disable=SC2016  # expanded when it runs
-  on_exit 'kill "$LINUX_PID" "$SITES_PID" 2>/dev/null || true'
+  on_exit 'kill "$LINUX_PID" "$SITES_PID" "$APPS_PID" 2>/dev/null || true'
 fi
 
 # ---- live: one fake bench, every command that prints a document
@@ -170,6 +180,47 @@ if [[ "${1:-}" == "--sites-only" ]]; then
   live siteMoveResult move.json site move acme.localhost --to-bench "$TGT" --apply "$(token move-plan.json)" --yes --json --bench-dir "$SRC"
   assert_eq "True" "$(jget "$LIVE/move.json" 'd["moved"]')"
   printf 'test-json-schema (sites): ok\n'
+  exit 0
+fi
+
+if [[ "${1:-}" == "--apps-only" ]]; then
+  # ---- the plans of the app commands: real git repositories, reached over file://
+  # shellcheck source=tests/lib/apps-fixtures.sh
+  . "$ROOT/tests/lib/apps-fixtures.sh"
+  printf 'frappe\n' >"$BENCH/sites/apps.txt"
+  rmdir "$BENCH/apps/erpnext"
+  SITE=macdev
+  printf 'frappe 15.0.0\n' >"$BENCH/sites/$SITE/installed_apps"
+  make_app_remote acme_base; add_policy acme_base main
+  make_app_remote acme_crm acme_base; add_policy acme_crm main
+  make_app_remote acme_hr; add_policy acme_hr main
+
+  # app add: one app with a required one, several in one plan, one that cannot run
+  live appAddPlan app-add-plan.json app add acme_crm --install-on "$SITE" --dry-run --json --bench-dir "$BENCH"
+  assert_eq "acme_base clone_required,clone,build,backup,install,restart" "$(jget "$LIVE/app-add-plan.json" 'd["required_apps"][0]["name"] + " " + ",".join(s["kind"] for s in d["steps"])')"
+  live appAddPlan app-add-plan-many.json app add acme_crm --install-on "$SITE" acme_hr --commit "$(git -C "$REMOTES/acme_hr.git" rev-parse main)" --dry-run --json --bench-dir "$BENCH"
+  assert_eq "2 pin" "$(jget "$LIVE/app-add-plan-many.json" '"%d %s" % (len(d["apps"]), d["apps"][1]["commit_source"])')"
+  live appAddPlan app-add-plan-errors.json app add acme_hr --branch nosuch --dry-run --json --bench-dir "$BENCH"
+  assert_eq "False" "$(jget "$LIVE/app-add-plan-errors.json" 'd["can_apply"]')"
+  # an app that is in the bench and has no remote has no repo
+  git clone -q -b main "file://$REMOTES/acme_hr.git" "$BENCH/apps/acme_hr"
+  git -C "$BENCH/apps/acme_hr" remote remove origin
+  sed '/^acme_hr/d' "$FL_CONFIG_DIR/apps.tsv" >"$TMP_DIR/apps.tsv"; cp "$TMP_DIR/apps.tsv" "$FL_CONFIG_DIR/apps.tsv"
+  printf 'frappe\nacme_hr\n' >"$BENCH/sites/apps.txt"
+  live appAddPlan app-add-plan-local.json app add acme_hr --install-on "$SITE" --dry-run --json --bench-dir "$BENCH"
+  assert_eq "None True" "$(jget "$LIVE/app-add-plan-local.json" '"%s %s" % (d["repo"], d["present"])')"
+
+  # app update: nothing to take, new commits, and the record of a run that stopped at the migrate
+  "$FM" app add acme_crm --site "$SITE" --yes --bench-dir "$BENCH" >"$LIVE/app-add.out" 2>&1 </dev/null || fail "app add: $(cat "$LIVE/app-add.out")"
+  live appUpdatePlan app-update-none.json app update acme_crm --dry-run --json --bench-dir "$BENCH"
+  assert_eq "None False" "$(jget "$LIVE/app-update-none.json" '"%s %s" % (d["token"], d["can_apply"])')"
+  push_commits acme_crm 2
+  live appUpdatePlan app-update-plan.json app update acme_crm --dry-run --json --bench-dir "$BENCH"
+  assert_eq "2 True" "$(jget "$LIVE/app-update-plan.json" '"%d %s" % (len(d["commits"]), d["can_apply"])')"
+  MOCK_BENCH_MIGRATE_EXIT=1 "$FM" app update acme_crm --yes --bench-dir "$BENCH" >/dev/null 2>&1 </dev/null && fail "the migrate must fail"
+  live appUpdatePlan app-update-pending.json app update acme_crm --dry-run --json --bench-dir "$BENCH"
+  assert_eq "migrate" "$(jget "$LIVE/app-update-pending.json" 'd["pending"]["failed_step"]')"
+  printf 'test-json-schema (apps): ok\n'
   exit 0
 fi
 
@@ -279,5 +330,7 @@ wait "$LINUX_PID" || { cat "$TMP_DIR/linux.out" >&2; fail "the live checks as th
 cat "$TMP_DIR/linux.out"
 wait "$SITES_PID" || { cat "$TMP_DIR/sites.out" >&2; fail "the live checks of the site commands"; }
 cat "$TMP_DIR/sites.out"
+wait "$APPS_PID" || { cat "$TMP_DIR/apps.out" >&2; fail "the live checks of the app commands"; }
+cat "$TMP_DIR/apps.out"
 
 printf 'test-json-schema: ok\n'

@@ -31,6 +31,8 @@ macos/BenchBarTests/Fixtures/doctor-ack.json      document   # doctor ack: the e
 macos/BenchBarTests/Fixtures/doctor-unack.json    document
 macos/BenchBarTests/Fixtures/doctor*.json         doctor
 macos/BenchBarTests/Fixtures/app-list*.json       appList
+macos/BenchBarTests/Fixtures/app-add-plan*.json   appAddPlan
+macos/BenchBarTests/Fixtures/app-update-plan*.json  appUpdatePlan
 macos/BenchBarTests/Fixtures/profile-list*.json   profileList
 macos/BenchBarTests/Fixtures/profile-show*.json   profileShow
 macos/BenchBarTests/Fixtures/profile-edit-plan*.json      profileEdit
@@ -72,6 +74,8 @@ windows/tray/fixtures/cli/status-*.json           status
 windows/tray/fixtures/cli/scan-list*.json         list
 windows/tray/fixtures/cli/apps-list*.json         appList
 windows/tray/fixtures/cli/apps-focus.json         appFocus
+windows/tray/fixtures/cli/apps-add-*plan*.json    appAddPlan
+windows/tray/fixtures/cli/apps-update-*.json      appUpdatePlan
 windows/tray/fixtures/cli/health-doctor*.json     doctor
 windows/tray/fixtures/cli/labs-list.json          labsList
 windows/tray/fixtures/cli/logs-*.json             logs

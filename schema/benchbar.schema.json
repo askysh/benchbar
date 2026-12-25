@@ -1578,6 +1578,166 @@
       "description": "One line of benchbar pull --json.",
       "oneOf": [{"$ref": "#/$defs/pullPlan"}, {"$ref": "#/$defs/gateLine"}, {"$ref": "#/$defs/progressLine"}, {"$ref": "#/$defs/stepLine"}, {"$ref": "#/$defs/pullDone"}]
     },
+    "appAddStep": {
+      "type": "object",
+      "description": "One step of the plan of app add, in the order the run takes them.",
+      "properties": {
+        "kind": {"type": "string", "enum": ["clone_required", "clone", "requirements_python", "build", "backup", "install", "restart"]},
+        "name": {"type": "string"},
+        "command": {"type": "string"},
+        "note": {"type": "string"}
+      },
+      "required": ["kind", "name", "command", "note"],
+      "x-doc": ["`benchbar app add URL --dry-run --json`"],
+      "x-since": "0.6"
+    },
+    "appAddSite": {
+      "type": "object",
+      "description": "A target site of app add.",
+      "properties": {"name": {"type": "string"}, "installed": {"type": "boolean"}},
+      "required": ["name", "installed"],
+      "x-doc": ["`benchbar app add URL --dry-run --json`"],
+      "x-since": "0.6"
+    },
+    "appAddRequired": {
+      "type": "object",
+      "description": "An app the hooks.py of an added app requires. source, repo, branch and commit are null for one that nothing resolves or that the bench has.",
+      "properties": {
+        "name": {"type": "string"},
+        "required_by": {"type": "string"},
+        "present": {"type": "boolean"},
+        "resolves": {"type": "boolean"},
+        "source": {"type": ["string", "null"]},
+        "repo": {"type": ["string", "null"]},
+        "branch": {"type": ["string", "null"]},
+        "commit": {"type": ["string", "null"]}
+      },
+      "required": ["name", "required_by", "present", "resolves", "source", "repo", "branch", "commit"],
+      "x-doc": ["`benchbar app add URL --dry-run --json`"],
+      "x-since": "0.6"
+    },
+    "appAddTarget": {
+      "type": "object",
+      "description": "One app of an app add with several apps (apps[]).",
+      "properties": {
+        "app": {"type": "string"},
+        "package": {"type": ["string", "null"]},
+        "target": {"type": "string"},
+        "repo": {"type": ["string", "null"]},
+        "branch": {"type": ["string", "null"]},
+        "branch_source": {"type": ["string", "null"], "enum": ["given", "policy", "remote_default", "present", null]},
+        "commit": {"type": ["string", "null"]},
+        "commit_source": {"type": "string", "enum": ["pin", "branch"]},
+        "present": {"type": "boolean"},
+        "reachable": {"type": ["boolean", "null"]},
+        "install_on": {"type": "array", "items": {"type": "string"}},
+        "sites": {"type": "array", "items": {"$ref": "#/$defs/appAddSite"}},
+        "required_apps": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["app", "package", "target", "repo", "branch", "branch_source", "commit", "commit_source", "present", "reachable", "install_on", "sites", "required_apps"],
+      "x-doc": ["`benchbar app add URL --dry-run --json`"],
+      "x-since": "0.8"
+    },
+    "appAddPlan": {
+      "type": "object",
+      "description": "benchbar app add NAME|URL ... --dry-run --json. The top fields are those of the first app; apps is there only when several were given.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench": {"type": "string"},
+        "profile": {"type": "string"},
+        "target": {"type": "string"},
+        "app": {"type": "string"},
+        "package": {"type": ["string", "null"]},
+        "repo": {"type": ["string", "null"], "description": "null for an app of the bench that has no git remote"},
+        "branch": {"type": ["string", "null"]},
+        "commit": {"type": ["string", "null"]},
+        "commit_source": {"type": "string", "enum": ["pin", "branch"], "x-since": "0.8"},
+        "branch_source": {"type": ["string", "null"], "enum": ["given", "policy", "remote_default", "present", null]},
+        "present": {"type": "boolean"},
+        "reachable": {"type": ["boolean", "null"]},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/appAddTarget"}, "x-since": "0.8", "x-conditional": true},
+        "sites": {"type": "array", "items": {"$ref": "#/$defs/appAddSite"}},
+        "sites_error": {"type": ["string", "null"]},
+        "required_apps": {"type": "array", "items": {"$ref": "#/$defs/appAddRequired"}},
+        "missing_required": {"type": "array", "items": {"type": "string"}},
+        "order": {"type": "array", "items": {"type": "string"}, "x-since": "0.8"},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/appAddStep"}},
+        "errors": {"type": "array", "items": {"type": "string"}},
+        "changes": {"type": "boolean"},
+        "can_apply": {"type": "boolean"},
+        "reason": {"type": ["string", "null"], "x-since": "0.8"},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "bench", "profile", "target", "app", "package", "repo", "branch", "commit", "branch_source", "present", "reachable", "sites", "sites_error", "required_apps", "missing_required", "steps", "errors", "changes", "can_apply", "token"],
+      "x-doc": ["`benchbar app add URL --dry-run --json`"],
+      "x-since": "0.6"
+    },
+    "appUpdateCommit": {
+      "type": "object",
+      "description": "One commit an app update takes, with its short hash.",
+      "properties": {"sha": {"type": "string"}, "subject": {"type": "string"}},
+      "required": ["sha", "subject"],
+      "x-doc": ["`benchbar app update NAME --dry-run --json`"]
+    },
+    "appUpdateStep": {
+      "type": "object",
+      "description": "One step of the plan of app update.",
+      "properties": {
+        "name": {"type": "string"},
+        "command": {"type": "string"},
+        "kind": {"type": "string", "enum": ["backup", "fast_forward", "requirements_python", "requirements_node", "migrate", "build", "restart"], "x-since": "0.8"},
+        "target": {"type": "string", "x-since": "0.8", "description": "a site, the app, or empty"}
+      },
+      "required": ["name", "command"],
+      "x-doc": ["`benchbar app update NAME --dry-run --json`"]
+    },
+    "appPendingRecord": {
+      "type": "object",
+      "description": "The record of an app update that stopped part way, as its file holds it: a pendingOperation of status with its schema_version and started_at.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "op": {"const": "app_update"},
+        "app": {"type": "string"},
+        "branch": {"type": "string"},
+        "from": {"type": "string"},
+        "to": {"type": "string"},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/pendingStep"}},
+        "failed_step": {"type": ["string", "null"]},
+        "reason": {"type": ["string", "null"]},
+        "url": {"type": "null", "x-since": "0.9"},
+        "started_at": {"type": "string"},
+        "updated_at": {"type": "string"}
+      },
+      "required": ["schema_version", "op", "app", "branch", "from", "to", "steps", "failed_step", "reason", "started_at", "updated_at"],
+      "x-doc": ["`benchbar app update NAME --dry-run --json`"],
+      "x-since": "0.8"
+    },
+    "appUpdatePlan": {
+      "type": "object",
+      "description": "benchbar app update NAME --dry-run --json, and the plan line of its run.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench": {"type": "string"},
+        "app": {"type": "string"},
+        "remote": {"type": "string"},
+        "branch": {"type": "string"},
+        "from": {"type": "string"},
+        "to": {"type": "string"},
+        "commits": {"type": "array", "items": {"$ref": "#/$defs/appUpdateCommit"}},
+        "commits_total": {"type": "integer"},
+        "newer_commits": {"type": "integer", "x-since": "0.8"},
+        "pending": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/appPendingRecord"}], "x-since": "0.8"},
+        "sites": {"type": "array", "items": {"type": "string"}},
+        "skip_backup": {"type": "boolean"},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/appUpdateStep"}},
+        "can_apply": {"type": "boolean", "x-since": "0.9"},
+        "token": {"type": ["string", "null"], "x-since": "0.9", "description": "null when there is nothing to do"}
+      },
+      "required": ["schema_version", "bench", "app", "remote", "branch", "from", "to", "commits", "commits_total", "sites", "skip_backup", "steps"],
+      "x-doc": ["`benchbar app update NAME --dry-run --json`"]
+    },
     "document": {
       "type": "object",
       "description": "Any other versioned document of the CLI: the envelope only, until it has a definition of its own.",
