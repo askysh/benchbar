@@ -504,7 +504,8 @@ def cs_dtos(text):
 
 def cs_read_keys(text):
     keys = set()
-    for m in re.finditer(r'JsonRead\.\w+\(\s*[\w.]+\s*,\s*"([^"]+)"', text):
+    # ActivityText.Time is JsonRead.Str and a parse: the times of the activity documents are read through it
+    for m in re.finditer(r'(?:JsonRead\.\w+|ActivityText\.Time)\(\s*[\w.]+\s*,\s*"([^"]+)"', text):
         keys.add(m.group(1))
     for m in re.finditer(r'\b\w+\["([a-z_]+)"\]', text):
         keys.add(m.group(1))

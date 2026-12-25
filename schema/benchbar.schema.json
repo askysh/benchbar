@@ -878,6 +878,157 @@
       "x-doc": ["`benchbar commands --json`"],
       "x-since": "0.8"
     },
+    "runStep": {
+      "type": "object",
+      "description": "A step of a run plan: backup (when one is taken first), then run.",
+      "properties": {
+        "id": {"type": "string", "enum": ["backup", "run"]},
+        "name": {"type": "string"},
+        "touches": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["id", "name", "touches"],
+      "x-doc": ["`benchbar run --json`"],
+      "x-since": "0.9"
+    },
+    "runPlan": {
+      "type": "object",
+      "description": "benchbar run ... --dry-run --json -- COMMAND.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "dry_run": {"const": true},
+        "bench": {"type": "string"},
+        "site": {"type": ["string", "null"], "description": "null for a command that is not run for a site"},
+        "command": {"type": "string"},
+        "args": {"type": "array", "items": {"type": "string"}},
+        "argv": {"type": "array", "items": {"type": "string"}},
+        "summary": {"type": "string"},
+        "changes": {"type": "boolean"},
+        "backup_first": {"type": "boolean"},
+        "timeout_s": {"type": "integer"},
+        "touches": {"type": "array", "items": {"type": "string"}},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/runStep"}},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "errors": {"type": "array", "items": {"type": "string"}},
+        "can_apply": {"type": "boolean"},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "dry_run", "bench", "site", "command", "args", "argv", "summary", "changes", "backup_first", "timeout_s", "touches", "steps", "warnings", "errors", "can_apply", "token"],
+      "x-doc": ["`benchbar run --json`"],
+      "x-since": "0.9"
+    },
+    "runResult": {
+      "description": "benchbar run ... --json -- COMMAND: what the command did, then the done fields. A read and a change print the same fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "site": {"type": ["string", "null"]},
+            "command": {"type": "string"},
+            "args": {"type": "array", "items": {"type": "string"}},
+            "argv": {"type": "array", "items": {"type": "string"}},
+            "token": {"type": ["string", "null"], "description": "null for a read"},
+            "applied": {"type": "boolean"},
+            "ok": {"type": "boolean"},
+            "ran": {"type": "boolean"},
+            "changes": {"type": "boolean"},
+            "command_exit": {"type": ["integer", "null"], "description": "null when the command did not run"},
+            "timed_out": {"type": "boolean"},
+            "timeout_s": {"type": "integer"},
+            "elapsed_s": {"type": "integer"},
+            "backup": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/backup"}]},
+            "output_tail": {"type": ["string", "null"]},
+            "output_truncated": {"type": "boolean"},
+            "log": {"type": ["string", "null"]}
+          },
+          "required": ["schema_version", "bench", "site", "command", "args", "argv", "token", "applied", "ok", "ran", "changes", "command_exit", "timed_out", "timeout_s", "elapsed_s", "backup", "output_tail", "output_truncated", "log"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar run --json`"],
+      "x-since": "0.9"
+    },
+    "runRefusal": {
+      "description": "The done line of a benchbar run that was refused (exit 64), under --jsonl and --for-agent: what may run instead.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {"refused": {"const": true}, "allowed": {"type": "array", "items": {"type": "string"}}},
+          "required": ["refused", "allowed"]
+        },
+        {"$ref": "#/$defs/doneLine"}
+      ],
+      "x-doc": ["`benchbar run --json`"],
+      "x-since": "0.9"
+    },
+    "opStep": {
+      "type": "object",
+      "description": "The step an operation is at, or ended at.",
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "status": {"type": "string", "enum": ["running", "done", "unchanged", "skipped", "warning", "failed"]}
+      },
+      "required": ["id", "name", "status"],
+      "x-doc": ["Operation handles (0.9)"],
+      "x-since": "0.9"
+    },
+    "opProgress": {
+      "type": "object",
+      "description": "The last progress line of the step an operation is at.",
+      "properties": {
+        "label": {"type": "string"},
+        "elapsed": {"type": "integer"},
+        "bytes": {"type": ["integer", "null"]}
+      },
+      "required": ["label", "elapsed", "bytes"],
+      "x-doc": ["Operation handles (0.9)"],
+      "x-since": "0.9"
+    },
+    "opRecord": {
+      "type": "object",
+      "description": "One operation: benchbar op status OP_ID --json, op wait OP_ID --json, an entry of op list --json, and the file ops/OP_ID.json (which never says interrupted).",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "op_id": {"type": "string"},
+        "state": {"type": "string", "enum": ["starting", "running", "done", "failed", "interrupted"]},
+        "command": {"type": ["string", "null"]},
+        "bench": {"type": ["string", "null"]},
+        "site": {"type": ["string", "null"]},
+        "pid": {"type": ["integer", "null"]},
+        "pid_start": {"type": ["string", "null"]},
+        "started_at": {"type": "string"},
+        "updated_at": {"type": "string"},
+        "finished_at": {"type": ["string", "null"]},
+        "step": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/opStep"}]},
+        "progress": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/opProgress"}]},
+        "exit": {"type": ["integer", "null"]},
+        "log": {"type": ["string", "null"]},
+        "output": {"type": ["string", "null"]},
+        "background": {"type": "boolean"},
+        "result": {"$ref": "#/$defs/doneLine", "x-conditional": true, "description": "op status and op wait: the done line of a --background run that ended"},
+        "timed_out": {"const": true, "x-conditional": true, "description": "op wait: --timeout ran out first"}
+      },
+      "required": ["schema_version", "op_id", "state", "command", "bench", "site", "pid", "pid_start", "started_at", "updated_at", "finished_at", "step", "progress", "exit", "log", "output", "background"],
+      "x-doc": ["Operation handles (0.9)"],
+      "x-since": "0.9"
+    },
+    "opList": {
+      "type": "object",
+      "description": "benchbar op list --json, and op status --json without an id: newest first.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "ops": {"type": "array", "items": {"$ref": "#/$defs/opRecord"}}
+      },
+      "required": ["schema_version", "ops"],
+      "x-doc": ["Operation handles (0.9)"],
+      "x-since": "0.9"
+    },
     "document": {
       "type": "object",
       "description": "Any other versioned document of the CLI: the envelope only, until it has a definition of its own.",

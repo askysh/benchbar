@@ -52,6 +52,10 @@ assert any("_COMMON_OUT says exit is string" in x for x in p) and any("_COMMON_O
 PY
   python3 -I "$TMP_DIR/mcpcheck.py" "$ROOT/scripts/json-schema-check.py" || fail "json-schema-check: the MCP output checks (#418)"
 
+  # the live checks as the Linux CLI, beside the ones below (they share nothing: a HOME and mocks of its own)
+  BENCHBAR_TEST_PLATFORM=linux bash "${BASH_SOURCE[0]}" --live-only >"$TMP_DIR/linux.out" 2>&1 &
+  LINUX_PID=$!
+  on_exit 'kill "$LINUX_PID" 2>/dev/null || true'
 fi
 
 # ---- live: one fake bench, every command that prints a document
@@ -68,8 +72,8 @@ live() {
   "$FM" "$@" >"$LIVE/$name" 2>"$LIVE/$name.err" </dev/null
   CODE=$?
   set -e
-  # doctor exits 1 for a failing check and still prints its document
-  [[ "$CODE" == 0 || ( "$def" == doctor* && "$CODE" == 1 ) ]] || fail "benchbar $* exited $CODE: $(cat "$LIVE/$name.err")"
+  # doctor exits 1 for a failing check and still prints its document; a run that is refused exits 64
+  [[ "$CODE" == 0 || ( "$def" == doctor* && "$CODE" == 1 ) || ( "$def" == runRefusal && "$CODE" == 64 ) ]] || fail "benchbar $* exited $CODE: $(cat "$LIVE/$name.err")"
   check live "$def" "$LIVE/$name"
 }
 
@@ -159,6 +163,24 @@ live stats stats.json stats --json --bench-dir "$BENCH"
 assert_eq "True 0.5" "$(jget "$LIVE/stats.json" '"%s %s" % (d["running"], d["resources"]["cpu_percent"])')"
 : >"$MOCK_PROCS"
 
-BENCHBAR_TEST_PLATFORM=linux bash "${BASH_SOURCE[0]}" --live-only
+# benchbar run: a read, the plan of a change and its result (with the backup it takes), and a refusal
+add_listener 13000 222 redis-server
+live runResult run-read.json run --site bbtest.localhost --bench-dir "$BENCH" --json -- list-apps
+live runPlan run-plan.json run --site bbtest.localhost --bench-dir "$BENCH" --dry-run --json -- migrate --skip-failing
+live runPlan run-plan-bench.json run --bench-dir "$BENCH" --dry-run --json -- build
+live runResult run-apply.json run --site bbtest.localhost --bench-dir "$BENCH" --apply "$(jget "$LIVE/run-plan.json" 'd["token"]')" --yes --json -- migrate --skip-failing
+assert_eq "True True" "$(jget "$LIVE/run-apply.json" '"%s %s" % (d["applied"], d["backup"] is not None)')"
+live runRefusal run-refused.jsonl run --bench-dir "$BENCH" --jsonl -- update
+
+# the operations: the list, one of a run in front, and one of a detached run with its done line
+live opList op-list.json op list --json
+assert_eq "run done" "$(jget "$LIVE/op-list.json" '"%s %s" % (d["ops"][0]["command"], d["ops"][0]["state"])')"
+live opRecord op-status.json op status "$(jget "$LIVE/op-list.json" 'd["ops"][0]["op_id"]')" --json
+"$FM" site backup bbtest.localhost --background --yes --json --bench-dir "$BENCH" >"$LIVE/op-launch.json" 2>/dev/null </dev/null || fail "site backup --background"
+live opRecord op-wait.json op wait "$(jget "$LIVE/op-launch.json" 'd["op_id"]')" --timeout 60 --json
+assert_eq "True done" "$(jget "$LIVE/op-wait.json" '"%s %s" % (d["background"], d["result"]["event"])')"
+
+wait "$LINUX_PID" || { cat "$TMP_DIR/linux.out" >&2; fail "the live checks as the Linux CLI"; }
+cat "$TMP_DIR/linux.out"
 
 printf 'test-json-schema: ok\n'

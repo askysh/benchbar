@@ -43,6 +43,11 @@ macos/BenchBarTests/Fixtures/commands.json        commands
 macos/BenchBarTests/Fixtures/history.json         history
 macos/BenchBarTests/Fixtures/lease-list.json      leaseList
 macos/BenchBarTests/Fixtures/logs-*.json          logs
+macos/BenchBarTests/Fixtures/op-list.json         opList
+macos/BenchBarTests/Fixtures/op-status-done.json  opRecord
+macos/BenchBarTests/Fixtures/run-plan.json        runPlan
+macos/BenchBarTests/Fixtures/run-read.json        runResult
+macos/BenchBarTests/Fixtures/run-refused.jsonl    runRefusal
 macos/BenchBarTests/Fixtures/bench-gc-apply.jsonl       document   # one document, not a stream
 macos/BenchBarTests/Fixtures/bench-retire-result.jsonl  document
 macos/BenchBarTests/Fixtures/*.jsonl              streamLine
@@ -71,6 +76,10 @@ windows/tray/fixtures/cli/commands*.json          commands
 windows/tray/fixtures/cli/history.json            history
 windows/tray/fixtures/cli/lease-list.json         leaseList
 windows/tray/fixtures/cli/stats*.json             stats
+windows/tray/fixtures/cli/op-list.json            opList
+windows/tray/fixtures/cli/run-plan.json           runPlan
+windows/tray/fixtures/cli/run-read.json           runResult
+windows/tray/fixtures/cli/envelope-run-refused.jsonl  runRefusal
 windows/tray/fixtures/cli/bench-gc-apply.jsonl       document   # one document, not a stream
 windows/tray/fixtures/cli/bench-retire-result.jsonl  document
 windows/tray/fixtures/cli/*.jsonl                 streamLine

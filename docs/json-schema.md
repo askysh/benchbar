@@ -64,6 +64,8 @@ that an app or the MCP server reads:
 | `doctor`, `doctorCheck`, `doctorPrerequisites` | `doctor --json` and `doctor --prerequisites --json` |
 | `logs`, `stats` | `logs --json` and `stats --json` |
 | `history`, `leaseList` | `history --json` and `lease list --json` |
+| `runPlan`, `runResult`, `runRefusal` | `run ... --json`: the plan, the result, and the `done` line of a refusal |
+| `opList`, `opRecord` | `op list --json`, `op status OP_ID --json` and `op wait OP_ID --json` |
 | `appList`, `appFocus` | `app list --json` and `app focus --json` |
 | `siteList`, `siteBackups`, `siteBackup` | `site list`, `site backups` and `site backup` |
 | `profileList`, `profileShow` | `profile list --json` and `profile show NAME --json` |

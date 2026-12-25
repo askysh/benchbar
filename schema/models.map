@@ -56,6 +56,12 @@ swift macos/BenchBar/CLI/ActivityModels.swift LogChunk logs
 swift macos/BenchBar/CLI/CommandCatalog.swift CommandCatalog commands
 swift macos/BenchBar/CLI/CommandCatalog.swift Entry commandEntry
 swift macos/BenchBar/CLI/CommandCatalog.swift FlagName commandFlag
+swift macos/BenchBar/CLI/RunModels.swift RunPlan runPlan
+swift macos/BenchBar/CLI/RunModels.swift RunPlan.Step runStep
+swift macos/BenchBar/CLI/RunModels.swift RunOutcome runResult
+swift macos/BenchBar/CLI/RunModels.swift OpRecord opRecord
+swift macos/BenchBar/CLI/RunModels.swift OpRecord.Named opStep opProgress
+swift macos/BenchBar/CLI/RunModels.swift OpList opList
 swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalRequest approval
 swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalList approvalsList
 
@@ -82,10 +88,12 @@ csread windows/tray/Tray.Core/Health/Prerequisites.cs doctorPrerequisites prereq
 csread windows/tray/Tray.Core/Cli/ResultEnvelope.cs doneFields doneLine
 csread windows/tray/Tray.Core/Approvals/ApprovalModels.cs approvalsList approval
 csread windows/tray/Tray.Core/Cli/CommandCatalogue.cs commands
+csread windows/tray/Tray.Core/Activity/ActivityModels.cs leaseList history opList stats runPlan runResult
 csread windows/tray/Tray.Core/Profiles/ProfileEditModels.cs profileShow profileEdit profileRefresh
 
 swiftread macos/BenchBar/CLI/Models.swift planLine repairStepLine doneLine
 swiftread macos/BenchBar/CLI/InstallEvents.swift planLine stepLine progressLine doneLine
+swiftread macos/BenchBar/CLI/RunModels.swift runRefusal
 swiftread macos/BenchBar/CLI/CLIClient+Share.swift stepLine repairStepLine progressLine doneLine
 
 # the functions of mcp.py that read CLI output, then after | the ones that parse JSON of their own or mix it with the CLI's (state_dir: the environment and its own
@@ -147,12 +155,10 @@ skip macos/BenchBar/CLI/CommandCatalog.swift CommandCatalog.Command built from E
 skip macos/BenchBar/CLI/Models.swift RedisServices status.redis is inline in the status definition, with no definition of its own
 skip macos/BenchBar/CLI/Models.swift RedisServices.Server status.redis is inline in the status definition, with no definition of its own
 skipfile macos/BenchBar/CLI/PullPlan.swift no definition yet: pull plan and pull done
-skipfile macos/BenchBar/CLI/RunModels.swift no definition yet: run plan, run result and op records
 skipfile macos/BenchBar/CLI/ServiceInstallPlan.swift no definition yet: service install plan
 skipfile macos/BenchBar/CLI/SiteMovePlan.swift no definition yet: site move plan
 skipfile macos/BenchBar/CLI/SnapshotModels.swift no definition yet: snapshots and rollback
 skipfile macos/BenchBar/CLI/TidyModels.swift no definition yet: bench gc, orphan databases and tidy plan
-skipfile windows/tray/Tray.Core/Activity/ActivityModels.cs no definition yet: op list, run plan and run result (history, lease list and stats are read here too)
 skipfile windows/tray/Tray.Core/Activity/SnapshotModels.cs no definition yet: snapshots and rollback
 skipfile windows/tray/Tray.Core/Share/ShareGuestModel.cs no definition yet: share join and joined
 skipfile windows/tray/Tray.Core/Share/ShareGuestModels.cs no definition yet: share join and joined

@@ -106,8 +106,8 @@ The result (the done fields as everywhere, plus):
 | `log` | the run log, with all of the output |
 
 A refusal (not on the list, a flag it does not take) exits 64. Under
-`--jsonl` and `--for-agent` it is a `done` line with `error` and `allowed`,
-the list of commands; under `--json` it is text on stderr.
+`--jsonl` and `--for-agent` it is a `done` line with `error`, `refused` (true)
+and `allowed`, the list of commands; under `--json` it is text on stderr.
 
 ## Operation handles (0.9)
 
