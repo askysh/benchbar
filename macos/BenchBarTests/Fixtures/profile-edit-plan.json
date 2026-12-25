@@ -1,0 +1,10 @@
+{"schema_version":1,"name":"acme","target":"acme","file":"/Users/you/.config/benchbar/profiles/acme.toml",
+ "creates":false,"base":"v15-lts",
+ "changes":[{"key":"schema","from":"1","to":"3"},{"key":"site","from":"","to":"acme.localhost"},{"key":"node","from":"","to":"26"},{"key":"apps.acme.commit","from":"0123abc","to":""}],
+ "apps":[{"name":"erpnext","repo":"https://github.com/frappe/erpnext","branch":"version-15","change":"unchanged","from_repo":null,"from_branch":null},
+         {"name":"acme","repo":"git@github.com:acme/acme.git","branch":"develop","change":"changed","from_repo":null,"from_branch":"main"},
+         {"name":"scratch","repo":"https://github.com/acme/scratch","branch":"main","change":"dropped","from_repo":null,"from_branch":null},
+         {"name":"hrms","repo":"https://github.com/frappe/hrms","branch":"version-15","change":"added","from_repo":null,"from_branch":null}],
+ "runs_code_from":["github.com/acme","github.com/frappe"],"new_owners":["github.com/acme"],"comments_dropped":true,
+ "warnings":["node and python make this a schema 3 file: a benchbar before 0.9.1 refuses it, so update benchbar on every computer that shares it","a comment that belongs to a line that goes is dropped with it"],
+ "unchanged":false,"digest":"ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd4"}

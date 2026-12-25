@@ -1,0 +1,6 @@
+{"schema_version":1,"name":"acme","target":"acme","file":"/Users/you/.config/benchbar/profiles/acme.toml",
+ "creates":false,"base":"v15-lts","changes":[],
+ "apps":[{"name":"erpnext","repo":"https://github.com/frappe/erpnext","branch":"version-15","change":"unchanged","from_repo":null,"from_branch":null},
+         {"name":"acme","repo":"git@github.com:acme/acme.git","branch":"main","change":"unchanged","from_repo":null,"from_branch":null},
+         {"name":"scratch","repo":"https://github.com/acme/scratch","branch":"main","change":"unchanged","from_repo":null,"from_branch":null}],
+ "runs_code_from":[],"new_owners":[],"comments_dropped":false,"warnings":[],"unchanged":true,"digest":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee5"}

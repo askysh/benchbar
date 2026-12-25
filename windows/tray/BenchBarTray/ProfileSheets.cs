@@ -15,13 +15,16 @@ internal abstract class SheetWindow : Window
 {
     private readonly StackPanel _fixed = new();
     private readonly StackPanel _dynamic = new();
+    private readonly StackPanel _foot = new();
+    private StackPanel _target;
     private readonly StackPanel _bar = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
     private readonly List<string> _lines = [];
     private readonly List<string> _buttons = [];
     private Func<bool> _busy = () => false;
 
-    protected SheetWindow(string title, string explanation, ResolvedTheme theme, Window? owner, double width = 600)
+    protected SheetWindow(string title, string explanation, ResolvedTheme theme, Window? owner, double width = 600, double scrollHeight = 620)
     {
+        _target = _dynamic;
         Title = title;
         Width = width;
         MaxHeight = 780;
@@ -41,9 +44,12 @@ internal abstract class SheetWindow : Window
         var grid = new Grid { Margin = new Thickness(24) };
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var scroll = new ScrollViewer { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 620 };
-        Grid.SetRow(_bar, 1);
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var scroll = new ScrollViewer { Content = column, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = scrollHeight };
+        Grid.SetRow(_foot, 1);
+        Grid.SetRow(_bar, 2);
         grid.Children.Add(scroll);
+        grid.Children.Add(_foot);
         grid.Children.Add(_bar);
         Content = grid;
         Closing += (_, e) =>
@@ -81,19 +87,32 @@ internal abstract class SheetWindow : Window
     protected void Redraw(Action draw)
     {
         _dynamic.Children.Clear();
+        _foot.Children.Clear();
         _bar.Children.Clear();
         _lines.Clear();
         _buttons.Clear();
         draw();
     }
 
-    protected void Add(UIElement element) => _dynamic.Children.Add(element);
+    /// <summary>What <paramref name="draw"/> adds goes between the scrolled part and the buttons: a long form never hides it.</summary>
+    protected void InFoot(Action draw)
+    {
+        _target = _foot;
+        _foot.Margin = new Thickness(0, 10, 0, 0);
+        try { draw(); }
+        finally { _target = _dynamic; }
+    }
+
+    /// <summary>The lines of the foot, in order (for tests).</summary>
+    internal IReadOnlyList<string> FootLines => _foot.Children.OfType<TextBlock>().Select(t => t.Text).ToArray();
+
+    protected void Add(UIElement element) => _target.Children.Add(element);
 
     protected TextBlock Line(string text, double size = 13, double opacity = 1, Brush? brush = null, Thickness? margin = null)
     {
         var block = Ui.Text(text, size, null, opacity, margin ?? new Thickness(0, 0, 0, 6));
         if (brush is not null) block.Foreground = brush;
-        _dynamic.Children.Add(block);
+        Add(block);
         _lines.Add(text);
         return block;
     }
@@ -112,14 +131,15 @@ internal abstract class SheetWindow : Window
     protected void Busy(string text)
     {
         Line(text, 14, 0.85);
-        _dynamic.Children.Add(new ProgressBar { IsIndeterminate = true, Height = 4, Margin = new Thickness(0, 0, 0, 8) });
+        Add(new ProgressBar { IsIndeterminate = true, Height = 4, Margin = new Thickness(0, 0, 0, 8) });
     }
 
-    protected void Bar(string label, Action click, bool primary = false, bool enabled = true, bool cancel = false, bool left = false, string? name = null)
+    /// <summary>A button of the bar. The primary one takes Enter, unless <paramref name="isDefault"/> is false: then it only looks like it.</summary>
+    protected void Bar(string label, Action click, bool primary = false, bool enabled = true, bool cancel = false, bool left = false, string? name = null, bool isDefault = true)
     {
         var button = Ui.Button(label, click, name ?? label, primary: primary, minWidth: 0);
         button.IsEnabled = enabled;
-        if (primary && enabled) button.IsDefault = true;
+        if (primary && enabled && isDefault) button.IsDefault = true;
         if (cancel) button.IsCancel = true;
         button.Margin = left ? new Thickness(0, 0, 24, 0) : new Thickness(8, 0, 0, 0);
         _bar.Children.Add(button);

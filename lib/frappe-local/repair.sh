@@ -20,7 +20,7 @@ fl_action_label() {
   # Linux words the actions that name a package manager or the service manager
   if fl_is_linux; then
     case "$1" in
-      node_install) printf 'fnm install %s (the Node of profile %s; an older Node is not removed)' "$FL_NODE_MAJOR" "$FL_PROFILE"; return 0 ;;
+      node_install) printf 'fnm install %s (the Node of profile %s; an older Node is not removed)' "$FL_NODE_MAJOR" "${FL_TEAM_PROFILE:-$FL_PROFILE}"; return 0 ;;
       yarn_install) printf 'install yarn under Node %s (npm install -g yarn@%s)' "$FL_NODE_MAJOR" "$FL_PIN_YARN"; return 0 ;;
       wkhtmltopdf_install) printf 'install the patched wkhtmltopdf package (apt, sudo)'; return 0 ;;
       write_plist) printf 'write and load the systemd user unit'; return 0 ;;
@@ -28,12 +28,16 @@ fl_action_label() {
   fi
   case "$1" in
     python_leaves) printf 'mark %s as user-installed' "$FL_PYTHON_FORMULA" ;;
-    node_install) printf 'brew install %s (the Node of profile %s; an older node formula is not removed)' "$FL_NODE_FORMULA" "$FL_PROFILE" ;;
+    node_install) printf 'brew install %s (the Node of profile %s; an older node formula is not removed)' "$FL_NODE_FORMULA" "${FL_TEAM_PROFILE:-$FL_PROFILE}" ;;
     yarn_install) printf 'install yarn under %s (npm install -g yarn@%s)' "$FL_NODE_FORMULA" "$FL_PIN_YARN" ;;
     uv_install) printf 'brew install uv (bench makes the env and installs apps with it)' ;;
     honcho_install) printf 'install honcho into the bench env' ;;
     honcho_setuptools) printf "install setuptools into honcho's venv" ;;
-    env_rebuild) printf 'rebuild the bench env (old env moved aside)' ;;
+    env_rebuild)
+      if fl_env_python_missing; then
+        if fl_is_linux; then printf 'uv python install %s, then ' "${FL_PYTHON_BIN_NAME#python}"; else printf 'brew install %s, then ' "$FL_PYTHON_FORMULA"; fi
+      fi
+      printf 'rebuild the bench env (old env moved aside)' ;;
     env_setuptools) printf "install 'setuptools<70' into the bench env (pkg_resources for Frappe v15)" ;;
     node_requirements) printf 'bench setup requirements --node' ;;
     build) printf 'bench build' ;;
@@ -105,6 +109,13 @@ act_honcho_setuptools() {
   fi
 }
 
+# fl_env_python_missing: the profile's Python is nowhere yet and can be installed without sudo, by uv on
+# Linux and Homebrew on a Mac (a profile that moved, or profile edit --set python=3.N)
+fl_env_python_missing() {
+  [[ ! -x "$(fl_python_bin)" ]] || return 1
+  if fl_is_linux; then command -v uv >/dev/null 2>&1; else command -v brew >/dev/null 2>&1; fi
+}
+
 # The env is rebuilt with the profile's Python. Two refusals come first: a
 # profile that is only the default (no profile matches this bench's Frappe,
 # so its Python is a guess) and a running bench (its processes run from the
@@ -126,12 +137,13 @@ act_env_rebuild() {
     return 1
   fi
   py="$(fl_python_bin)"
-  # Linux: the profile's Python comes from uv, which can fetch it now (no sudo)
-  if fl_is_linux && [[ ! -x "$py" ]] && command -v uv >/dev/null 2>&1; then
-    fl_run_long "uv python install ${FL_PYTHON_BIN_NAME#python}" uv python install "${FL_PYTHON_BIN_NAME#python}" || return 1
+  if fl_env_python_missing; then
+    if fl_is_linux; then fl_run_long "uv python install ${FL_PYTHON_BIN_NAME#python}" uv python install "${FL_PYTHON_BIN_NAME#python}" || return 1
+    else fl_run_long "brew install ${FL_PYTHON_FORMULA}" brew install "$FL_PYTHON_FORMULA" || return 1; fi
+    # (a dry run goes on with where it will be)
     py="$(fl_python_bin)"
-  fi
-  [[ -x "$py" ]] || py="$(command -v "$FL_PYTHON_BIN_NAME" || true)"
+    [[ -x "$py" || "${FL_DRY_RUN:-0}" == "1" ]] || py="$(command -v "$FL_PYTHON_BIN_NAME" || true)"
+  elif [[ ! -x "$py" ]]; then py="$(command -v "$FL_PYTHON_BIN_NAME" || true)"; fi
   [[ -n "$py" ]] || { fl_fail "${FL_PYTHON_BIN_NAME} not found; run $(fl_is_linux && printf '00-linux-system-deps.sh' || printf '00-mac-system-deps.sh') first"; return 1; }
   fl_bench_env_exports
   # the rebuild is "bench setup env", which runs "uv venv": with no bench
@@ -165,7 +177,7 @@ act_env_rebuild() {
 }
 
 # The profile's Node formula (a profile that moved to a newer Node, for
-# example v15-lts from node@20 to node@22 before Homebrew disabled node@20).
+# example v15-lts from node@22 to node@24 after Homebrew deprecated node@22).
 # Only an install: the old formula stays for whatever else uses it, and the
 # bench's PATH (shell block, agent plist) puts the profile's first.
 act_node_install() {
@@ -824,7 +836,7 @@ fl_repair_engine() {
   FL_ENGINE_PLAN_TOKEN=""
   if [[ "${FL_ENGINE_TOKEN_KIND:-}" == "repair" ]]; then
     local token_data=""
-    [[ -z "$token_actions" ]] || token_data="$(printf 'repair\n%s\n%s\n%s\n%s\n' "$FL_BENCH_DIR" "$FL_SITE" "$FL_PROFILE" "$token_actions")"
+    [[ -z "$token_actions" ]] || token_data="$(printf 'repair\n%s\n%s\n%s\n%s\n%s\n%s\n' "$FL_BENCH_DIR" "$FL_SITE" "$FL_PROFILE" "$FL_PYTHON_FORMULA" "$FL_NODE_FORMULA" "$token_actions")"
     fl_plan_apply_check "$token_data" "repair" "benchbar repair --dry-run --json --bench-dir ${FL_BENCH_DIR}"
     [[ -z "$token_data" ]] || fl_plan_token_v FL_ENGINE_PLAN_TOKEN "$token_data"
   fi

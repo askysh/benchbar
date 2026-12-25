@@ -166,28 +166,28 @@ assert_contains "$OUT" "unchanged:"
 assert_calls_not_contain '^brew services stop redis'
 
 # python formula marked as installed on request
-printf 'node@22\n' >"$MOCK_BREW_LEAVES"
+printf 'node@24\n' >"$MOCK_BREW_LEAVES"
 run_fm repair --yes --bench-dir "$BENCH"
 assert_calls_contain '^brew tab --installed-on-request python@3.11$'
 grep -qx 'python@3.11' "$MOCK_BREW_LEAVES" || fail "python must become a leaf"
 
 # ---- a bench set up when v15-lts named node@20: doctor flags the shell
-# block, the agent plist and the Node, repair installs node@22 and yarn
+# block, the agent plist and the Node, repair installs node@24 and yarn
 # under it, re-renders both PATHs, and never removes node@20
 : >"$MOCK_LISTEN"; add_listener 3306 900 mariadbd 127.0.0.1
 OLDCFG="$TMP_DIR/config-node20"; mkdir -p "$OLDCFG"; cp "$FL_CONFIG_DIR"/*.tsv "$OLDCFG/"
-sed_inplace 's/node@22	22/node@20	20/' "$OLDCFG/release-profiles.tsv"
+sed_inplace 's/node@24	24/node@20	20/' "$OLDCFG/release-profiles.tsv"
 grep -q 'node@20' "$OLDCFG/release-profiles.tsv" || fail "test setup: the old profile names node@20"
 MIG="$HOME/mig-bench"; make_fake_bench "$MIG" migsite
 sed_inplace 's/8000/8200/; s/9000/9200/; s/11000/11200/; s/13000/13200/' "$MIG/sites/common_site_config.json"
-# the Mac of that time: node@20 installed with its yarn, no node@22 anywhere
+# the Mac of that time: node@20 installed with its yarn, no node@24 anywhere
 mkdir -p "$MOCK_BREW_PREFIX/opt/node@20/bin"
 printf '#!/usr/bin/env bash\nprintf "v20.18.0\\n"\n' >"$MOCK_BREW_PREFIX/opt/node@20/bin/node"; chmod +x "$MOCK_BREW_PREFIX/opt/node@20/bin/node"
 cp "$ROOT/tests/mocks/npm" "$ROOT/tests/mocks/yarn" "$MOCK_BREW_PREFIX/opt/node@20/bin/"
-mv "$MOCK_BREW_PREFIX/opt/node@22" "$TMP_DIR/node22.aside"
+mv "$MOCK_BREW_PREFIX/opt/node@24" "$TMP_DIR/node24.aside"
 # brew's unversioned node (brew/bin comes before /usr/local/bin on the agent's PATH, so the Mac running this test does not decide)
 cp "$MOCK_BREW_PREFIX/opt/node@20/bin/node" "$MOCK_BREW_PREFIX/bin/node"
-grep -v '^node@22$' "$MOCK_STATE/installed" >"$MOCK_STATE/installed.tmp"; printf 'node@20\n' >>"$MOCK_STATE/installed.tmp"; mv "$MOCK_STATE/installed.tmp" "$MOCK_STATE/installed"
+grep -v '^node@24$' "$MOCK_STATE/installed" >"$MOCK_STATE/installed.tmp"; printf 'node@20\n' >>"$MOCK_STATE/installed.tmp"; mv "$MOCK_STATE/installed.tmp" "$MOCK_STATE/installed"
 FL_CONFIG_DIR="$OLDCFG" run_fm service --yes --make-default --bench-dir "$MIG"
 assert_eq "0" "$CODE" "$OUT"
 grep -q 'opt/node@20/bin' "$HOME/.zshrc" || fail "test setup: the shell block names node@20"
@@ -201,17 +201,17 @@ assert_eq "warn write_plist" "$(printf '%s' "$OUT" | jget - '" ".join(str(x) for
 assert_eq "warn node_install" "$(printf '%s' "$OUT" | jget - '" ".join(str(x) for x in [[c for c in d["checks"] if c["id"] == "toolchain_node"][0]["status"], [c for c in d["checks"] if c["id"] == "toolchain_node"][0]["action"]])')"
 # the formulae check names the move too, with the same action, not the whole system-deps script
 assert_eq "fail node_install" "$(printf '%s' "$OUT" | jget - '" ".join(str(x) for x in [[c for c in d["checks"] if c["id"] == "brew"][0]["status"], [c for c in d["checks"] if c["id"] == "brew"][0]["action"]])')"
-assert_contains "$(printf '%s' "$OUT" | jget - '[c for c in d["checks"] if c["id"] == "brew"][0]["message"]')" "missing formula: node@22 (the profile's Node moved"
-assert_contains "$(printf '%s' "$OUT" | jget - '[c for c in d["checks"] if c["id"] == "toolchain_node"][0]["message"]')" "profile v15-lts expects 22"
+assert_contains "$(printf '%s' "$OUT" | jget - '[c for c in d["checks"] if c["id"] == "brew"][0]["message"]')" "missing formula: node@24 (the profile's Node moved"
+assert_contains "$(printf '%s' "$OUT" | jget - '[c for c in d["checks"] if c["id"] == "toolchain_node"][0]["message"]')" "profile v15-lts expects 24"
 assert_eq "warn yarn_install" "$(printf '%s' "$OUT" | jget - '" ".join(str(x) for x in [[c for c in d["checks"] if c["id"] == "toolchain_yarn"][0]["status"], [c for c in d["checks"] if c["id"] == "toolchain_yarn"][0]["action"]])')"
 run_fm repair --dry-run --bench-dir "$MIG"
 assert_eq "0" "$CODE" "$OUT"
-assert_contains "$OUT" "brew install node@22 (the Node of profile v15-lts; an older node formula is not removed)"
-assert_contains "$OUT" "install yarn under node@22 (npm install -g yarn@1.22.22)"
+assert_contains "$OUT" "brew install node@24 (the Node of profile v15-lts; an older node formula is not removed)"
+assert_contains "$OUT" "install yarn under node@24 (npm install -g yarn@1.22.22)"
 # a Node install that fails stops the run before the plist and the shell block
 # are rewritten with a PATH that has no node
 reset_calls
-MOCK_BREW_INSTALL_FAIL=node@22 run_fm repair --yes --bench-dir "$MIG"
+MOCK_BREW_INSTALL_FAIL=node@24 run_fm repair --yes --bench-dir "$MIG"
 assert_eq "1" "$CODE" "$OUT"
 assert_contains "$OUT" "stopping: later steps depend on this one"
 assert_calls_not_contain '^npm install -g yarn@1.22.22$'
@@ -220,27 +220,27 @@ grep -q 'opt/node@20/bin' "$HOME/Library/LaunchAgents/com.benchbar.mig-bench.pli
 reset_calls
 run_fm repair --yes --bench-dir "$MIG"
 assert_eq "0" "$CODE" "$OUT"
-assert_calls_contain '^brew install node@22$'
+assert_calls_contain '^brew install node@24$'
 assert_calls_contain '^npm install -g yarn@1.22.22$'
 assert_calls_not_contain '^brew (uninstall|remove)' "(node@20 stays for whatever else uses it)"
-assert_file "$MOCK_BREW_PREFIX/opt/node@22/bin/yarn"
+assert_file "$MOCK_BREW_PREFIX/opt/node@24/bin/yarn"
 assert_file "$MOCK_BREW_PREFIX/opt/node@20/bin/yarn"
-grep -q 'opt/node@22/bin' "$HOME/.zshrc" || fail "the shell block must name node@22 after repair"
+grep -q 'opt/node@24/bin' "$HOME/.zshrc" || fail "the shell block must name node@24 after repair"
 ! grep -q 'opt/node@20/bin' "$HOME/.zshrc" || fail "the shell block must no longer name node@20"
-grep -q 'opt/node@22/bin' "$HOME/Library/LaunchAgents/com.benchbar.mig-bench.plist" || fail "the plist PATH must name node@22 after repair"
+grep -q 'opt/node@24/bin' "$HOME/Library/LaunchAgents/com.benchbar.mig-bench.plist" || fail "the plist PATH must name node@24 after repair"
 run_fm doctor --bench-dir "$MIG"
 assert_eq "0" "$CODE" "$OUT"
-assert_contains "$OUT" "[OK] Node: Node 22.0.0 at ${MOCK_BREW_PREFIX}/opt/node@22/bin/node, profile v15-lts expects 22"
-assert_contains "$OUT" "[OK] yarn: yarn 1.22.22 at ${MOCK_BREW_PREFIX}/opt/node@22/bin/yarn"
-# brew knows node@22 but its node is gone (a damaged keg): reinstall, not install
-mv "$MOCK_BREW_PREFIX/opt/node@22" "$TMP_DIR/node22.damaged"
+assert_contains "$OUT" "[OK] Node: Node 24.0.0 at ${MOCK_BREW_PREFIX}/opt/node@24/bin/node, profile v15-lts expects 24"
+assert_contains "$OUT" "[OK] yarn: yarn 1.22.22 at ${MOCK_BREW_PREFIX}/opt/node@24/bin/yarn"
+# brew knows node@24 but its node is gone (a damaged keg): reinstall, not install
+mv "$MOCK_BREW_PREFIX/opt/node@24" "$TMP_DIR/node24.damaged"
 reset_calls
 run_fm repair --yes --bench-dir "$MIG"
 assert_eq "0" "$CODE" "$OUT"
-assert_calls_contain '^brew reinstall node@22$'
-assert_calls_not_contain '^brew install node@22$'
-assert_file "$MOCK_BREW_PREFIX/opt/node@22/bin/node"
-rm -rf "$TMP_DIR/node22.damaged"
+assert_calls_contain '^brew reinstall node@24$'
+assert_calls_not_contain '^brew install node@24$'
+assert_file "$MOCK_BREW_PREFIX/opt/node@24/bin/node"
+rm -rf "$TMP_DIR/node24.damaged"
 # a second repair changes nothing
 reset_calls
 run_fm repair --yes --bench-dir "$MIG"
@@ -248,7 +248,7 @@ assert_eq "0" "$CODE" "$OUT"
 assert_contains "$OUT" "unchanged:"
 assert_not_contains "$OUT" "to update"
 assert_calls_not_contain '^(brew install|npm install)'
-rm -rf "$MOCK_BREW_PREFIX/opt/node@22"; mv "$TMP_DIR/node22.aside" "$MOCK_BREW_PREFIX/opt/node@22"; rm -f "$MOCK_BREW_PREFIX/bin/node"
+rm -rf "$MOCK_BREW_PREFIX/opt/node@24"; mv "$TMP_DIR/node24.aside" "$MOCK_BREW_PREFIX/opt/node@24"; rm -f "$MOCK_BREW_PREFIX/bin/node"
 run_fm service --yes --make-default --bench-dir "$BENCH"; assert_eq "0" "$CODE" "$OUT"
 
 # ---- env_setuptools: a v15 env without pkg_resources is flagged and repaired
@@ -327,11 +327,12 @@ assert_contains "$OUT" "bind=1"
 assert_contains "$OUT" "utf8=1"
 printf 'old\n' >"$TMP_DIR/prof.toml"; printf 'new\n' >"$TMP_DIR/prof.new"
 OUT="$(cd "$ROOT" && bash -c 'set -u; SCRIPT_DIR="$PWD"; . lib/frappe-local/ui.sh; . lib/frappe-local/run.sh; . lib/frappe-local/templates.sh; . lib/frappe-local/state.sh; . lib/frappe-local/profiles.sh
-  TARGET="$1"; cp() { local last; for last in "$@"; do :; done; [[ "$last" != "$TARGET" ]] || return 1; command cp "$@"; }   # only the final write fails
+  TARGET="$1"; mv() { local last; for last in "$@"; do :; done; [[ "$last" != "$TARGET" ]] || return 1; command mv "$@"; }   # only the final write (a rename) fails
   FL_ASSUME_YES=1 fl_write_reviewed "$1" "$2" "the profile"; printf "code=%s\n" "$?"' x "$TMP_DIR/prof.toml" "$TMP_DIR/prof.new" 2>&1)"
 assert_contains "$OUT" "code=1"
 assert_contains "$OUT" "could not write $TMP_DIR/prof.toml; it is as it was"
 assert_not_contains "$OUT" "[OK] wrote"
 assert_eq "old" "$(cat "$TMP_DIR/prof.toml")"
+[[ -z "$(find "$TMP_DIR" -maxdepth 1 -name 'prof.toml.new.*')" ]] || fail "a write that failed left its temp file"
 
 printf 'test-repair: ok\n'

@@ -18,9 +18,9 @@
 set -euo pipefail
 
 SHELLCHECK_VERSION=0.11.0
-XCODEGEN_VERSION=2.47.0
+XCODEGEN_VERSION=2.49.1
 ACTIONLINT_VERSION=1.7.12
-ZIZMOR_VERSION=1.32.0
+ZIZMOR_VERSION=1.33.1
 
 die() { printf 'ci-install-tool: %s\n' "$1" >&2; exit 1; }
 
@@ -61,7 +61,7 @@ pin_for() {
       # the executable finds its setting presets relative to itself
       VERSION="$XCODEGEN_VERSION"; EXT=zip; BIN="xcodegen/bin/xcodegen"
       URL="https://github.com/yonaskolb/XcodeGen/releases/download/${VERSION}/xcodegen.zip"
-      SUM=6ef12a3ef5327c2c713397f46d9160550f8b1cdc5c925cd884d65c77c9f696cd
+      SUM=85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
       case "$plat" in darwin-*) ;; *) die "xcodegen is pinned for macOS only" ;; esac ;;
     actionlint)
       VERSION="$ACTIONLINT_VERSION"; EXT=tar.gz; BIN="actionlint"
@@ -76,10 +76,10 @@ pin_for() {
       VERSION="$ZIZMOR_VERSION"; EXT=tar.gz; BIN="zizmor"
       base="https://github.com/zizmorcore/zizmor/releases/download/v${VERSION}/zizmor"
       case "$plat" in
-        linux-x86_64) URL="${base}-x86_64-unknown-linux-gnu.tar.gz"; SUM=bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b ;;
-        linux-aarch64) URL="${base}-aarch64-unknown-linux-gnu.tar.gz"; SUM=cb152b207f815116d7fa1c1ee4614f61578803351395052908095e79adfd9fd0 ;;
-        darwin-aarch64) URL="${base}-aarch64-apple-darwin.tar.gz"; SUM=6efed18c4539a663fd3c851a2be9533fd8456c4e646d9416206da059154a0d3c ;;
-        darwin-x86_64) URL="${base}-x86_64-apple-darwin.tar.gz"; SUM=6983143c719ada6845a69cc4dd2bacc215f971662fecd8bbd2678388e5ce5969 ;;
+        linux-x86_64) URL="${base}-x86_64-unknown-linux-gnu.tar.gz"; SUM=3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43 ;;
+        linux-aarch64) URL="${base}-aarch64-unknown-linux-gnu.tar.gz"; SUM=aa487c792a7cbbe86e4f8dccd3b66de33b3b51813c090aaa0842d7ea08a3fc35 ;;
+        darwin-aarch64) URL="${base}-aarch64-apple-darwin.tar.gz"; SUM=68516d45723aac36e9c87c47d56e8418009fcb919c6ceb44514d85b9d0c1c011 ;;
+        darwin-x86_64) URL="${base}-x86_64-apple-darwin.tar.gz"; SUM=8b609d38243c6dd6ddd29bf93d02d886eb507383fe4735b1cde73e66e4de4f29 ;;
       esac ;;
   esac
 }

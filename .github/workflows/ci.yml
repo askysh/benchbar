@@ -138,6 +138,17 @@ jobs:
           cat "$RUNNER_TEMP/plan.out"
           cat "$RUNNER_TEMP/plan.out" >>"$GITHUB_OUTPUT"
 
+      # "benchbar profile refresh" takes the table of built in profiles from main only when its
+      # revision went up. Here, because this job has the history and the tags: a test shard has
+      # neither. Against the last release, and in a pull request against the branch it goes to
+      # (a second fix on main may not reuse the number of the first).
+      - name: Revisions of the built in profiles (scripts/check-profile-revisions.sh)
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          bash scripts/check-profile-revisions.sh --require
+          if [[ -n "$BASE_REF" ]]; then bash scripts/check-profile-revisions.sh "origin/$BASE_REF"; fi
+
   # The shards are a matrix the plan sizes (an empty one skips the job as a
   # whole). Every leg runs its shard of the tests: run-tests.sh SHARD=I/N,
   # PARALLEL at a time, the tests named in ONLY_TESTS or all of them, minus
@@ -271,11 +282,12 @@ jobs:
           STRICT_FLAKY: ${{ (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/next-release')) && '1' || '' }}
           # the pin tests run every scenario; only a pull request whose plan says so runs the smoke ones (scripts/ci-plan.sh)
           PIN_SMOKE: ${{ needs.changes.outputs.pin_smoke }}
+        run: |
           # bash 3.2.57 by its digest, not only its tag: a tag can be moved.
           # The digest is of the multi-architecture index of the official
-          # image; a new base image is a change to this line.
-          BASH32_IMAGE: bash:3.2.57@sha256:2556c2da19c32c1614d318645c73a7bf64d38be21cf69e98e3ca51f053983719
-        run: |
+          # image. It is in a Dockerfile so that Dependabot can move it.
+          BASH32_IMAGE="$(sed -n 's/^FROM //p' .github/tool-pins/Dockerfile)"
+          case "$BASH32_IMAGE" in bash:3.2.*@sha256:*) ;; *) echo "::error::no bash 3.2 image by digest in .github/tool-pins/Dockerfile"; exit 1 ;; esac
           for attempt in 1 2 3; do docker pull -q "$BASH32_IMAGE" >/dev/null && break; [ "$attempt" = 3 ] && exit 1; sleep 5; done
           # A flaky test is an annotation and a row in the job summary here too: run-tests.sh
           # prints the "::warning" line only when it sees GITHUB_ACTIONS, and writes the row
@@ -525,7 +537,7 @@ jobs:
       # modules. A new advisory fails this job: bump Go (go.mod) or x/sys.
       - name: govulncheck
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
           GOOS=windows "$(go env GOPATH)/bin/govulncheck" ./...
 
       - name: Build windows/amd64 and windows/arm64

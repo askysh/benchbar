@@ -73,7 +73,8 @@ macos_paths='^(lib/frappe-local/(platform|launchd|lan-guard|mariadb|sudo|wkhtmlt
 app_paths='^(macos/.*|examples/.*|scripts/(macos-[a-z-]+|release-local|app-[a-z-]+|ci-annotate|ci-install-tool)\.sh|scripts/app-[a-z-]+\.py)$'
 shim_paths='^(windows/shim/.*|lib/frappe-local/commands\.sh)$'
 pin_paths='^tests/(test-[a-z0-9-]+-pin\.sh|golden/.*|lib/pin\.(sh|sed))$'
-ci_paths='^(\.github/workflows/ci\.yml|scripts/ci-plan\.sh)$'
+# (the Dockerfile names the image the bash 3.2 leg runs on)
+ci_paths='^(\.github/workflows/ci\.yml|\.github/tool-pins/Dockerfile|scripts/ci-plan\.sh)$'
 docs_paths='^(docs/.*|site/.*|.*\.md|LICENSE)$'
 
 out() { printf '%s=%s\n' "$1" "$2"; }
@@ -97,7 +98,7 @@ if [[ "$files_given" == 0 ]]; then
   case "$BASE_SHA" in
     "" | 0000000000000000000000000000000000000000) ;;
     *) if git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
-         files="$(git diff --name-only "$BASE_SHA" HEAD | tr '\n' ' ')"; files_known=1
+         files="$(git diff --no-renames --name-only "$BASE_SHA" HEAD | tr '\n' ' ')"; files_known=1
        fi ;;
   esac
 else

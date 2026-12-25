@@ -48,6 +48,8 @@ macOS version. A row that says "macOS" does not work on Linux.
 | Sites: add, list, default, hosts | Adds a site, lists them, sets the default and writes the hosts lines. | 0.4.0 | macOS; Linux 0.8.0 | [site](reference/cli/site.md) |
 | Apps | `app add`, `app install` and `app update` add, install and update apps from the app registry or any git URL, with a changelog before each update. | 0.5.0 | macOS; Linux 0.8.0 | [Apps](guides/apps.md) |
 | Team profiles and lockfile | A profile (`profile import`, `profile subscribe`) sets up a bench with your team's apps and branches. `lock write` and `lock apply` keep every bench the same through `benchbar.toml`. | 0.5.0 | macOS; Linux 0.8.0 | [Teams](guides/teams.md) |
+| Edit a team profile | `profile edit` changes a profile of your own, or writes a new one from any profile with `--as`: base, Node, Python, site, branches and apps, with a review first. | 0.9.1 | macOS, Linux, Windows | [Teams](guides/teams.md#changing-a-profile) |
+| Newer built in profiles | `profile refresh` and `install` get newer Python, Node and MariaDB versions for the built in profiles without a new BenchBar. `doctor --fetch` says when there are any. | 0.9.1 | macOS, Linux, Windows | [Teams](guides/teams.md#newer-versions-for-the-built-in-profiles) |
 | `pull` | Copies a production site over SSH into a new local site, with email muted and the scheduler paused. | 0.5.0 | macOS; Linux 0.8.0 | [Teams](guides/teams.md) |
 | `scan` and `register` | `scan` finds benches in a folder without changing anything. `register` remembers the ones you pick. | 0.5.7 | macOS; Linux 0.8.0 | [scan](reference/cli/scan.md) |
 | `console` and `db` | A Python console and the site's database shell. | 0.5.8 | macOS; Linux 0.8.0 | [console](reference/cli/other.md#console), [db](reference/cli/other.md#db) |
@@ -96,7 +98,7 @@ JSON. See [The menu bar app](app.md).
 | Backups | Backs up a site, with or without files, and drops one after a backup. | 0.5.8 | macOS | [The BenchBar window](app.md#the-benchbar-window) |
 | CPU and memory charts | The last ten minutes of a running bench. | 0.5.8 | macOS | [Energy](app.md#energy) |
 | URL scheme | `benchbar://` links for Raycast, Shortcuts and your own scripts. | 0.5.8 | macOS | [URL scheme](reference/url-scheme.md) |
-| Team Profiles | Imports and subscribes to profiles. | 0.6.0 | macOS | [The BenchBar window](app.md#the-benchbar-window) |
+| Team Profiles | Imports, subscribes to, edits and customizes profiles, and checks for updates to the built in ones (editing and updates since 0.9.1). | 0.6.0 | macOS | [The BenchBar window](app.md#the-benchbar-window) |
 | Updates | Checks once a day, with Update Now. | 0.6.0 | macOS | [Updates](app.md#updates) |
 | First run wizard | Creates or adopts a bench on a Mac that has none. | 0.8.0 | macOS | [A new bench from the app](app.md#a-new-bench-from-the-app) |
 | Open as and Find User | Opens a site as a pinned user from the popover or the window. | 0.8.1 | macOS | [Open as a user](app.md#open-as-a-user) |
@@ -136,6 +138,7 @@ BenchBar for Windows is a beta. The benches run in WSL 2. See
 | Window: Sites, Apps, Health | A page per bench: Overview, Sites (backups, restore, drop), Apps and Health with Repair. | 0.8.1 | Windows | [The BenchBar window](windows-tray.md#the-benchbar-window) |
 | Window: Ports | Port Settings and Setup in a bench's Overview. | 0.8.1 | Windows | [The BenchBar window](windows-tray.md#the-benchbar-window) |
 | Window: Profiles, Find Benches | Team Profiles and Find Benches in the sidebar. | 0.8.1 | Windows | [The BenchBar window](windows-tray.md#the-benchbar-window) |
+| Window: edit a profile | Edit or customize a team profile with a review before the save, and check for newer built in profiles. | 0.9.1 | Windows | [The BenchBar window](windows-tray.md#the-benchbar-window) |
 | Window: Open as | **Allow Open as...** per site, then **Open as...** and Find User open the site in your browser signed in as any enabled user. | 0.9.0 | Windows | [The BenchBar window](windows-tray.md#the-benchbar-window) |
 | Quick Switch | **Quick Switch...** in the tray menu opens a panel that opens a site as Administrator or a pinned user, by digit, arrows or typing. An opt in global shortcut (Settings, default Ctrl+Alt+U, recorder, Reset) opens it from any app. | 0.9.0 | Windows | [The BenchBar window](windows-tray.md#the-benchbar-window) |
 | Window: services only, autostart | **Start Services Only** (the bench's Redis, for a restore or a migrate) and **Stop Services**, and **Start again after Ubuntu restarts** (`autostart`), in the Overview. Offered when the CLI lists them. | 0.9.0 | Windows | [The BenchBar window](windows-tray.md#the-benchbar-window) |

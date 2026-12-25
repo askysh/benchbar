@@ -164,7 +164,9 @@ assert_not_contains "$AUTO" "push -f"
 assert_eq "1" "$(printf '%s\n' "$AUTO" | grep -c 'git push')"
 assert_contains "$AUTO" 'git push origin "refs/tags/v$VERSION"'
 # a tagged version with code in the push fails (it was a notice), a docs push stays one
-assert_contains "$AUTO" 'scripts/docs-only.sh "$BEFORE" "$GITHUB_SHA"'
+# (and so does a push of the table of built in profiles, which profile refresh reads from main)
+assert_contains "$AUTO" 'scripts/docs-only.sh --or-profile-data "$BEFORE" "$GITHUB_SHA"'
+assert_contains "$AUTO" 'scripts/docs-only.sh --or-profile-data "$base" "$GITHUB_SHA"'
 assert_contains "$AUTO" "release PR merged without a version bump?"
 assert_contains "$AUTO" "::error title=Release without a version bump"
 assert_contains "$AUTO" "main is ahead"
@@ -199,6 +201,23 @@ D="$TMP_DIR/docsrepo"
   [[ "$rc" == 1 ]] || { echo "--commit root: rc=$rc" >&2; exit 1; }
   rc=0; bash "$ROOT/scripts/docs-only.sh" --commit nosuch >/dev/null 2>&1 || rc=$?
   [[ "$rc" == 2 ]] || { echo "--commit unknown: rc=$rc" >&2; exit 1; }
+  # a rename counts as both files: code that is moved to a docs name is no docs change
+  g mv lib/x.sh LICENSE; g commit -q -m rename
+  rc=0; out="$(bash "$ROOT/scripts/docs-only.sh" --commit HEAD)" || rc=$?
+  [[ "$rc" == 1 && "$out" == "lib/x.sh" ]] || { echo "code renamed to docs: rc=$rc out=$out" >&2; exit 1; }
+  CODE="$(git rev-parse HEAD)"
+  # the table of built in profiles: no docs, but it may be on main; no other file of config/ may
+  mkdir -p config changelog.d
+  echo a >config/release-profiles.tsv; echo a >changelog.d/1-x.md; g add -A; g commit -q -m data; DATA="$(git rev-parse HEAD)"
+  echo a >config/apps.tsv; echo b >config/release-profiles.tsv; g add -A; g commit -q -m config; OTHER="$(git rev-parse HEAD)"
+  rc=0; out="$(bash "$ROOT/scripts/docs-only.sh" --commit "$DATA")" || rc=$?
+  [[ "$rc" == 1 && "$out" == "config/release-profiles.tsv" ]] || { echo "data as docs: rc=$rc out=$out" >&2; exit 1; }
+  rc=0; out="$(bash "$ROOT/scripts/docs-only.sh" --or-profile-data --commit "$DATA")" || rc=$?
+  [[ "$rc" == 0 && -z "$out" ]] || { echo "data commit refused: rc=$rc out=$out" >&2; exit 1; }
+  rc=0; bash "$ROOT/scripts/docs-only.sh" --or-profile-data "$CODE" "$DATA" >/dev/null || rc=$?
+  [[ "$rc" == 0 ]] || { echo "data range refused: rc=$rc" >&2; exit 1; }
+  rc=0; out="$(bash "$ROOT/scripts/docs-only.sh" --or-profile-data --commit "$OTHER")" || rc=$?
+  [[ "$rc" == 1 && "$out" == "config/apps.tsv" ]] || { echo "another config file: rc=$rc out=$out" >&2; exit 1; }
 ) || fail "scripts/docs-only.sh"
 
 # ---- build provenance (#134): the Mac files are attested by one job that alone
@@ -284,7 +303,7 @@ assert_contains "$(cat "$SCRIPT")" 'BENCHBAR_SKIP_TESTS'
 PROMOTE="$(grep -v '^[[:space:]]*#' "$ROOT/scripts/release-promote.sh")"
 assert_contains "$PROMOTE" 'git merge-base --is-ancestor "$OLD" "$SHA"'
 # the sync of docs only commits: a merge made without a checkout, pushed as a fast forward of next-release
-assert_contains "$PROMOTE" '"$HERE/docs-only.sh" --commit "$c"'
+assert_contains "$PROMOTE" '"$HERE/docs-only.sh" --or-profile-data --commit "$c"'
 assert_contains "$PROMOTE" 'git merge-tree --write-tree'
 assert_contains "$PROMOTE" 'git push "$REMOTE" "${MERGE}:refs/heads/next-release"'
 assert_contains "$PROMOTE" '"$HERE/check-version.sh" --kind "$VERSION")" == final'
@@ -304,5 +323,7 @@ done
 # the release job leans on the gate, the gate on the docs rule
 assert_contains "$(cat "$ROOT/.github/actions/release-prepare/action.yml")" 'scripts/release-ci-gate.sh "$GITHUB_SHA"'
 assert_contains "$(cat "$ROOT/scripts/release-ci-gate.sh")" 'docs-only.sh" --commit'
+# and never takes a profile data commit for docs: CI ran the tests on it, so its own result counts
+assert_not_contains "$(cat "$ROOT/scripts/release-ci-gate.sh")" '--or-profile-data'
 
 printf 'test-release-workflows: ok\n'

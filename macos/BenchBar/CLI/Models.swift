@@ -642,13 +642,15 @@ nonisolated struct ProfileInfo: Codable, Sendable, Equatable, Identifiable {
     var python: String?
     var node: String?
     var mariadb: String?
+    /// 0.9.1: `profile edit` can change the file in place; nil from an older CLI.
+    var editable: Bool?
 
     /// A shadowed file has the same name as the one that wins, so the file is part of the id.
     var id: String { "\(name)\t\(file)" }
     var isTeam: Bool { kind == "team" }
 
     enum CodingKeys: String, CodingKey {
-        case name, kind, source, file, base, label, valid, error, subscription, schema, python, node, mariadb
+        case name, kind, source, file, base, label, valid, error, subscription, schema, python, node, mariadb, editable
         case frappeBranch = "frappe_branch"
         case sourceURL = "source_url"
         case shadowedBy = "shadowed_by"
@@ -667,7 +669,7 @@ nonisolated extension ProfileInfo {
                   valid: c.lenient(.valid, error == nil), error: error, sourceURL: c.lenient(.sourceURL, nil),
                   subscription: c.lenient(.subscription, nil), shadowedBy: c.lenient(.shadowedBy, nil),
                   schema: c.lenient(.schema, nil), python: c.lenient(.python, nil), node: c.lenient(.node, nil),
-                  mariadb: c.lenient(.mariadb, nil))
+                  mariadb: c.lenient(.mariadb, nil), editable: c.lenient(.editable, nil))
     }
 }
 
@@ -697,9 +699,12 @@ nonisolated struct ProfileList: Codable, Sendable, Equatable {
     var profiles: [ProfileInfo]
     /// 0.8; nil from an older CLI.
     var bundles: [AppBundle]?
+    /// 0.9.1: the UTC day (2026-12-24) of the newer built in profiles `profile refresh` stored; nil for the ones BenchBar came with.
+    var dataDate: String?
 
     enum CodingKeys: String, CodingKey {
         case profiles, bundles
+        case dataDate = "data_date"
         case schemaVersion = "schema_version"
     }
 }

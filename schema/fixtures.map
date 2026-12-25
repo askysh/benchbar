@@ -32,6 +32,9 @@ macos/BenchBarTests/Fixtures/doctor-unack.json    document
 macos/BenchBarTests/Fixtures/doctor*.json         doctor
 macos/BenchBarTests/Fixtures/app-list*.json       appList
 macos/BenchBarTests/Fixtures/profile-list*.json   profileList
+macos/BenchBarTests/Fixtures/profile-show*.json   profileShow
+macos/BenchBarTests/Fixtures/profile-edit-plan*.json      profileEdit
+macos/BenchBarTests/Fixtures/profile-refresh-plan*.json   profileRefresh
 macos/BenchBarTests/Fixtures/site-backups.json    siteBackups
 macos/BenchBarTests/Fixtures/site-backup.json     siteBackup
 macos/BenchBarTests/Fixtures/report.json          report
@@ -54,6 +57,9 @@ windows/tray/fixtures/cli/labs-list.json          labsList
 windows/tray/fixtures/cli/logs-*.json             logs
 windows/tray/fixtures/cli/ports-check-*.json      portsCheck
 windows/tray/fixtures/cli/profile-list*.json      profileList
+windows/tray/fixtures/cli/profile-show*.json      profileShow
+windows/tray/fixtures/cli/profile-edit-*.json     profileEdit
+windows/tray/fixtures/cli/profile-refresh-*.json  profileRefresh
 windows/tray/fixtures/cli/sites-backups*.json     siteBackups
 windows/tray/fixtures/cli/sites-backup.json       siteBackup
 windows/tray/fixtures/cli/approvals*.json         approvalsList

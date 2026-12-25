@@ -277,6 +277,18 @@ management. **Team Profiles** creates a profile from a bench, imports or
 subscribes to one, exports, updates, checks access and removes. A Windows
 file path for import or export is converted with `wslpath`.
 
+**Edit...** in a team profile's **Actions** menu changes its base, Node,
+Python, site, description, branches and apps. A built in, imported or
+subscribed profile has **Customize...** instead, which saves your changes as
+a new profile under a name you give. **Review** shows the plan of
+`benchbar.exe profile edit`: its warnings first, then each change, the apps,
+and whose code runs when a bench is set up from the profile. **Save** writes exactly that plan, and
+when the file changed after the review nothing is saved and you review it
+again. No bench changes. **Add Profile > Check for Profile Updates** looks
+for newer versions in the built in profiles without a new release
+(`benchbar.exe profile refresh`), shows what differs and stores it when you
+confirm. With an older CLI in the distro these items are not there.
+
 **Labs** lists the experiments of `benchbar.exe labs list`, one row each,
 with a switch, a warning, the version it came in and what it is. The
 switch runs `benchbar.exe labs on NAME` or `labs off NAME`, the same calls

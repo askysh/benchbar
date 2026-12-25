@@ -96,7 +96,7 @@ fresh_machine() {
 # refused with the reason before anything runs. v16-lts is not one (see below);
 # one whose MariaDB range excludes what apt gives is
 cp -R "$FL_CONFIG_DIR" "$TMP_DIR/config-future"
-printf 'v17-future\tFuture\tversion-17\tversion-17\tpython@3.15\tpython3.15\tnode@26\t26\tmariadb@12.0\t12.0\tsupported\t2031\tno\t11.4\t12.0\t5.30.0\n' >>"$TMP_DIR/config-future/release-profiles.tsv"
+printf 'v17-future\tFuture\tversion-17\tversion-17\tpython@3.15\tpython3.15\tnode@26\t26\tmariadb@12.0\t12.0\tsupported\t2031\tno\t11.4\t12.0\t5.30.0\t1\n' >>"$TMP_DIR/config-future/release-profiles.tsv"
 fresh_machine
 FL_CONFIG_DIR="$TMP_DIR/config-future" run00 --profile v17-future --yes
 assert_eq "1" "$CODE" "$OUT"
@@ -152,7 +152,7 @@ assert_contains "$OUT" "DRY RUN"
 assert_contains "$OUT" "dry-run: sudo apt-get install -y mariadb-server"
 assert_contains "$OUT" "dry-run: would ask for your password once (sudo)"
 assert_contains "$OUT" "uv python install 3.11"
-assert_contains "$OUT" "fnm install 22"
+assert_contains "$OUT" "fnm install 24"
 assert_calls_not_contain '^(sudo|apt-get|uv|fnm|curl .*(wkhtmltox|astral\.sh/uv|fnm\.vercel))'
 [[ ! -s "$(pw_file)" ]] || fail "a dry run must not write the password file"
 assert_no_file "$FL_MYSQL_CONF_DIR/99-frappe.cnf"
@@ -291,9 +291,9 @@ assert_calls_contain '^curl .*https://fnm.vercel.app/install'
 assert_contains "$(cat "$MOCK_STATE/installer_env")" "UV_NO_MODIFY_PATH=1"
 assert_contains "$(cat "$MOCK_STATE/installer_env")" "fnm installer args: --install-dir $HOME/.local/share/fnm --release v1.39.0"
 assert_calls_contain '^uv python install 3.11$'
-assert_calls_contain '^fnm install 22$'
+assert_calls_contain '^fnm install 24$'
 assert_contains "$OUT" "[OK] python3.11 - 3.11.9"
-assert_contains "$OUT" "[OK] node - v22."
+assert_contains "$OUT" "[OK] node - v24."
 assert_contains "$OUT" "[OK] yarn - "
 assert_calls_not_contain '^sudo (curl|sh|bash|uv|fnm|npm)( |$)' "(the third party installers run as the user)"
 # MariaDB: started by apt, then root administered over the socket with sudo
@@ -336,7 +336,7 @@ assert_calls_contain '^sudo -k$'
 # the shell block is in ~/.bashrc with the uv Python and fnm Node folders
 grep -q -x -F "# >>> benchbar >>>" "$HOME/.bashrc" || fail "00 must write the benchbar block"
 grep -q "uv/python/cpython-3.11" "$HOME/.bashrc" || fail "the uv Python folder is expected in the block"
-grep -q "fnm/node-versions/v22" "$HOME/.bashrc" || fail "the fnm Node folder is expected in the block"
+grep -q "fnm/node-versions/v24" "$HOME/.bashrc" || fail "the fnm Node folder is expected in the block"
 assert_contains "$OUT" "source ${HOME}/.bashrc"
 # nothing touched /etc/hosts or the Homebrew world
 assert_eq "127.0.0.1 localhost" "$(cat "$FL_HOSTS_FILE")"

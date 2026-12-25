@@ -39,10 +39,12 @@ then holds the very commits that were reviewed and run by CI on
 be merged back. A fast forward needs `main` to be an ancestor of
 `next-release`. The one exception to "only a release moves `main`" is a
 docs only pull request, which may target `main` so that it goes live on the
-site at once (see [The docs site](#the-docs-site)): the next release first
+site at once (see [The docs site](#the-docs-site)), or one that changes only
+the table of built in profiles (see [Fixing a profile without a
+release](#fixing-a-profile-without-a-release)): the next release first
 brings those commits into `next-release` with one merge commit (step 6 of
 [Cutting a release](#cutting-a-release)). A commit on `main` that changes
-anything but docs makes the release refuse.
+anything else makes the release refuse.
 
 ### Repository settings
 
@@ -79,6 +81,51 @@ touches code, targets `next-release`. The squash commit on `main` is a commit
 merge commit of `main` into `next-release` (step 6). That merge changes only
 docs, so CI runs no tests on it and the release gate walks back to the last
 commit that did.
+
+## Fixing a profile without a release
+
+`benchbar profile refresh` and `benchbar install` read
+`config/release-profiles.tsv` from `main`, so a merge there reaches every
+user of a version that has the command (0.9.1 and newer), with no release. Use
+it when a built in profile is wrong or about to break: Homebrew disables a
+formula, a Node reaches its end.
+
+1. Branch from `main`. Change the row in `config/release-profiles.tsv` and
+   give it the next `revision`: the largest one in the table plus one. The
+   largest revision is the table's, and a CLI takes a table only when it is
+   higher than the one it has, so without it nobody gets the change. Then
+   `scripts/check-profile-revisions.sh origin/main` says so if it is missing.
+   Docs may go with it, but **no changelog fragment**: `next-release` may have
+   folded its fragments already, and one that arrives with `main` makes the
+   release refuse. Put the note in a pull request to `next-release`. The
+   columns stay as they are: a CLI refuses a table whose header is not the one
+   it knows, so a new column needs a release. A new value of `status` does too.
+2. `scripts/check-profile-formulae.sh` on a Mac says whether Homebrew keeps
+   the formulae. Try the table on a throwaway bench: `install` of a checkout
+   with the change, then `doctor`. The install looks at `main` too; the
+   checkout's higher revision keeps the table under test in use (with
+   `--offline` it does not look at all).
+3. Open the pull request against `main`. CI runs the whole suite for it
+   (`config/` is code to `scripts/ci-plan.sh`); `tests/test-profile-data.sh`
+   holds the file to the rules the CLI checks it with, and
+   the plan job compares its revisions with the last release and with `main`
+   (`scripts/check-profile-revisions.sh`). Merge when "CI result"
+   is green: what is on `main` is live within minutes.
+4. `auto-tag.yml` sees no new version and starts no release (a notice, by
+   `scripts/docs-only.sh --or-profile-data`). `benchbar profile refresh` on
+   your own machine shows the change.
+5. The next release merges the commit into `next-release` first, like a docs
+   fix (step 6 below). That merge is code to CI, so it needs its own green
+   "CI result" and its own "Real install result (macOS)": the gate does not
+   walk past it. To have the change on `next-release` earlier, open the same
+   change, with the same revision, there too. When `next-release` has changed
+   the same row meanwhile the merge conflicts: resolve it in one real merge
+   commit of `main`, with a revision above both, pushed as step 4 of [A fix for
+   the released version](#a-fix-for-the-released-version-hotfix) says. A
+   squashed pull request does not help, `main` would still be no ancestor.
+
+A wrong table is put right the same way: a second pull request. A CLI that
+cannot use the published one keeps the one it has.
 
 ## Cutting a release
 
@@ -156,11 +203,13 @@ On `next-release`, then into `main`:
    Then it asks, and pushes with `git push origin <sha>:refs/heads/main`
    (`--yes` skips the question).
 
-   **When `main` is ahead (docs fixes).** A docs only pull request may
-   target `main` (see [The docs site](#the-docs-site)), so `main` can have
+   **When `main` is ahead (docs and profile data fixes).** A docs only pull
+   request may target `main` (see [The docs site](#the-docs-site)), and so may
+   one that changes only the table of built in profiles ([Fixing a profile
+   without a release](#fixing-a-profile-without-a-release)), so `main` can have
    commits that `next-release` has not, and then it is not an ancestor. The
-   script lists them. When every one changes only docs
-   (`scripts/docs-only.sh`), it offers a sync: it makes one real merge
+   script lists them. When every one changes only docs or that table
+   (`scripts/docs-only.sh --or-profile-data`), it offers a sync: it makes one real merge
    commit of `origin/main` into `origin/next-release` (it builds the merge
    in memory, so your working tree and branches stay as they are), shows it
    and, after a yes (or with `--yes`), pushes it with
@@ -169,17 +218,18 @@ On `next-release`, then into `main`:
    stops it with nothing pushed: bring the docs change over by pull request.
    The merge is a commit CI has not run yet, so the script then stops at the
    gate ("CI result" is not green on the merge yet); wait for CI on
-   `next-release`, run the script again, and it is a plain fast forward. The
-   merge changes only docs, so the gate walks back to the last code commit
-   and needs a green result there too. `--dry-run` shows the sync and
-   pushes nothing. When any commit that only `main` has changes code, the
+   `next-release`, run the script again, and it is a plain fast forward. When
+   the merge changes only docs, the gate walks back to the last code commit
+   and needs a green result there too; when it brings profile data, CI tests the
+   merge itself, and the real installs have to be started on it as well. `--dry-run` shows the sync and
+   pushes nothing. When any commit that only `main` has changes anything else, the
    script refuses and names it. It never forces, never rewrites history and
    never merges the other way (`next-release` into `main`).
 7. `auto-tag.yml` runs `scripts/check-version.sh` (every place says the same
    version, CHANGELOG.md has its section, no fragment is left), refuses a
    release candidate version on `main`, tags `vX.Y.Z` on that commit and
    starts `release.yml` and `release-windows.yml` for the tag. A push to
-   `main` that keeps the version and changes only docs tags nothing (a
+   `main` that keeps the version and changes only docs or profile data tags nothing (a
    notice); one that changes code **fails** ("release PR merged without a
    version bump?"). A tag pushed by hand still starts both release workflows.
    If `main` has a commit that `next-release` has not (a docs fix that was
@@ -852,13 +902,14 @@ A release builds the same way a week later. Nothing it uses follows
 |---|---|---|
 | GitHub Actions | a commit sha and a version comment on every `uses:` | Dependabot, weekly, a week after the release |
 | Swift packages (Sparkle, swift-subprocess) | `macos/Package.resolved`, copied into the generated project by `scripts/macos-packages.sh`; builds run with `-disableAutomaticPackageResolution` | Dependabot reads `macos/Package.swift` and updates both files; change the same range in `project.yml` or `sparkle.yml` if the range moves (`tests/test-supply-chain.sh` fails when they differ) |
-| XcodeGen, shellcheck, actionlint, zizmor | version and sha256 in `scripts/ci-install-tool.sh` | by hand: change the version, the URL and the sum together |
+| XcodeGen, shellcheck, actionlint, zizmor | version and sha256 in `scripts/ci-install-tool.sh` | Dependabot moves the version in `.github/tool-pins`; `scripts/sync-tool-pins.py` writes it and the sums, see below |
 | Xcode | `xcode-version: '26.6'` in `ci.yml`, `snapshots.yml` and the `release-prepare` action | by hand, together with the snapshot references |
 | Go (the shim) | `go` in `windows/shim/go.mod`; govulncheck in `ci.yml` fails the job on a known vulnerability | by hand, for a supported release; `x/sys` through Dependabot |
 | NuGet and the .NET SDK (the tray) | `Directory.Packages.props`, `global.json` | Dependabot |
-| `bash:3.2.57` image of the CI tests | its digest in `ci.yml` | by hand |
-| uv and fnm installers of the Linux install | version, URL and sha256 at the top of `00-linux-system-deps.sh` | by hand |
-| The bench CLI (`frappe-bench`, PyPI) and `yarn` (npm) the installer, `repair` and `doctor` install | `FL_PIN_FRAPPE_BENCH` and `FL_PIN_YARN` in `lib/frappe-local/ui.sh` | by hand, see "Bumping the tool pins" below |
+| `bash:3.2.57` image of the CI tests | its digest in `.github/tool-pins/Dockerfile` | Dependabot |
+| uv and fnm installers of the Linux install | version, URL and sha256 at the top of `00-linux-system-deps.sh` | Dependabot and `scripts/sync-tool-pins.py`, see below |
+| The bench CLI (`frappe-bench`, PyPI) and `yarn` (npm) the installer, `repair` and `doctor` install | `FL_PIN_FRAPPE_BENCH` and `FL_PIN_YARN` in `lib/frappe-local/ui.sh` | Dependabot and `scripts/sync-tool-pins.py`, after a real install, see below |
+| govulncheck, Bun (the docs site) | `ci.yml`, `site/.bun-version` | Dependabot and `scripts/sync-tool-pins.py`, see below |
 
 Two things stay outside, and why. `actions/setup-go`, `setup-dotnet` and
 `setup-bun` download their toolchain by version and offer no way to give
@@ -872,10 +923,17 @@ workflows are checked by actionlint and zizmor in the `workflows` job of
 
 ### Bumping the tool pins
 
-Dependabot reads neither file, so look at both when you cut a release
-(`pip index versions frappe-bench`, `npm view yarn versions`). To move one:
+Dependabot cannot read a version in a shell script, so every such tool has an
+entry in `.github/tool-pins/.pre-commit-config.yaml`, and Dependabot moves the
+`rev` there (its pre-commit updater follows the release tags of a repository;
+nothing here runs pre-commit). Its pull request fails `tests/test-supply-chain.sh`
+until the version is also where it is used. To finish it, or to move a tool
+yourself:
 
-1. Change the number in `lib/frappe-local/ui.sh`.
+1. On the pull request's branch (or after you change a `rev`), run
+   `python3 -I scripts/sync-tool-pins.py` and commit. It writes the version in
+   every file that names it, downloads each archive and records its sha256. It
+   stops when a sum differs from the digest GitHub shows.
 2. For the bench CLI, read its release notes for `bench init`, `new-site` and
    `get-app` first: frappe-bench 5.31 changed `bench init` and broke every
    unpinned install at once (#112). Then run an install on a spare Mac or

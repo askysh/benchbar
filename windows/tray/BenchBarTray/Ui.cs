@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -82,6 +83,17 @@ internal static class Ui
     {
         AutomationProperties.SetLiveSetting(block, AutomationLiveSetting.Polite);
         return block;
+    }
+
+    /// <summary>Like <see cref="Live"/>, for a line that comes up with its text already in it: WPF tells a screen reader about it only when asked to.</summary>
+    public static TextBlock Announce(TextBlock block)
+    {
+        block.Loaded += (_, _) =>
+        {
+            if (AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
+                UIElementAutomationPeer.CreatePeerForElement(block)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        };
+        return Live(block);
     }
 
     /// <summary>The small rounded "Beta" label next to the app name.</summary>

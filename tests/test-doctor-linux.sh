@@ -58,7 +58,7 @@ assert_eq "0" "$(jget "$CUR" "d['summary']['fail']")"
 for id in brew hosts mariadb_bind mariadb_utf8 mariadb_version toolchain_node toolchain_yarn toolchain_pkgconfig; do
   assert_eq "ok | - | -" "$(row "$id")" "($id)"
 done
-assert_contains "$(msg brew)" "Python 3.11 (uv) and Node 22 (fnm)"
+assert_contains "$(msg brew)" "Python 3.11 (uv) and Node 24 (fnm)"
 assert_contains "$(msg mariadb_version)" "MariaDB 10.11.8"
 assert_eq "System packages" "$(field brew label)"
 assert_eq "systemd unit" "$(field agent label)"
@@ -116,18 +116,18 @@ cp "$MOCK_STATE/apt_installed.good" "$MOCK_STATE/apt_installed"
 
 # ---- the profile's Node missing from fnm: FAIL with the fnm command and node_install
 NODE_DIR="$HOME/.local/share/fnm/node-versions"
-mv "$NODE_DIR/v22.11.0" "$TMP_DIR/v22.gone"
+mv "$NODE_DIR/v24.11.0" "$TMP_DIR/v24.gone"
 scan
-assert_eq "fail | fnm install 22 | node_install" "$(row brew)"
-assert_eq "warn | fnm install 22 | node_install" "$(row toolchain_node)"
-assert_contains "$(msg brew)" "Node 22 (fnm) not found"
+assert_eq "fail | fnm install 24 | node_install" "$(row brew)"
+assert_eq "warn | fnm install 24 | node_install" "$(row toolchain_node)"
+assert_contains "$(msg brew)" "Node 24 (fnm) not found"
 # repair --dry-run plans fnm install, without sudo, and runs nothing
 events --dry-run
 assert_eq "0" "$CODE" "$EV"
 assert_eq "plan" "$(ev 'e[0]["event"]')"
 assert_contains "$(ev '[a["id"] for a in e[0]["actions"]]')" "node_install"
 assert_eq "False" "$(ev '[a["sudo"] for a in e[0]["actions"] if a["id"]=="node_install"][0]')"
-assert_eq "fnm install 22 (the Node of profile v15-lts; an older Node is not removed)" "$(ev '[a["label"] for a in e[0]["actions"] if a["id"]=="node_install"][0]')"
+assert_eq "fnm install 24 (the Node of profile v15-lts; an older Node is not removed)" "$(ev '[a["label"] for a in e[0]["actions"] if a["id"]=="node_install"][0]')"
 # none of the Mac only actions, and sudo only where it is needed
 for a in python_leaves legacy_migrate hosts_entry redis_stop; do
   assert_eq "False" "$(ev "'$a' in [x['id'] for x in e[0]['actions']]")"
@@ -135,16 +135,23 @@ done
 assert_eq "[]" "$(ev '[a["id"] for a in e[0]["actions"] if a["sudo"]]')" "(no sudo here)"
 reset_calls
 run_fm repair --dry-run --bench-dir "$BENCH"
-assert_contains "$OUT" "fnm install 22"
+assert_contains "$OUT" "fnm install 24"
 assert_calls_not_contain '^(fnm install|sudo|apt-get)'
 # repair --yes installs it through fnm
 # (without the systemd backend the unit cannot be written here: leave that action out)
 if [[ "$HAVE_SYSTEMD" == "1" ]]; then run_fm repair --yes --bench-dir "$BENCH"; else FL_ENGINE_SKIP_ACTIONS="write_plist" run_fm repair --yes --bench-dir "$BENCH"; fi
-assert_calls_contain '^fnm install 22'
+assert_calls_contain '^fnm install 24'
 assert_not_contains "$OUT" ": failed"
 scan
 assert_eq "ok | - | -" "$(row brew)"
 assert_eq "ok | - | -" "$(row toolchain_node)"
+# one repair is enough: the unit it wrote names the Node it installed, not the folder fnm had not made yet
+if [[ "$HAVE_SYSTEMD" == "1" ]]; then
+  assert_eq "ok" "$(field agent level)" "($(msg agent))"
+  UNIT_PATH="$(sed -n 's/^Environment="PATH=\(.*\)"$/\1/p' "$HOME/.config/systemd/user/benchbar-${BENCH##*/}.service")"
+  [[ -x "${UNIT_PATH%%:*}/node" ]] || fail "the unit's PATH starts with a folder without node: ${UNIT_PATH%%:*}"
+fi
+assert_eq "ok" "$(field helpers level)" "($(msg helpers))"
 # the Python missing from uv: FAIL with the uv command (no repair action)
 PY_DIR="$HOME/.local/share/uv/python"
 mv "$PY_DIR/cpython-3.11.9-linux-x86_64-gnu" "$TMP_DIR/py311.gone"
@@ -153,7 +160,7 @@ assert_eq "fail | uv python install 3.11 | -" "$(row brew)"
 mv "$TMP_DIR/py311.gone" "$PY_DIR/cpython-3.11.9-linux-x86_64-gnu"
 
 # ---- yarn missing: the fnm Node's npm installs it
-rm -f "$NODE_DIR"/v22.*/installation/bin/yarn
+rm -f "$NODE_DIR"/v24.*/installation/bin/yarn
 scan
 assert_eq "warn" "$(field toolchain_yarn level)"
 assert_eq "yarn_install" "$(field toolchain_yarn action)"

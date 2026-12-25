@@ -12,18 +12,26 @@
 #                   is what every build uses (macos/DECISIONS.md, "Swift
 #                   package pins")
 #   bun             the docs site (site/)
+#   pre-commit      the tools pinned by hand (.github/tool-pins): shellcheck,
+#                   XcodeGen, actionlint, zizmor, govulncheck, Bun, and what
+#                   the CLI installs on a user's machine (uv, fnm, frappe-bench,
+#                   yarn). It follows the release tags of each repository. Its
+#                   pull request needs one more commit before it is green:
+#                   python3 -I scripts/sync-tool-pins.py
+#   docker          the digest of the bash 3.2 image of the CI tests
+#                   (.github/tool-pins/Dockerfile)
 #
-# The CLI is plain bash with no packages to update. Updates go to
+# GitHub reads this file from main, so a change here works from the next
+# release on. Updates go to
 # next-release, where every change lands; main moves only when a release is
 # cut. A new release must be a week old before Dependabot proposes it (the
 # cooldown): a release that is pulled or found malicious usually is within
 # days. Security updates are not held back by it.
 #
 # Not here, so a person bumps them (maintainers/DECISIONS.md, "Supply chain"): the
-# tools of scripts/ci-install-tool.sh (shellcheck, XcodeGen, actionlint,
-# zizmor), the Xcode version of the macOS jobs, the bash:3.2.57 image's
-# digest in ci.yml, govulncheck's version in ci.yml, and the third party
-# installers the CLI downloads (uv, fnm) in 00-linux-system-deps.sh.
+# Xcode version of the macOS jobs, and the Go version of the shim
+# (windows/shim/go.mod): Dependabot has no updater for either. govulncheck
+# fails CI when Go needs a security update.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -59,6 +67,11 @@ updates:
         patterns:
           - "xunit*"
           - "Microsoft.Extensions.TimeProvider.Testing"
+    ignore:
+      # it follows the .NET version, and the tray stays on .NET 10, the long
+      # term support release
+      - dependency-name: "System.Drawing.Common"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: dotnet-sdk
     directory: /windows/tray
@@ -67,6 +80,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      # .NET 10 is the long term support release; 11 is not
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: swift
     directory: /macos
@@ -83,3 +100,23 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+
+  - package-ecosystem: pre-commit
+    directory: /.github/tool-pins
+    target-branch: next-release
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: docker
+    directory: /.github/tool-pins
+    target-branch: next-release
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # the job tests bash 3.2, the version macOS ships
+      - dependency-name: "bash"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

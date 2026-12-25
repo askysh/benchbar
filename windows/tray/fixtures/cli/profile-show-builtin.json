@@ -1,0 +1,1 @@
+{"schema_version":1,"cli_version":"0.9.1","kind":"builtin","source":"builtin","values":{"base":"v15-lts","description":"","site":"","scheduler":"","frappe_branch":"","erpnext_branch":"","node":"","python":""},"name":"v15-lts","editable":false,"edit_blocked_reason":"built_in","defaults":{"node":"24","python":"3.11"},"apps":[]}

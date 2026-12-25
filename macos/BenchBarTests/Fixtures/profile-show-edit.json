@@ -1,0 +1,6 @@
+{"schema_version":1,"cli_version":"0.9.1","name":"acme","kind":"team","editable":true,"edit_blocked_reason":null,
+ "values":{"base":"v15-lts","description":"Acme ERP","site":"","scheduler":"false","frappe_branch":"","erpnext_branch":"","node":"","python":""},
+ "defaults":{"node":"24","python":"3.11"},
+ "apps":[{"name":"erpnext","repo":"https://github.com/frappe/erpnext","branch":"version-15"},
+         {"name":"acme","repo":"git@github.com:acme/acme.git","branch":"main"},
+         {"name":"scratch","repo":"https://github.com/acme/scratch","branch":"main"}]}

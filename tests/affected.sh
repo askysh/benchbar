@@ -78,7 +78,7 @@ lib_family() {
   case "$1" in
     checks|doctor|cmd-doctor) echo "test-write-forms-gate test-doctor test-doctor-hardening test-doctor-linux test-repair test-repair-json test-json test-json-schema" ;;
     doctor-linux|preflight-linux) echo "test-doctor-linux test-doctor test-repair test-wsl-preflight test-install-linux test-install-failures test-prerequisites-linux" ;;
-    repair|cmd-repair) echo "test-repair test-repair-json test-doctor test-doctor-hardening test-install-json" ;;
+    repair|cmd-repair) echo "test-profile-repair test-profile-repair-linux test-repair test-repair-json test-doctor test-doctor-hardening test-install-json" ;;
     docs) echo "test-docs test-docs-command" ;;
     commands|commands-index) echo "test-commands-index test-commands-table test-commands-cost test-help-golden test-help-source test-docs test-docs-command test-labs test-json test-unknown-flags test-envelope test-install-json test-agent-contracts" ;;
     apps|app-plan) echo "test-apps test-app-cli test-app-batch test-app-recovery test-app-update-pin test-app-add-pin test-pull test-apps-git test-lock test-json-schema" ;;
@@ -135,6 +135,7 @@ script_tests() {
     app-embed-cli|cli-tarball|homebrew-render) echo "test-packaging test-homebrew" ;;
     macos-appcast) echo "test-macos-appcast" ;;
     check-profile-formulae) echo "test-doctor-hardening test-homebrew" ;;
+    check-profile-revisions) echo "test-profile-revisions" ;;
     ci-plan|ci-timings) echo "test-ci-plan" ;;
     check-pr-text) echo "test-pr-text" ;;
     ci-install-tool|macos-packages|macos-build) echo "test-supply-chain" ;;
@@ -169,8 +170,8 @@ else
     || { printf 'affected: no such ref %s (pass --base REF, or --all)\n' "$base" >&2; exit 1; }
   # the changed files: committed since the merge base, staged, unstaged, untracked
   files="$( {
-    git diff --name-only "${base}...HEAD"
-    git diff --name-only HEAD
+    git diff --no-renames --name-only "${base}...HEAD"
+    git diff --no-renames --name-only HEAD
     git ls-files --others --exclude-standard
   } | sort -u)"
 fi
@@ -216,7 +217,7 @@ while IFS= read -r f; do
     packaging/*) pick test-packaging; pick test-homebrew ;;
     scripts/macos-release.sh) pick test-release-workflows; pick test-supply-chain; shell=1 ;;
     .github/workflows/release.yml | .github/workflows/release-windows.yml | .github/workflows/homebrew-tap.yml | .github/workflows/auto-tag.yml | .github/actions/*) pick_family "test-release-workflows test-version-sources"; pick test-supply-chain ;;
-    .github/workflows/* | .github/dependabot.yml | .github/zizmor.yml | .github/actionlint.yaml | macos/Package.swift | macos/Package.resolved | macos/project.yml | macos/sparkle.yml | windows/shim/go.mod) pick test-supply-chain ;;
+    .github/workflows/* | .github/dependabot.yml | .github/tool-pins/* | scripts/sync-tool-pins.py | site/.bun-version | .github/zizmor.yml | .github/actionlint.yaml | macos/Package.swift | macos/Package.resolved | macos/project.yml | macos/sparkle.yml | windows/shim/go.mod) pick test-supply-chain ;;
     macos/BenchBarTests/Fixtures/*) pick_family "test-json test-install-json test-lock test-json-schema" ;;
     windows/tray/fixtures/* | tests/record-tray-fixtures.sh) pick test-tray-fixtures; pick_family test-json-schema; shell=1 ;;
     schema/* | scripts/json-schema-check.py | macos/BenchBar/CLI/* | windows/tray/Tray.Core/*.cs | windows/tray/Tray.Core/Cli/* | windows/tray/Tray.Core/Health/* | windows/tray/Tray.Core/Labs/* | windows/tray/Tray.Core/Logs/*) pick test-json-schema ;;

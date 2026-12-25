@@ -48,7 +48,7 @@ public interface ICliClient
 internal static class CliSchema
 {
     private static readonly HashSet<string> Reads = ["list", "status", "doctor", "logs", "where", "commands", "scan", "history", "stats"];
-    private static readonly HashSet<string> GroupReads = ["list", "backups", "check", "scan", "snapshots", "status"];
+    private static readonly HashSet<string> GroupReads = ["list", "backups", "check", "scan", "snapshots", "status", "show"];
 
     public static bool IsReadOnly(IReadOnlyList<string> args)
     {

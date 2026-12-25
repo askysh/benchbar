@@ -98,14 +98,39 @@ fl_context_init() {
   FL_CONTEXT_READY=1
 }
 
+# The MariaDB formula of the default bench, when that is another bench than this one: the one it has on
+# record, else its profile's, as that bench itself would write it. What this bench uses never counts.
+# Nothing when this bench is the default (its own is loaded), or on Linux (apt's needs no PATH).
+fl_rc_mariadb() {
+  local def db row
+  ! fl_is_linux || return 0
+  def="$(fl_state_get BENCH_DIR 2>/dev/null || true)"
+  [[ -n "$def" && -d "$def" && "${FL_MAKE_DEFAULT:-0}" != "1" ]] || return 0
+  ! fl_same_path "$def" "$FL_BENCH_DIR" || return 0
+  db="$(fl_bstate_get_for "$def" MARIADB_FORMULA)"
+  if [[ -z "$db" ]]; then
+    # (in steps: bash 3.2 mangles a here string with a quoted $( ) inside a quoted $( ))
+    row="$(fl_rc_profile)"; row="$(fl_profile_toolchain "$row")"
+    IFS='|' read -r _ _ _ _ db _ <<<"$row"
+  fi
+  printf '%s' "$db"
+}
+
 # The profile the shell block's PATH follows: the default bench's, so
 # setting up a second bench never changes the Python and Node of the shell.
+# A team profile by its own name: it may have a node or python of its own.
 fl_rc_profile() {
-  local def p=""
+  local def p="" file
   def="$(fl_state_get BENCH_DIR 2>/dev/null || true)"
   # --make-default: this bench is (or, in a dry run, would be) the default
   if [[ -z "$def" || ! -d "$def" || "${FL_MAKE_DEFAULT:-0}" == "1" ]] || fl_same_path "$def" "$FL_BENCH_DIR"; then
-    printf '%s' "$FL_PROFILE"
+    printf '%s' "${FL_TEAM_PROFILE:-$FL_PROFILE}"
+    return 0
+  fi
+  # the team profile while its file exists and parses, else its base, as in fl_context_init
+  p="$(fl_bstate_get_for "$def" TEAM_PROFILE)"
+  if [[ -n "$p" ]] && declare -F fl_team_profile_file >/dev/null && file="$(fl_team_profile_file "$p")" && ( fl_team_profile_read "$file" ); then
+    printf '%s' "$p"
     return 0
   fi
   p="$(fl_bstate_get_for "$def" PROFILE)"
@@ -199,7 +224,7 @@ fl_render_rest() {
     ${FL_RUNNER_EXTRA[@]+"${FL_RUNNER_EXTRA[@]}"})"
   # the agent's plist, or the systemd unit on Linux
   fl_render_agent "$run_at_load"
-  FL_R_HELPERS="$(fl_rc_helpers_render "$(fl_rc_profile)" "$(fl_helpers_cli)")"
+  FL_R_HELPERS="$(fl_rc_helpers_render "$(fl_rc_profile)" "$(fl_helpers_cli)" "$(fl_rc_mariadb)")"
 }
 
 # The Procfile and, for the default "local" listen mode, the two files its web

@@ -275,6 +275,31 @@ struct SnapshotTests {
                    "profile-subscribe")
     }
 
+    @Test func profileEditing() async throws {
+        let store = try await windowStore()
+        base.cli.answer("profile list", json: try Fixture.string("profile-list-editing"))
+        base.cli.answer("profile show", json: try Fixture.string("profile-show-edit"))
+        base.cli.answer("profile refresh", json: try Fixture.string("profile-refresh-plan"))
+        let workbench = Workbench(store: store)
+        await workbench.loadProfiles()
+
+        let edit = ProfileEditRun(profile: try #require(workbench.profiles.first { $0.name == "acme" }), workbench: workbench)
+        await edit.load()
+        edit.draft.values.site = "acme.localhost"
+        edit.draft.values.node = "26"
+        edit.draft.apps[1].branch = "develop"
+        edit.draft.apps[2].dropped = true
+        edit.addApp()
+        try render(EditProfileSheet(run: edit) {}, "profile-edit")
+        base.cli.answer("profile edit", json: try Fixture.string("profile-edit-plan"))
+        await edit.review()
+        try render(EditProfileSheet(run: edit) {}, "profile-edit-plan")
+
+        let refresh = ProfileRefreshRun(workbench: workbench)
+        await refresh.load()
+        try render(RefreshProfilesSheet(run: refresh) {}, "profile-refresh")
+    }
+
     @Test func repairSheetWhileRunning() async throws {
         let store = try await windowStore()
         let bench = try #require(store.benches.last)

@@ -97,6 +97,7 @@ while [[ "$#" -gt 0 ]]; do
   esac
 done
 export FL_DRY_RUN
+fl_profile_data_prime
 # the root password is read here (fl_mariadb_root_setup) and must not reach
 # brew, npm or the formulae's own scripts
 fl_secrets_fd_take
@@ -324,7 +325,7 @@ done
 
 fl_section "SHELL CONFIG"
 ZSHRC="$(fl_rc_file)"
-HELPER_BLOCK="$(fl_rc_helpers_render "$FL_PROFILE" "$FL_SELF")"
+HELPER_BLOCK="$(fl_rc_helpers_render "${FL_TEAM_PROFILE:-$FL_PROFILE}" "$FL_SELF")"
 # a shell that reads no block of ours (nushell and the like) gets no file
 RC_STATUS=none
 [[ -z "$ZSHRC" ]] || RC_STATUS="$(fl_rc_block_status "$ZSHRC" "$HELPER_BLOCK")"

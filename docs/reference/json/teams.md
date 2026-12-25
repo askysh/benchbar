@@ -54,15 +54,15 @@ ones included so a reader can show why. Read only and offline: how far a
 subscription is behind comes from its last fetch.
 
 ```json
-{"schema_version":1,"cli_version":"0.6.0","profiles":[
+{"schema_version":1,"cli_version":"0.9.1","data_source":"bundled","data_date":null,"profiles":[
  {"name":"v15-lts","kind":"builtin","source":"builtin","source_url":null,"subscription":null,"shadowed_by":null,"schema":null,
   "file":"/Users/you/benchbar/config/release-profiles.tsv","base":null,
-  "label":"Frappe/ERPNext v15 LTS","frappe_branch":"version-15","valid":true,"error":null},
+  "label":"Frappe/ERPNext v15 LTS","frappe_branch":"version-15","valid":true,"error":null,"editable":false,"edit_blocked_reason":"built_in"},
  {"name":"acme","kind":"team","source":"subscribed","source_url":"git@github.com:acme/bench-config.git",
   "subscription":{"repo":"git@github.com:acme/bench-config.git","dir":"/Users/you/.config/benchbar/sources/acme-bench-config",
    "behind":2,"days":5,"fetched_at":"2026-09-29T10:00:00Z"},"shadowed_by":null,"schema":2,
   "file":"/Users/you/.config/benchbar/sources/acme-bench-config/profiles/acme.toml","base":"v15-lts",
-  "label":"Acme ERP","frappe_branch":null,"valid":true,"error":null}]}
+  "label":"Acme ERP","frappe_branch":null,"valid":true,"error":null,"editable":false,"edit_blocked_reason":"subscribed"}]}
 ```
 
 | Field | Type | Notes |
@@ -79,13 +79,117 @@ subscription is behind comes from its last fetch.
 | `frappe_branch` | string or null | a team profile's override, else the built in branch |
 | `valid` | bool | `false` when `install --profile NAME` would refuse it |
 | `error` | string or null | why: a parse error (`FILE:LINE: not supported: ...`), a name that shadows a built in profile, or a name hidden by an earlier file |
-| `python`, `node`, `mariadb` | string or null | 0.8: the versions the profile brings (`"3.11"`, `"22"`, `"10.11"`), a team profile's from its base; `null` for an invalid file |
-| `linux_supported` | bool or null | 0.9: whether `install --profile NAME` passes the Linux profile gate (Python 3.10 or newer from uv, Node 18 or newer from fnm, a MariaDB that apt gives or the profile accepts). A team profile passes or fails with its base. `null` on macOS, where the gate does not exist, and for an invalid file (`error` says why) |
+| `python`, `node`, `mariadb` | string or null | 0.8: the versions the profile brings (`"3.11"`, `"22"`, `"10.11"`), a team profile's from its base, or its own `python` and `node` (0.9.1); `null` for an invalid file |
+| `linux_supported` | bool or null | 0.9: whether `install --profile NAME` passes the Linux profile gate (Python 3.10 or newer from uv, Node 18 or newer from fnm, a MariaDB that apt gives or the profile accepts). A team profile passes or fails with its base and its own `python` and `node`. `null` on macOS, where the gate does not exist, and for an invalid file (`error` says why) |
 | `unsupported_reason` | string or null | 0.9: when `linux_supported` is `false`, the reasons the install prints after "is not supported on Linux yet:", joined with `; `; `null` otherwise |
+| `editable` | bool | 0.9.1: `profile edit NAME` changes this file in place: a valid file of your own. `false` for every other kind, which takes `--as NEW`, and for an invalid file of your own (`error` says why) |
+| `edit_blocked_reason` | string or null | 0.9.1: why not: `built_in`, `imported`, `subscribed` or `path` (`BENCHBAR_PROFILE_PATH`); `null` for a file of your own |
+
+0.9.1 adds `data_source` and `data_date` at the top: where the table of
+built in profiles came from, `bundled` (this release's own, `data_date` is
+`null`) or `refreshed` (a newer one that [`profile
+refresh`](#benchbar-profile-refresh---plan---json) stored, with the UTC day it
+did, `YYYY-MM-DD`).
 
 0.8 adds `bundles` at the top: the app bundles `install --bundle` takes,
 each with `name`, `label`, `apps` (array of app names) and `description`,
 from `config/app-bundles.tsv`.
+
+## `benchbar profile show NAME --json`
+
+Added in 0.9.1. One profile, built in or a team's, with what an editor needs
+to fill its fields. Read only. A name that does not exist and a file that does
+not parse are refused with exit 1 and text on stderr.
+
+```json
+{"schema_version":1,"cli_version":"0.9.1","data_source":"bundled","data_date":null,"name":"acme","kind":"team","source":"user",
+ "source_url":null,"schema":3,"file":"/Users/you/.config/benchbar/profiles/acme.toml","base":"v15-lts","label":"Acme ERP",
+ "frappe_branch":"version-15","erpnext_branch":"version-15","python":"3.11","node":"26","mariadb":"10.11",
+ "linux_supported":null,"unsupported_reason":null,"editable":true,"edit_blocked_reason":null,
+ "values":{"base":"v15-lts","description":"Acme ERP","site":"acme.localhost","scheduler":"false",
+  "frappe_branch":"","erpnext_branch":"","node":"26","python":""},
+ "defaults":{"node":"24","python":"3.11"},"bundle":null,
+ "apps":[{"name":"acme","repo":"git@github.com:acme/acme.git","branch":"main","commit":null,"access":null,"requires":[]}]}
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `name`, `kind`, `source`, `source_url`, `schema`, `file`, `base`, `label`, `python`, `node`, `mariadb`, `linux_supported`, `unsupported_reason`, `editable`, `edit_blocked_reason`, `data_source`, `data_date` | | as in [`profile list --json`](#benchbar-profile-list---json) |
+| `frappe_branch`, `erpnext_branch` | string | the branches `install` uses: the profile's own, else the base's |
+| `values` | object | what the file sets, by the keys `profile edit --set` takes: `base`, `description`, `site`, `scheduler` (`"true"` or `"false"`), `frappe_branch`, `erpnext_branch`, `node` and `python`. Always strings, `""` for a key the file does not set. A built in profile has its own name as `base` and nothing else |
+| `defaults` | object | `node` and `python` of the base: what counts when the profile sets none |
+| `bundle` | string or null | the app bundle of the file; a file has a bundle or `apps`, never both |
+| `apps` | array | the `[[apps]]` of the file: `name`, `repo`, `branch`, `commit` (the pin, or `null`), `access` (or `null`) and `requires` |
+
+## `benchbar profile edit NAME ... --plan --json`
+
+Added in 0.9.1. What an edit would change. `--plan` writes nothing and takes no
+lock.
+
+```json
+{"schema_version":1,"cli_version":"0.9.1","name":"acme","target":"acme","file":"/Users/you/.config/benchbar/profiles/acme.toml",
+ "creates":false,"base":"v15-lts",
+ "changes":[{"key":"node","from":"24","to":"26"},{"key":"site","from":"","to":"acme.localhost"}],
+ "apps":[{"name":"erpnext","repo":"https://github.com/frappe/erpnext","branch":"version-15","change":"unchanged","from_repo":null,"from_branch":null},
+  {"name":"acme","repo":"git@github.com:acme/acme.git","branch":"dev","change":"changed","from_repo":null,"from_branch":"main"}],
+ "runs_code_from":["github.com/acme"],"new_owners":[],"comments_dropped":false,"warnings":[],"unchanged":false,
+ "digest":"9a1c44...64 hex characters"}
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `name`, `target` | string | the profile the edit starts from, and the one it writes: the same, or the name given to `--as` |
+| `file` | string | the file of `target` |
+| `creates` | bool | `--as`: `file` is new |
+| `base` | string | the base after the edit |
+| `changes` | array | `key`, `from` and `to`, always strings; `""` is a key that is not set. Besides the keys of `--set`: `schema` when `node` or `python` raises it to 3; `frappe_commit`, `erpnext_commit`, `apps.NAME.commit` and `apps.NAME.access` when the edit takes one out, because the branch or repo it was about is another one now |
+| `apps` | array | every app before and after the edit. `change` is `unchanged`, `added`, `changed` or `dropped`; `from_repo` and `from_branch` are the old value of a `changed` one, `null` when that part stays |
+| `runs_code_from`, `new_owners` | array | the host and owner of each added or changed repo (`install` runs their code), and the ones no app of the bench and no line of `config/apps.tsv` uses yet |
+| `comments_dropped` | bool | a comment goes with the line it belongs to. Every other comment stays |
+| `warnings` | array | sentences for a person: what the edit means beyond its values |
+| `unchanged` | bool | there is nothing to write. A plan with no change flags is the profile as it is. Always `false` with `--as` |
+| `digest` | string | SHA-256 over the file, what it replaces and what it would become |
+
+`profile edit NAME <the same flags> --expect DIGEST --yes --json` writes it and
+prints the same document with `"applied":true`. In `--add APP=URL#BRANCH` the
+first `#` ends the URL, so a branch may hold one. A refusal exits 1 and is one
+document with `error_id`, `error`, `fix` and the [done
+fields](../../json-schema.md#the-done-fields-08):
+
+| `error_id` | Meaning |
+|---|---|
+| `profile_edit_built_in`, `profile_edit_imported`, `profile_edit_subscribed`, `profile_edit_path` | not a file of your own: pass `--as NEW` |
+| `profile_changed` | the plan is not the one of `--expect` any more |
+| `profile_unknown`, `profile_name_invalid`, `profile_exists` | the name of the profile, or of `--as` |
+| `profile_invalid` | the file does not parse as it is |
+| `profile_edit_key`, `profile_edit_value`, `profile_edit_app`, `profile_edit_usage` | a flag, a key or a value that is not accepted |
+| `profile_edit_bundle` | `--add` on a profile with a `bundle` |
+| `profile_edit_required` | `--drop` of an app that a kept app requires |
+| `profile_edit_invalid` | the result would not parse, for example a repo URL that is not accepted |
+
+## `benchbar profile refresh --plan --json`
+
+Added in 0.9.1. Whether the main branch has newer data for the built in
+profiles. `--plan` stores nothing and exits 0 whatever it finds.
+
+```json
+{"schema_version":1,"cli_version":"0.9.1","status":"available","data_source":"bundled","data_date":null,
+ "changes":[{"profile":"v15-lts","key":"node","from":"22","to":"24"}],"digest":"41d2e7...64 hex characters","warnings":[],"error":null}
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `status` | string | `current` (no table with a higher revision than the one in use), `available` (`--plan` only), `updated` (stored), `offline` (not downloaded) or `invalid` (downloaded and refused) |
+| `data_source`, `data_date` | string, string or null | the table in use after this run, as in [`profile list --json`](#benchbar-profile-list---json) |
+| `changes` | array | what differs from the table in use: `profile`, `key` (`python`, `node`, `mariadb`, or a column of the table), `from` and `to` (`""` in a profile that is new) |
+| `digest` | string or null | SHA-256 of the published table; `null` when there is nothing to apply |
+| `warnings` | array | sentences for a person, empty when there are none: a published table that differs and is not used, because its revision is the same or because a profile in it is behind (`status` is `current` then) |
+| `error` | string or null | why it is `offline` or `invalid` |
+
+`profile refresh --expect DIGEST --yes --json` stores it and prints the same
+document. `offline` and `invalid` are exit 1 then. When the table published
+meanwhile is another one, it refuses with exit 1 and `error_id`
+`profile_data_changed`, and stores nothing.
 
 ## Profile sharing
 

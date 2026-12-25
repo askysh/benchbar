@@ -13,7 +13,7 @@ and bundle it was installed with, and a few environment variables.
 
 | Profile | Frappe | ERPNext | Python | Node | MariaDB |
 |---|---|---|---|---|---|
-| `v15-lts` (default) | `version-15` | `version-15` | `python@3.11` | `node@22` | `mariadb@10.11` |
+| `v15-lts` (default) | `version-15` | `version-15` | `python@3.11` | `node@24` | `mariadb@10.11` |
 | `v16-lts` | `version-16` | `version-16` | `python@3.14` | `node@24` | `mariadb@11.8` |
 
 Every profile also installs `pkgconf` (pkg-config) and
@@ -25,7 +25,15 @@ is kept, and doctor says which one owns `bench`.
 Each profile accepts a range of MariaDB servers: 10.6 to 10.11 for
 `v15-lts`, 10.6 to 11.8 for `v16-lts`. A v16 bench shares the
 `mariadb@10.11` server a v15 bench runs, so one MariaDB serves every
-bench. The profiles are defined in `config/release-profiles.tsv`.
+bench. The profiles are defined in `config/release-profiles.tsv`. A newer
+table can come without a new BenchBar: `benchbar profile refresh` and
+`benchbar install` fetch it from the main branch and keep it in the state
+folder (`profile-data/VERSION/release-profiles.tsv`), for that version of
+benchbar. The `revision` column orders the tables: the largest one in a table
+is its revision, and a table is used only while its revision is higher than
+that of the table benchbar came with and no profile in it is behind. Every value is checked when it is
+fetched and each time it is read; a table that fails is not used. `benchbar
+profile list` says where the table in use came from.
 
 `--profile NAME` picks one for `install`; a bench remembers its profile.
 A name that is not built in is looked up as a
@@ -66,8 +74,10 @@ escapes, no inline tables.
 
 | Key | Required | What it sets |
 |---|---|---|
-| `schema` | no | `1` or `2`; `1` when absent. A file with any schema 2 key must say `schema = 2` |
+| `schema` | no | `1`, `2` or `3`; `1` when absent. A file with a schema 2 key must say `schema = 2` or newer, one with a schema 3 key `schema = 3` |
 | `base` | yes | The built in profile for Python, Node and MariaDB, for example `"v15-lts"` |
+| `node` | no, schema 3 | Another Node than the base's: a major version, 18 or newer, for example `"26"` |
+| `python` | no, schema 3 | Another Python than the base's: 3.10 or newer, for example `"3.12"` |
 | `description` | no | One line shown by `profile list` |
 | `frappe_branch` | no | Another Frappe branch than the base's. erpnext moves with it: `version-N` and `develop` give the same erpnext branch |
 | `erpnext_branch` | no | The erpnext branch that goes with `frappe_branch`. Required when `frappe_branch` is neither `version-N` nor `develop` and the bundle has erpnext |
@@ -86,10 +96,12 @@ escapes, no inline tables.
 | `[[apps]]` `requires` | no, schema 2 | The apps this one needs, for example `["acme_base"]`. `install --profile` leaves an app out when one it requires cannot be read |
 
 A benchbar before 0.6 refuses a schema 2 file with "not supported:
-schema 2", so update benchbar before you share one. An example is in
+schema 2", and one before 0.9.1 refuses schema 3 the same way, so update
+benchbar before you share one. An example is in
 [Teams](../guides/teams.md#team-profiles). `benchbar profile create`
-writes one from a bench you have, `benchbar profile export` a copy to
-share ([Sharing a profile](../guides/teams.md#sharing-a-profile)).
+writes one from a bench you have, `benchbar profile edit` changes one
+([Changing a profile](../guides/teams.md#changing-a-profile)), `benchbar
+profile export` writes a copy to share ([Sharing a profile](../guides/teams.md#sharing-a-profile)).
 
 ## Passwords
 
