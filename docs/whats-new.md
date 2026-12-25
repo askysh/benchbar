@@ -26,6 +26,9 @@ BenchBar.
 - **v15 benches:** run `benchbar repair` once per bench. It installs Node 24 and
   switches the bench to it. Until then the bench keeps running on Node 22, which
   Homebrew has deprecated. Node 22 is not removed.
+- **`repair` seems to wait for nothing?** That is a bug of 0.9.0: it asks "Apply
+  N change(s)?" without showing it. Press `y` and Enter, or run
+  `benchbar repair --yes`. 0.9.1 shows the question.
 - **Small computers:** a new install on a computer with 8 GB of RAM or less no
   longer starts the bench at login. A bench you have keeps its setting, and
   `benchbar doctor` tells you what it costs.
