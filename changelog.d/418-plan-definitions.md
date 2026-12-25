@@ -5,6 +5,7 @@
 
 ### For contributors
 
-- `schema/benchbar.schema.json` defines the plans of `app add` and
-  `app update`, and the schema test fails for a Mac app field that cannot be
-  empty where the CLI may print `null` (#418).
+- `schema/benchbar.schema.json` defines the plans of `app add`,
+  `app update`, `ports`, `adopt` and `service`, and the documents of
+  `lock check` and `scan`. The schema test fails for a Mac app field that
+  cannot be empty where the CLI may print `null` (#418).

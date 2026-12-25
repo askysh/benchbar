@@ -12,7 +12,7 @@
 #   mcpreaders FILE FUNC... | FUNC...  the functions that read CLI output (their keys must be in CLI_READS),
 #                                     then the ones that parse JSON of their own
 
-swift macos/BenchBar/CLI/Models.swift BenchPorts ports
+swift macos/BenchBar/CLI/Models.swift BenchPorts ports portBlock
 swift macos/BenchBar/CLI/Models.swift SiteInfo site
 swift macos/BenchBar/CLI/Models.swift BenchSummary listBench
 swift macos/BenchBar/CLI/Models.swift BenchList list
@@ -94,6 +94,13 @@ swift macos/BenchBar/CLI/AppAddPlan.swift AppAddPlan.Target appAddTarget
 swift macos/BenchBar/CLI/Models.swift AppUpdatePlan appUpdatePlan
 swift macos/BenchBar/CLI/Models.swift AppUpdatePlan.Commit appUpdateCommit
 swift macos/BenchBar/CLI/Models.swift AppUpdatePlan.Step appUpdateStep
+swift macos/BenchBar/CLI/Models.swift BenchScan scan
+swift macos/BenchBar/CLI/PortModels.swift PortPlan portsPlan
+swift macos/BenchBar/CLI/PortModels.swift PortPlan.Entry portsPlanEntry
+swift macos/BenchBar/CLI/SiteModels.swift LockCheck lockCheck
+swift macos/BenchBar/CLI/SiteModels.swift LockCheck.Drift lockDrift
+swift macos/BenchBar/CLI/ServiceInstallPlan.swift ServiceInstallPlan servicePlan
+swift macos/BenchBar/CLI/ServiceInstallPlan.swift ServiceInstallPlan.Step servicePlanStep
 swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalRequest approval
 swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalList approvalsList
 
@@ -125,6 +132,10 @@ csread windows/tray/Tray.Core/Sites/SiteModels.cs siteBackups siteBackup siteDro
 csread windows/tray/Tray.Core/Sites/SiteMoveModels.cs siteMovePlan
 csread windows/tray/Tray.Core/Sites/PullModels.cs pullPlan
 csread windows/tray/Tray.Core/Activity/SnapshotModels.cs siteSnapshots siteSnapshotResult siteRestorePlan
+csread windows/tray/Tray.Core/Discovery/ScanModels.cs scan list
+csread windows/tray/Tray.Core/Discovery/SetupPlanModels.cs portsPlan
+csread windows/tray/Tray.Core/Health/OverviewModels.cs lockCheck
+csread windows/tray/Tray.Core/Ports/PortModels.cs portsCheck portsPlan
 csread windows/tray/Tray.Core/Apps/AppModels.cs appList appFocus appAddPlan appUpdatePlan
 csread windows/tray/Tray.Core/Profiles/ProfileEditModels.cs profileShow profileEdit profileRefresh
 
@@ -149,22 +160,13 @@ skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan.ValueChange an i
 skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan.App an inline object of profileEdit: apps[]
 skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileRefresh.Change an inline object of profileRefresh: changes[]
 skip macos/BenchBar/CLI/Models.swift Skipped not a document: moves a list reader past a bad entry
-skip macos/BenchBar/CLI/Models.swift BenchScan no definition yet: scan
 skip macos/BenchBar/CLI/Models.swift SchemaProbe reads schema_version only
 skip macos/BenchBar/CLI/Models.swift Action repair plan action: read through the dictionary of RepairEvent, checked by the swiftread row
 skip macos/BenchBar/CLI/Models.swift BugReportFile no definition yet: bug report file list
-skip macos/BenchBar/CLI/PortModels.swift PortPlan no definition yet: ports plan
-skip macos/BenchBar/CLI/PortModels.swift PortPlan.Entry no definition yet: ports plan
-skip macos/BenchBar/CLI/SiteModels.swift LockCheck no definition yet: lock check
-skip macos/BenchBar/CLI/SiteModels.swift LockCheck.Drift no definition yet: lock check
 skipfile windows/tray/Tray.Core/Cli/CliClient.cs runs the commands; its few keys are the envelope of the CliModels.cs row
 skipfile windows/tray/Tray.Core/Cli/PlanModels.cs one reader for every plan document: it also reads fields of the app add, service and ports plans, which have no definition yet
 skipfile windows/tray/Tray.Core/CustomRunner.cs the tray's own settings, not CLI output
-skipfile windows/tray/Tray.Core/Discovery/ScanModels.cs no definition yet: scan
-skipfile windows/tray/Tray.Core/Discovery/SetupPlanModels.cs no definition yet: adopt and ports plans
-skipfile windows/tray/Tray.Core/Health/OverviewModels.cs no definition yet: lock check
 skipfile windows/tray/Tray.Core/Health/RepairModel.cs no definition yet: repair plan
-skipfile windows/tray/Tray.Core/Ports/PortModels.cs no definition yet: ports plan
 skipfile windows/tray/Tray.Core/Profiles/ProfileModels.cs no definition yet: profile documents (list, export, import, subscribe, update, check)
 skipfile windows/tray/Tray.Core/Profiles/ProfileRuns.cs no definition yet: profile documents
 skipfile windows/tray/Tray.Core/Report/BugReport.cs no definition yet: report parts
@@ -180,7 +182,6 @@ skipfile windows/tray/Tray.Core/Update/SelfUpdate.cs the shim's self-update docu
 skip macos/BenchBar/CLI/CommandCatalog.swift CommandCatalog.Command built from Entry, which is mapped above: it decodes nothing itself
 skip macos/BenchBar/CLI/Models.swift RedisServices status.redis is inline in the status definition, with no definition of its own
 skip macos/BenchBar/CLI/Models.swift RedisServices.Server status.redis is inline in the status definition, with no definition of its own
-skipfile macos/BenchBar/CLI/ServiceInstallPlan.swift no definition yet: service install plan
 skipfile macos/BenchBar/CLI/TidyModels.swift no definition yet: bench gc, orphan databases and tidy plan
 skipfile windows/tray/Tray.Core/Share/ShareGuestModel.cs no definition yet: share join and joined
 skipfile windows/tray/Tray.Core/Share/ShareGuestModels.cs no definition yet: share join and joined

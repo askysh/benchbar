@@ -238,9 +238,12 @@ Added in 0.8, the same stream as `install --json`. Without `--yes` (or
 `--dry-run`) it is refused with one `done` line. The `plan` carries
 `bench`, `site`, `profile`, `port_offset`, `ports_move` (true when adopt
 moves the bench to another port block with `bench set-config -g`),
-`dry_run`, `sudo_mode`, `steps[]` and `log`. Its steps are the service
-actions it applies, numbered from 1 as in the terminal output (`id` a
-repair action, `sudo` true for `hosts_entry`), and they stream as `step`
+`dry_run`, `sudo_mode` (`terminal` or `gui`), `steps[]`, `token` (see
+[service](sites-and-backups.md#benchbar-service---dry-run---json), which
+prints the same plan) and `log` (null for a dry run). Its steps are the service
+actions it applies, numbered from 1 in `n` as in the terminal output (`id` a
+repair action, `name` its words, `sudo` true for `hosts_entry`, `will_run`
+always true: an action that has nothing to do is not listed), and they stream as `step`
 events without a `parent`. `done` has `exit`, `bench`, `site`, `url`,
 `skipped[]`, `fix` and `log`. An empty `steps` means the bench is already
 set up.

@@ -97,8 +97,8 @@ live() {
   "$FM" "$@" >"$LIVE/$name" 2>"$LIVE/$name.err" </dev/null
   CODE=$?
   set -e
-  # doctor exits 1 for a failing check and still prints its document; a run that is refused exits 64
-  [[ "$CODE" == 0 || ( "$def" == doctor* && "$CODE" == 1 ) || ( "$def" == runRefusal && "$CODE" == 64 ) ]] || fail "benchbar $* exited $CODE: $(cat "$LIVE/$name.err")"
+  # doctor exits 1 for a failing check, lock check for a drift, and both still print the document; a run that is refused exits 64
+  [[ "$CODE" == 0 || ( "$def" =~ ^(doctor|lockCheck) && "$CODE" == 1 ) || ( "$def" == runRefusal && "$CODE" == 64 ) ]] || fail "benchbar $* exited $CODE: $(cat "$LIVE/$name.err")"
   check live "$def" "$LIVE/$name"
 }
 
@@ -220,12 +220,24 @@ if [[ "${1:-}" == "--apps-only" ]]; then
   MOCK_BENCH_MIGRATE_EXIT=1 "$FM" app update acme_crm --yes --bench-dir "$BENCH" >/dev/null 2>&1 </dev/null && fail "the migrate must fail"
   live appUpdatePlan app-update-pending.json app update acme_crm --dry-run --json --bench-dir "$BENCH"
   assert_eq "migrate" "$(jget "$LIVE/app-update-pending.json" 'd["pending"]["failed_step"]')"
+
+  # lock check: in sync, then a file changed by hand and an app that is gone
+  make_app_remote frappe
+  mv "$BENCH/apps/frappe" "$TMP_DIR/frappe-fake"; mv "$BENCH/apps/acme_hr" "$TMP_DIR/acme_hr"
+  git clone -q --origin upstream --branch version-15 "file://$REMOTES/frappe.git" "$BENCH/apps/frappe"
+  printf 'frappe\nacme_base\nacme_crm\n' >"$BENCH/sites/apps.txt"
+  MOCK_BENCH_VERSION=5.31.0 "$FM" lock write --yes --bench-dir "$BENCH" >"$LIVE/lock-write.out" 2>&1 </dev/null || fail "lock write: $(cat "$LIVE/lock-write.out")"
+  MOCK_BENCH_VERSION=5.31.0 live lockCheck lock-check.json lock check --json --bench-dir "$BENCH"
+  assert_eq "True 0" "$(jget "$LIVE/lock-check.json" '"%s %d" % (d["in_sync"], len(d["drift"]))')"
+  printf 'x\n' >>"$BENCH/apps/acme_crm/acme_crm/__init__.py"; mv "$BENCH/apps/acme_base" "$TMP_DIR/acme_base"
+  MOCK_BENCH_VERSION=5.31.0 live lockCheck lock-check-drift.json lock check --json --bench-dir "$BENCH"
+  assert_eq "False True" "$(jget "$LIVE/lock-check-drift.json" '"%s %s" % (d["in_sync"], len(d["drift"]) > 1)')"
   printf 'test-json-schema (apps): ok\n'
   exit 0
 fi
 
 # the stream of a command that changes things: plan, steps, done with its envelope
-live streamLine service.jsonl service --yes --json --bench-dir "$BENCH"
+live serviceLine service.jsonl service --yes --json --bench-dir "$BENCH"
 
 if [[ "${BENCHBAR_TEST_PLATFORM:-}" == "linux" ]]; then
   # the Linux CLI prints fields the Mac's does not (a distro's prerequisites, the profiles it can install)
@@ -240,7 +252,12 @@ if [[ "${BENCHBAR_TEST_PLATFORM:-}" == "linux" ]]; then
   printf 'test-json-schema (linux): ok\n'
   exit 0
 fi
-live streamLine service-dry.jsonl service --dry-run --json --bench-dir "$BENCH"
+live serviceLine service-dry.jsonl service --dry-run --json --bench-dir "$BENCH"
+# a bench that nothing knows yet: what a scan finds, and the plan of its adoption
+make_fake_bench "$HOME/dev/other-bench" otherdev
+live scan scan.json scan "$HOME/dev" --json
+assert_eq "True" "$(jget "$LIVE/scan.json" 'len(d["benches"]) > 0')"
+live serviceLine adopt-dry.jsonl adopt "$HOME/dev/other-bench" --dry-run --json --bench-dir "$HOME/dev/other-bench"
 live streamLine up-dry.jsonl up --dry-run --json --bench-dir "$BENCH"
 live streamLine repair-dry.jsonl repair --dry-run --json --bench-dir "$BENCH"
 assert_contains "$(cat "$LIVE/service.jsonl")" '"event":"step"'
@@ -274,7 +291,7 @@ live labsList labs-list.json labs list --json
 live portsCheck ports-check.json ports check --json --bench-dir "$BENCH"
 live where where.json where --json
 live report report.json report --json
-live document ports-plan.json ports plan --json --bench-dir "$BENCH" -- "$BENCH"
+live portsPlan ports-plan.json ports plan --json --bench-dir "$BENCH" -- "$BENCH" "$HOME/dev/other-bench"
 live commands commands.json commands --json
 # the commands of a lab that is on carry its name and are not gated
 BENCHBAR_LABS=lan-rooms live commands commands-lab.json commands --json

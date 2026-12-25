@@ -1738,6 +1738,133 @@
       "required": ["schema_version", "bench", "app", "remote", "branch", "from", "to", "commits", "commits_total", "sites", "skip_backup", "steps"],
       "x-doc": ["`benchbar app update NAME --dry-run --json`"]
     },
+    "scan": {
+      "type": "object",
+      "description": "benchbar scan PATH --json: the benches under a folder, as list has them.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "root": {"type": "string"},
+        "benches": {"type": "array", "items": {"$ref": "#/$defs/listBench"}},
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["schema_version", "root", "benches", "warnings"],
+      "x-doc": ["Folder discovery"]
+    },
+    "portBlock": {
+      "type": "object",
+      "description": "The four ports of a bench in the ports plan.",
+      "properties": {
+        "web": {"type": "integer"},
+        "socketio": {"type": "integer"},
+        "redis_queue": {"type": "integer"},
+        "redis_cache": {"type": "integer"}
+      },
+      "required": ["web", "socketio", "redis_queue", "redis_cache"],
+      "x-doc": ["Port management"]
+    },
+    "portsPlanEntry": {
+      "type": "object",
+      "description": "One bench of the ports plan. proposed is current when nothing moves or the bench is blocked.",
+      "properties": {
+        "path": {"type": "string"},
+        "name": {"type": "string"},
+        "site": {"type": "string"},
+        "mode": {"type": "string", "enum": ["automatic", "fixed"]},
+        "current": {"$ref": "#/$defs/portBlock"},
+        "proposed": {"$ref": "#/$defs/portBlock"},
+        "conflicts": {"type": "array", "items": {"type": "string"}},
+        "blocked": {"type": ["string", "null"]},
+        "service_installed": {"type": "boolean"},
+        "setup_plan": {"type": ["string", "null"], "description": "the text of the adopt dry run, null for a blocked bench"}
+      },
+      "required": ["path", "name", "site", "mode", "current", "proposed", "conflicts", "blocked", "service_installed", "setup_plan"],
+      "x-doc": ["Port management"]
+    },
+    "portsPlan": {
+      "type": "object",
+      "description": "benchbar ports plan --json -- PATH ...: one token for all of them.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "token": {"type": "string"},
+        "entries": {"type": "array", "items": {"$ref": "#/$defs/portsPlanEntry"}},
+        "can_apply": {"type": "boolean"}
+      },
+      "required": ["schema_version", "token", "entries", "can_apply"],
+      "x-doc": ["Port management"]
+    },
+    "lockDrift": {
+      "type": "object",
+      "description": "One difference between a bench and its lockfile.",
+      "properties": {
+        "kind": {"type": "string", "enum": ["profile_mismatch", "bench_version_mismatch", "app_missing", "app_extra", "repo_mismatch", "branch_mismatch", "commit_behind", "commit_ahead", "commit_diverged", "commit_unknown", "dirty", "site_missing", "site_app_missing"]},
+        "app": {"type": ["string", "null"]},
+        "site": {"type": ["string", "null"]},
+        "expected": {"type": ["string", "null"]},
+        "actual": {"type": ["string", "null"]},
+        "level": {"type": "string", "enum": ["warn", "fail"]},
+        "fix_command": {"type": ["string", "null"]}
+      },
+      "required": ["kind", "app", "site", "expected", "actual", "level", "fix_command"],
+      "x-doc": ["`benchbar lock check --json`"]
+    },
+    "lockCheck": {
+      "type": "object",
+      "description": "benchbar lock check --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench": {"type": "string"},
+        "lock_file": {"type": "string"},
+        "in_sync": {"type": "boolean"},
+        "drift": {"type": "array", "items": {"$ref": "#/$defs/lockDrift"}},
+        "summary": {"$ref": "#/$defs/summary"}
+      },
+      "required": ["schema_version", "bench", "lock_file", "in_sync", "drift", "summary"],
+      "x-doc": ["`benchbar lock check --json`"]
+    },
+    "servicePlanStep": {
+      "type": "object",
+      "description": "One service action of the plan of adopt or service.",
+      "properties": {
+        "n": {"type": "integer"},
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "sudo": {"type": "boolean"},
+        "will_run": {"const": true}
+      },
+      "required": ["n", "id", "name", "sudo", "will_run"],
+      "x-doc": ["`benchbar adopt PATH --json`"],
+      "x-since": "0.8"
+    },
+    "servicePlan": {
+      "type": "object",
+      "description": "The plan line of benchbar adopt PATH and of benchbar service (--json, with or without --dry-run).",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "event": {"const": "plan"},
+        "op_id": {"type": "string", "x-since": "0.9", "x-conditional": true},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "profile": {"type": "string"},
+        "port_offset": {"type": "integer"},
+        "ports_move": {"type": "boolean"},
+        "dry_run": {"type": "boolean"},
+        "sudo_mode": {"type": "string", "enum": ["terminal", "gui"]},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/servicePlanStep"}},
+        "token": {"type": "string"},
+        "log": {"type": ["string", "null"], "description": "null for a dry run"}
+      },
+      "required": ["schema_version", "event", "bench", "site", "profile", "port_offset", "ports_move", "dry_run", "sudo_mode", "steps", "token", "log"],
+      "x-doc": ["`benchbar adopt PATH --json`", "`benchbar install --json`", "The `done` fields (0.8)"],
+      "x-since": "0.8"
+    },
+    "serviceLine": {
+      "description": "One line of the stream of adopt or service.",
+      "oneOf": [{"$ref": "#/$defs/servicePlan"}, {"$ref": "#/$defs/stepLine"}, {"$ref": "#/$defs/progressLine"}, {"$ref": "#/$defs/doneLine"}]
+    },
     "document": {
       "type": "object",
       "description": "Any other versioned document of the CLI: the envelope only, until it has a definition of its own.",

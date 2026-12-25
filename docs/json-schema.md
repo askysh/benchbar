@@ -61,7 +61,7 @@ that an app or the MCP server reads:
 | Definition | What it describes |
 |---|---|
 | `status`, `stateFile` | `status --json` and `logs/.benchbar/state.json` |
-| `list`, `listBench` | `list --json` |
+| `list`, `listBench`, `scan` | `list --json` and `scan PATH --json` |
 | `doctor`, `doctorCheck`, `doctorPrerequisites` | `doctor --json` and `doctor --prerequisites --json` |
 | `logs`, `stats` | `logs --json` and `stats --json` |
 | `history`, `leaseList` | `history --json` and `lease list --json` |
@@ -80,7 +80,9 @@ that an app or the MCP server reads:
 | `profileEdit`, `profileRefresh` | `profile edit NAME ... --json` and `profile refresh --json` |
 | `labsList` | `labs list --json` |
 | `commands` | `commands --json` |
-| `portsCheck` | `ports check --json` |
+| `portsCheck`, `portsPlan` | `ports check --json` and `ports plan --json` |
+| `servicePlan`, `serviceLine` | the `plan` line of `adopt` and `service`, and any line of them |
+| `lockCheck` | `lock check --json` |
 | `where`, `report` | `where --json` and `report --json` |
 | `planLine`, `stepLine`, `repairStepLine`, `progressLine`, `doneLine`, `streamLine` | the lines of a `--json` or `--jsonl` stream |
 | `doneFields` | the result envelope, see [the done fields](#the-done-fields-08) |
