@@ -82,6 +82,8 @@ windows/tray/fixtures/cli/scan-ports-plan*.json   portsPlan
 windows/tray/fixtures/cli/scan-adopt-plan.jsonl   serviceLine
 windows/tray/fixtures/cli/service-plan.jsonl      serviceLine
 windows/tray/fixtures/cli/health-lock-*.json      lockCheck
+windows/tray/fixtures/cli/health-repair-*.json    repairPlan
+windows/tray/fixtures/cli/health-repair-*.jsonl   repairLine
 windows/tray/fixtures/cli/apps-list*.json         appList
 windows/tray/fixtures/cli/apps-focus.json         appFocus
 windows/tray/fixtures/cli/apps-add-*plan*.json    appAddPlan

@@ -1865,6 +1865,40 @@
       "description": "One line of the stream of adopt or service.",
       "oneOf": [{"$ref": "#/$defs/servicePlan"}, {"$ref": "#/$defs/stepLine"}, {"$ref": "#/$defs/progressLine"}, {"$ref": "#/$defs/doneLine"}]
     },
+    "repairAction": {
+      "type": "object",
+      "description": "One repair action of the plan of repair, and the doctor checks it fixes.",
+      "properties": {
+        "id": {"type": "string"},
+        "label": {"type": "string"},
+        "fixes": {"type": "array", "items": {"type": "string"}},
+        "sudo": {"type": "boolean"}
+      },
+      "required": ["id", "label", "fixes", "sudo"],
+      "x-doc": ["`benchbar repair --json`"]
+    },
+    "repairPlan": {
+      "type": "object",
+      "description": "The plan line of benchbar repair (--json, with or without --dry-run).",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "event": {"const": "plan"},
+        "op_id": {"type": "string", "x-since": "0.9", "x-conditional": true},
+        "bench": {"type": "string"},
+        "dry_run": {"type": "boolean"},
+        "actions": {"type": "array", "items": {"$ref": "#/$defs/repairAction"}},
+        "token": {"type": "string", "x-since": "0.9", "x-conditional": true, "description": "only when there is something to do"},
+        "backups": {"type": "string"},
+        "log": {"type": ["string", "null"], "description": "null for a dry run"}
+      },
+      "required": ["schema_version", "cli_version", "event", "bench", "dry_run", "actions", "backups", "log"],
+      "x-doc": ["`benchbar repair --json`", "The `done` fields (0.8)"]
+    },
+    "repairLine": {
+      "description": "One line of the stream of repair.",
+      "oneOf": [{"$ref": "#/$defs/repairPlan"}, {"$ref": "#/$defs/repairStepLine"}, {"$ref": "#/$defs/doneLine"}]
+    },
     "document": {
       "type": "object",
       "description": "Any other versioned document of the CLI: the envelope only, until it has a definition of its own.",
@@ -1952,16 +1986,7 @@
         "steps": {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/planStep"}, {"type": "string"}]}, "x-conditional": true},
         "actions": {
           "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {"type": "string"},
-              "label": {"type": "string"},
-              "fixes": {"type": "array", "items": {"type": "string"}},
-              "sudo": {"type": "boolean"}
-            },
-            "required": ["id"]
-          },
+          "items": {"$ref": "#/$defs/repairAction"},
           "x-conditional": true
         },
         "blockers": {

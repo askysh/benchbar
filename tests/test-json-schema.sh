@@ -19,14 +19,15 @@ check() {
   local out
   if ! out="$("${CHK[@]}" "$@" 2>&1)"; then
     printf '%s\n' "$out" >&2
-    fail "json-schema-check $1 $2"
+    fail "json-schema-check $*"
   fi
   [[ -z "$out" ]] || printf '%s\n' "$out"
 }
 
-# three more passes run beside this one, each in a shell of its own: the same live checks as the Linux CLI
+# four more passes run beside this one, each in a shell of its own: the same live checks as the Linux CLI
 # of WSL (--live-only; the platform is chosen when the harness is sourced), the plans and results of
-# the site commands (--sites-only), and the plans of the app commands, whose git is the real one (--apps-only)
+# the site commands (--sites-only), the plans of the app commands, whose git is the real one (--apps-only),
+# and the set up of a second bench (--setup-only: scan, adopt, ports, repair)
 if [[ -z "${1:-}" ]]; then
   check fixtures
   check models
@@ -79,8 +80,10 @@ PY
   SITES_PID=$!
   bash "${BASH_SOURCE[0]}" --apps-only >"$TMP_DIR/apps.out" 2>&1 &
   APPS_PID=$!
+  bash "${BASH_SOURCE[0]}" --setup-only >"$TMP_DIR/setup.out" 2>&1 &
+  SETUP_PID=$!
   # shellcheck disable=SC2016  # expanded when it runs
-  on_exit 'kill "$LINUX_PID" "$SITES_PID" "$APPS_PID" 2>/dev/null || true'
+  on_exit 'kill "$LINUX_PID" "$SITES_PID" "$APPS_PID" "$SETUP_PID" 2>/dev/null || true'
 fi
 
 # ---- live: one fake bench, every command that prints a document
@@ -236,6 +239,26 @@ if [[ "${1:-}" == "--apps-only" ]]; then
   exit 0
 fi
 
+if [[ "${1:-}" == "--setup-only" ]]; then
+  # a bench that nothing knows yet: what a scan finds, and the plan of its adoption
+  OTHER="$HOME/dev/other-bench"
+  make_fake_bench "$OTHER" otherdev
+  live scan scan.json scan "$HOME/dev" --json
+  assert_eq "True" "$(jget "$LIVE/scan.json" 'len(d["benches"]) > 0')"
+  live serviceLine adopt-dry.jsonl adopt "$OTHER" --dry-run --json --bench-dir "$OTHER"
+  live portsPlan ports-plan.json ports plan --json --bench-dir "$BENCH" -- "$BENCH" "$OTHER"
+  # a repair with something to do: the plan with its token, the run of it, and the same token again, which is refused
+  live repairPlan repair-plan-todo.json repair --dry-run --json --bench-dir "$OTHER"
+  REPAIR_TOKEN="$(jget "$LIVE/repair-plan-todo.json" 'd["token"]')"
+  live repairLine repair.jsonl repair --apply "$REPAIR_TOKEN" --yes --json --bench-dir "$OTHER"
+  assert_contains "$(cat "$LIVE/repair.jsonl")" '"event":"step","action":"write_procfile","status":"done"'
+  "$FM" repair --apply "$REPAIR_TOKEN" --yes --json --bench-dir "$OTHER" >"$LIVE/repair-stale.jsonl" 2>/dev/null </dev/null && fail "a stale repair token must be refused"
+  check live repairLine "$LIVE/repair-stale.jsonl"
+  assert_contains "$(cat "$LIVE/repair-stale.jsonl")" "changed since it was shown"
+  printf 'test-json-schema (setup): ok\n'
+  exit 0
+fi
+
 # the stream of a command that changes things: plan, steps, done with its envelope
 live serviceLine service.jsonl service --yes --json --bench-dir "$BENCH"
 
@@ -253,13 +276,8 @@ if [[ "${BENCHBAR_TEST_PLATFORM:-}" == "linux" ]]; then
   exit 0
 fi
 live serviceLine service-dry.jsonl service --dry-run --json --bench-dir "$BENCH"
-# a bench that nothing knows yet: what a scan finds, and the plan of its adoption
-make_fake_bench "$HOME/dev/other-bench" otherdev
-live scan scan.json scan "$HOME/dev" --json
-assert_eq "True" "$(jget "$LIVE/scan.json" 'len(d["benches"]) > 0')"
-live serviceLine adopt-dry.jsonl adopt "$HOME/dev/other-bench" --dry-run --json --bench-dir "$HOME/dev/other-bench"
 live streamLine up-dry.jsonl up --dry-run --json --bench-dir "$BENCH"
-live streamLine repair-dry.jsonl repair --dry-run --json --bench-dir "$BENCH"
+live repairPlan repair-plan.json repair --dry-run --json --bench-dir "$BENCH"
 assert_contains "$(cat "$LIVE/service.jsonl")" '"event":"step"'
 assert_contains "$(cat "$LIVE/service.jsonl")" '"event":"done"'
 
@@ -291,7 +309,6 @@ live labsList labs-list.json labs list --json
 live portsCheck ports-check.json ports check --json --bench-dir "$BENCH"
 live where where.json where --json
 live report report.json report --json
-live portsPlan ports-plan.json ports plan --json --bench-dir "$BENCH" -- "$BENCH" "$HOME/dev/other-bench"
 live commands commands.json commands --json
 # the commands of a lab that is on carry its name and are not gated
 BENCHBAR_LABS=lan-rooms live commands commands-lab.json commands --json
@@ -349,5 +366,7 @@ wait "$SITES_PID" || { cat "$TMP_DIR/sites.out" >&2; fail "the live checks of th
 cat "$TMP_DIR/sites.out"
 wait "$APPS_PID" || { cat "$TMP_DIR/apps.out" >&2; fail "the live checks of the app commands"; }
 cat "$TMP_DIR/apps.out"
+wait "$SETUP_PID" || { cat "$TMP_DIR/setup.out" >&2; fail "the live checks of the set up of a bench"; }
+cat "$TMP_DIR/setup.out"
 
 printf 'test-json-schema: ok\n'

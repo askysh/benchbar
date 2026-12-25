@@ -22,6 +22,7 @@ swift macos/BenchBar/CLI/Models.swift DoctorSummary summary
 swift macos/BenchBar/CLI/Models.swift DoctorReport doctor
 swift macos/BenchBar/CLI/Models.swift AppInfo app
 swift macos/BenchBar/CLI/Models.swift AppList appList
+swift macos/BenchBar/CLI/Models.swift Action repairAction
 swift macos/BenchBar/CLI/Models.swift ProfileInfo profile
 swift macos/BenchBar/CLI/Models.swift AppBundle bundle
 swift macos/BenchBar/CLI/Models.swift ProfileList profileList
@@ -135,11 +136,12 @@ csread windows/tray/Tray.Core/Activity/SnapshotModels.cs siteSnapshots siteSnaps
 csread windows/tray/Tray.Core/Discovery/ScanModels.cs scan list
 csread windows/tray/Tray.Core/Discovery/SetupPlanModels.cs portsPlan
 csread windows/tray/Tray.Core/Health/OverviewModels.cs lockCheck
+csread windows/tray/Tray.Core/Health/RepairModel.cs repairPlan
 csread windows/tray/Tray.Core/Ports/PortModels.cs portsCheck portsPlan
 csread windows/tray/Tray.Core/Apps/AppModels.cs appList appFocus appAddPlan appUpdatePlan
 csread windows/tray/Tray.Core/Profiles/ProfileEditModels.cs profileShow profileEdit profileRefresh
 
-swiftread macos/BenchBar/CLI/Models.swift planLine repairStepLine doneLine
+swiftread macos/BenchBar/CLI/Models.swift repairPlan repairStepLine doneLine
 swiftread macos/BenchBar/CLI/InstallEvents.swift planLine stepLine progressLine doneLine
 swiftread macos/BenchBar/CLI/RunModels.swift runRefusal
 swiftread macos/BenchBar/CLI/CLIClient+Share.swift stepLine repairStepLine progressLine doneLine
@@ -161,12 +163,10 @@ skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan.App an inline ob
 skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileRefresh.Change an inline object of profileRefresh: changes[]
 skip macos/BenchBar/CLI/Models.swift Skipped not a document: moves a list reader past a bad entry
 skip macos/BenchBar/CLI/Models.swift SchemaProbe reads schema_version only
-skip macos/BenchBar/CLI/Models.swift Action repair plan action: read through the dictionary of RepairEvent, checked by the swiftread row
 skip macos/BenchBar/CLI/Models.swift BugReportFile no definition yet: bug report file list
 skipfile windows/tray/Tray.Core/Cli/CliClient.cs runs the commands; its few keys are the envelope of the CliModels.cs row
 skipfile windows/tray/Tray.Core/Cli/PlanModels.cs one reader for every plan document: it also reads fields of the app add, service and ports plans, which have no definition yet
 skipfile windows/tray/Tray.Core/CustomRunner.cs the tray's own settings, not CLI output
-skipfile windows/tray/Tray.Core/Health/RepairModel.cs no definition yet: repair plan
 skipfile windows/tray/Tray.Core/Profiles/ProfileModels.cs no definition yet: profile documents (list, export, import, subscribe, update, check)
 skipfile windows/tray/Tray.Core/Profiles/ProfileRuns.cs no definition yet: profile documents
 skipfile windows/tray/Tray.Core/Report/BugReport.cs no definition yet: report parts

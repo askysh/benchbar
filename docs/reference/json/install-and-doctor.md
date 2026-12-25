@@ -99,7 +99,7 @@ Homebrew since 0.7.0, `.benchbar/` in a git checkout.
 
 | Event | Fields |
 |---|---|
-| `plan` | `actions[]` with `id` (a repair action), `label`, `fixes` (the doctor checks it fixes), `sudo` (needs a password: skipped without a terminal, or asked for in a macOS dialog under `BENCHBAR_SUDO=gui`, see [the privileged steps](#the-privileged-steps-and-benchbar_sudogui)); `dry_run`; `token` (since 0.9, only when there is something to do; see below); `backups` (the backup root); `log` |
+| `plan` | `actions[]` with `id` (a repair action), `label`, `fixes` (the doctor checks it fixes), `sudo` (needs a password: skipped without a terminal, or asked for in a macOS dialog under `BENCHBAR_SUDO=gui`, see [the privileged steps](#the-privileged-steps-and-benchbar_sudogui)); `dry_run`; `token` (since 0.9, only when there is something to do; see below); `backups` (the backup root); `log` (null for a dry run) |
 | `step` | `action`, `status` (`running`, then `done`, `skipped` or `failed`), `message` (for `failed` and `skipped`, the CLI's `[FAIL]` or `[WARN]` line) |
 | `done` | `exit_code` (0 when every check passes afterwards), `log` |
 

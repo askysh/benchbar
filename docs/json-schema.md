@@ -83,6 +83,7 @@ that an app or the MCP server reads:
 | `portsCheck`, `portsPlan` | `ports check --json` and `ports plan --json` |
 | `servicePlan`, `serviceLine` | the `plan` line of `adopt` and `service`, and any line of them |
 | `lockCheck` | `lock check --json` |
+| `repairPlan`, `repairLine` | the `plan` line of `repair`, and any line of it |
 | `where`, `report` | `where --json` and `report --json` |
 | `planLine`, `stepLine`, `repairStepLine`, `progressLine`, `doneLine`, `streamLine` | the lines of a `--json` or `--jsonl` stream |
 | `doneFields` | the result envelope, see [the done fields](#the-done-fields-08) |

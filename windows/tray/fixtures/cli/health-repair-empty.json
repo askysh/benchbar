@@ -1,1 +1,1 @@
-{"event":"plan","schema_version":1,"bench":"/home/akash/frappe-bench","dry_run":true,"actions":[],"log":"/x.log"}
+{"event":"plan","schema_version":1,"cli_version":"0.8.0","bench":"/home/akash/frappe-bench","dry_run":true,"actions":[],"backups":"/home/akash/.local/state/benchbar/backups","log":null}
