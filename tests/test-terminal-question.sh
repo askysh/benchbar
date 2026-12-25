@@ -5,6 +5,7 @@
 # are all a pty: run_fm_tty gives a terminal on stdin only, and could not see it.
 # Also what the same person met next: a repair that restarted the bench checks it once it answers, a
 # cancelled adopt is no "Command failed", and a beat during a long doctor run is not in the future.
+# shellcheck disable=SC2016  # the single quoted programs expand in the shells they are for
 # shellcheck source=tests/lib/harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib/harness.sh"
 
