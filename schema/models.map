@@ -53,6 +53,9 @@ swift macos/BenchBar/CLI/ActivityModels.swift HistoryList history
 swift macos/BenchBar/CLI/ActivityModels.swift LeaseInfo leaseInList
 swift macos/BenchBar/CLI/ActivityModels.swift LeaseList leaseList
 swift macos/BenchBar/CLI/ActivityModels.swift LogChunk logs
+swift macos/BenchBar/CLI/CommandCatalog.swift CommandCatalog commands
+swift macos/BenchBar/CLI/CommandCatalog.swift Entry commandEntry
+swift macos/BenchBar/CLI/CommandCatalog.swift FlagName commandFlag
 swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalRequest approval
 swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalList approvalsList
 
@@ -78,6 +81,7 @@ csread windows/tray/Tray.Core/Status/StatusExtras.cs status ready notice lease
 csread windows/tray/Tray.Core/Health/Prerequisites.cs doctorPrerequisites prerequisite
 csread windows/tray/Tray.Core/Cli/ResultEnvelope.cs doneFields doneLine
 csread windows/tray/Tray.Core/Approvals/ApprovalModels.cs approvalsList approval
+csread windows/tray/Tray.Core/Cli/CommandCatalogue.cs commands
 csread windows/tray/Tray.Core/Profiles/ProfileEditModels.cs profileShow profileEdit profileRefresh
 
 swiftread macos/BenchBar/CLI/Models.swift planLine repairStepLine doneLine
@@ -139,7 +143,7 @@ skipfile windows/tray/Tray.Core/Sites/OpenAsModels.cs no definition yet: open-as
 skipfile windows/tray/Tray.Core/Sites/SiteModels.cs no definition yet: site restore and drop documents (site list and backups are read here too)
 skipfile windows/tray/Tray.Core/TrayConfig.cs the tray's own settings, not CLI output
 skipfile windows/tray/Tray.Core/Update/SelfUpdate.cs the shim's self-update document
-skipfile macos/BenchBar/CLI/CommandCatalog.swift no definition yet: commands
+skip macos/BenchBar/CLI/CommandCatalog.swift CommandCatalog.Command built from Entry, which is mapped above: it decodes nothing itself
 skip macos/BenchBar/CLI/Models.swift RedisServices status.redis is inline in the status definition, with no definition of its own
 skip macos/BenchBar/CLI/Models.swift RedisServices.Server status.redis is inline in the status definition, with no definition of its own
 skipfile macos/BenchBar/CLI/PullPlan.swift no definition yet: pull plan and pull done
@@ -150,7 +154,6 @@ skipfile macos/BenchBar/CLI/SnapshotModels.swift no definition yet: snapshots an
 skipfile macos/BenchBar/CLI/TidyModels.swift no definition yet: bench gc, orphan databases and tidy plan
 skipfile windows/tray/Tray.Core/Activity/ActivityModels.cs no definition yet: op list, run plan and run result (history, lease list and stats are read here too)
 skipfile windows/tray/Tray.Core/Activity/SnapshotModels.cs no definition yet: snapshots and rollback
-skipfile windows/tray/Tray.Core/Cli/CommandCatalogue.cs no definition yet: commands
 skipfile windows/tray/Tray.Core/Share/ShareGuestModel.cs no definition yet: share join and joined
 skipfile windows/tray/Tray.Core/Share/ShareGuestModels.cs no definition yet: share join and joined
 skipfile windows/tray/Tray.Core/Sites/PullModels.cs no definition yet: pull plan and pull done

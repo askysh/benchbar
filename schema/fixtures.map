@@ -39,6 +39,7 @@ macos/BenchBarTests/Fixtures/site-backups.json    siteBackups
 macos/BenchBarTests/Fixtures/site-backup.json     siteBackup
 macos/BenchBarTests/Fixtures/report.json          report
 macos/BenchBarTests/Fixtures/approvals*.json       approvalsList
+macos/BenchBarTests/Fixtures/commands.json        commands
 macos/BenchBarTests/Fixtures/history.json         history
 macos/BenchBarTests/Fixtures/lease-list.json      leaseList
 macos/BenchBarTests/Fixtures/logs-*.json          logs
@@ -66,6 +67,7 @@ windows/tray/fixtures/cli/profile-refresh-*.json  profileRefresh
 windows/tray/fixtures/cli/sites-backups*.json     siteBackups
 windows/tray/fixtures/cli/sites-backup.json       siteBackup
 windows/tray/fixtures/cli/approvals*.json         approvalsList
+windows/tray/fixtures/cli/commands*.json          commands
 windows/tray/fixtures/cli/history.json            history
 windows/tray/fixtures/cli/lease-list.json         leaseList
 windows/tray/fixtures/cli/stats*.json             stats

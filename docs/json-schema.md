@@ -36,7 +36,7 @@ Raycast extensions and the like can rely on it too.
 | `benchbar install --json`, `benchbar adopt PATH --json` | JSON lines while a bench is created or adopted (0.8), see [install](reference/json/install-and-doctor.md#benchbar-install---json) |
 | `benchbar doctor --prerequisites --json` | what the Mac needs before an install, without a bench (0.8), see [prerequisites](reference/json/install-and-doctor.md#benchbar-doctor---prerequisites---json) |
 | `benchbar report --json` | where the redacted diagnostics zip went (0.5.5), see [report](reference/json/state-and-diagnostics.md#benchbar-report---json) |
-| `benchbar commands --json` | every command, flag and what it needs (0.8), see [the done fields](#the-done-fields-08) |
+| `benchbar commands --json` | every command, flag and what it needs (0.8), see [commands](reference/json/state-and-diagnostics.md#benchbar-commands---json) |
 | `benchbar where --json` | how this CLI was installed, the path it records for itself, its state folder and the app (0.7), see [where](reference/json/state-and-diagnostics.md#benchbar-where---json) |
 | `benchbar site backup NAME --json` | the backup just taken (0.5.8), see [site backups](reference/json/sites-and-backups.md#site-backups) |
 | `benchbar site backups NAME --json` | every backup of a site (0.5.8) |
@@ -69,6 +69,7 @@ that an app or the MCP server reads:
 | `profileList`, `profileShow` | `profile list --json` and `profile show NAME --json` |
 | `profileEdit`, `profileRefresh` | `profile edit NAME ... --json` and `profile refresh --json` |
 | `labsList` | `labs list --json` |
+| `commands` | `commands --json` |
 | `portsCheck` | `ports check --json` |
 | `where`, `report` | `where --json` and `report --json` |
 | `planLine`, `stepLine`, `repairStepLine`, `progressLine`, `doneLine`, `streamLine` | the lines of a `--json` or `--jsonl` stream |
@@ -111,7 +112,7 @@ has its own page for the fields of its documents.
 | [Apps](reference/json/apps.md) | `app list`, `app focus`, `app update`, `app add` |
 | [Lock, profiles and pull](reference/json/teams.md) | `lock check`, the `profile` commands, `pull` |
 | [Run, operation handles, history, leases and approvals](reference/json/operations.md) | `run`, `op`, `history`, `notices`, `lease`, `approvals` |
-| [State files, discovery, report, where and labs](reference/json/state-and-diagnostics.md) | `state.json`, `heartbeat`, `scan`, `report`, `where`, `labs` |
+| [State files, discovery, report, where, labs and commands](reference/json/state-and-diagnostics.md) | `state.json`, `heartbeat`, `scan`, `report`, `where`, `labs`, `commands` |
 | [Share and lan-guard](reference/json/share.md) | `share`, `lan-guard` |
 | [Ports and the Windows shim](reference/json/ports-and-windows.md) | `ports`, and what `benchbar.exe` adds |
 

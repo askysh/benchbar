@@ -125,7 +125,10 @@ live where where.json where --json
 live report report.json report --json
 live document site-add-plan.json site add qa.localhost --dry-run --json --bench-dir "$BENCH"
 live document ports-plan.json ports plan --json --bench-dir "$BENCH" -- "$BENCH"
-live document commands.json commands --json
+live commands commands.json commands --json
+# the commands of a lab that is on carry its name and are not gated
+BENCHBAR_LABS=lan-rooms live commands commands-lab.json commands --json
+assert_eq "lan-rooms" "$(jget "$LIVE/commands-lab.json" '[c["lab"] for c in d["commands"] if c["name"] == "lan-guard"][0]')"
 
 # a backup of a site, then the list of them
 mkdir -p "$BENCH/sites/bbtest.localhost"; printf '{}\n' >"$BENCH/sites/bbtest.localhost/site_config.json"

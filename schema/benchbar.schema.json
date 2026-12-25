@@ -816,6 +816,68 @@
       "type": "string",
       "enum": ["bench", "site", "app", "service", "ports", "hosts", "backup", "backups", "snapshot", "process", "state", "pruned", "config", "lease", "approval", "lab", "open_as", "share", "identity", "lan-guard", "firewall"]
     },
+    "commandFlag": {
+      "type": "object",
+      "description": "A flag of a command, or a global flag. value names what it takes, null for a flag that takes none.",
+      "properties": {
+        "name": {"type": "string"},
+        "value": {"type": ["string", "null"]},
+        "help": {"type": ["string", "null"]}
+      },
+      "required": ["name", "value", "help"],
+      "x-doc": ["`benchbar commands --json`"],
+      "x-since": "0.8"
+    },
+    "commandEntry": {
+      "type": "object",
+      "description": "A command, or a command and its subcommand (\"lock write\").",
+      "properties": {
+        "name": {"type": "string"},
+        "usage": {"type": "string"},
+        "summary": {"type": "string"},
+        "tty": {"type": "boolean"},
+        "sudo": {"type": "boolean"},
+        "network": {"type": "boolean"},
+        "mutating": {"type": "boolean"},
+        "json": {"type": "string", "enum": ["document", "stream", "none"]},
+        "lab": {"type": "string", "x-conditional": true, "x-since": "0.8.2"},
+        "flags": {"type": "array", "items": {"$ref": "#/$defs/commandFlag"}},
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}, "help": {"type": ["string", "null"]}},
+            "required": ["name", "help"]
+          }
+        }
+      },
+      "required": ["name", "usage", "summary", "tty", "sudo", "network", "mutating", "json", "flags", "env"],
+      "x-doc": ["`benchbar commands --json`"],
+      "x-since": "0.8"
+    },
+    "commands": {
+      "type": "object",
+      "description": "benchbar commands --json. The commands of a lab that is off are left out and named in gated.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "labs": {"type": "array", "items": {"type": "string"}, "x-since": "0.8.2"},
+        "gated": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}, "lab": {"type": "string"}},
+            "required": ["name", "lab"]
+          },
+          "x-since": "0.8.2"
+        },
+        "global_flags": {"type": "array", "items": {"$ref": "#/$defs/commandFlag"}},
+        "commands": {"type": "array", "items": {"$ref": "#/$defs/commandEntry"}}
+      },
+      "required": ["schema_version", "global_flags", "commands"],
+      "x-doc": ["`benchbar commands --json`"],
+      "x-since": "0.8"
+    },
     "document": {
       "type": "object",
       "description": "Any other versioned document of the CLI: the envelope only, until it has a definition of its own.",
