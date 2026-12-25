@@ -49,6 +49,21 @@ swift macos/BenchBar/CLI/ProfileModels.swift ProfileSubscribeResult profileSubsc
 swift macos/BenchBar/CLI/ProfileModels.swift ProfileUpdatePlan profileUpdatePlan
 swift macos/BenchBar/CLI/ProfileModels.swift ProfileUpdatePlan.Update profileUpdate
 swift macos/BenchBar/CLI/ProfileModels.swift ProfileRemoveResult profileRemoveResult
+swift macos/BenchBar/Share/ShareModels.swift ShareCheck shareCheck
+swift macos/BenchBar/Share/ShareModels.swift SharePreflight shareStatusPreflight sharePreflight
+swift macos/BenchBar/Share/ShareModels.swift ShareCopyApp shareCopyApp
+swift macos/BenchBar/Share/ShareModels.swift ShareCopy shareCopy
+swift macos/BenchBar/Share/ShareModels.swift ShareStatus shareStatus
+swift macos/BenchBar/Share/ShareModels.swift ShareCode shareCode
+swift macos/BenchBar/Share/ShareModels.swift ShareInviteMessage shareInvite
+swift macos/BenchBar/Share/ShareModels.swift SharePerson sharePerson
+swift macos/BenchBar/Share/ShareModels.swift ShareSeat shareSeat
+swift macos/BenchBar/Share/ShareModels.swift SharePeople sharePeople
+swift macos/BenchBar/Share/ShareModels.swift ShareUser shareUser
+swift macos/BenchBar/Share/ShareModels.swift ShareUsers shareUsers
+swift macos/BenchBar/Share/ShareModels.swift ShareLogEntry shareLogEntry
+swift macos/BenchBar/Share/ShareModels.swift ShareLog shareLog
+swift macos/BenchBar/Share/ShareModels.swift ShareSetupPlan shareSetupPlan
 swift macos/BenchBar/CLI/PendingOperation.swift PendingOperation pendingOperation appPendingRecord
 swift macos/BenchBar/CLI/PendingOperation.swift PendingOperation.Step pendingStep
 swift macos/BenchBar/CLI/PortModels.swift PortCheck portsCheck
@@ -163,6 +178,10 @@ csread windows/tray/Tray.Core/Apps/AppModels.cs appList appFocus appAddPlan appU
 csread windows/tray/Tray.Core/Profiles/ProfileModels.cs profileList profileExportPlan profileExportResult profileImportPlan profileImportResult profileCheck profileSubscribeResult profileUpdatePlan profileRemoveResult
 csread windows/tray/Tray.Core/Profiles/ProfileRuns.cs profileExportRefusal
 csread windows/tray/Tray.Core/Profiles/ProfileEditModels.cs profileShow profileEdit profileRefresh
+csread windows/tray/Tray.Core/Share/ShareModel.cs shareStatus shareCode shareInvite
+csread windows/tray/Tray.Core/Share/ShareModels.cs shareStatus sharePeople shareUsers shareSetupPlan
+csread windows/tray/Tray.Core/Share/ShareGuestModel.cs where shareLeave
+csread windows/tray/Tray.Core/Share/ShareGuestModels.cs shareLook shareJoin shareJoined
 
 swiftread macos/BenchBar/CLI/Models.swift repairPlan repairStepLine doneLine
 swiftread macos/BenchBar/CLI/InstallEvents.swift planLine stepLine progressLine doneLine
@@ -192,14 +211,10 @@ skipfile windows/tray/Tray.Core/Setup/InstallModels.cs the Windows shim's setup 
 skipfile windows/tray/Tray.Core/Setup/SetupModels.cs the Windows shim's setup documents
 skipfile windows/tray/Tray.Core/Setup/SetupService.cs the Windows shim's setup documents
 skipfile windows/tray/Tray.Core/Setup/StepText.cs the Windows shim's step ids
-skipfile windows/tray/Tray.Core/Share/ShareModel.cs no definition yet: share status and rooms
-skipfile windows/tray/Tray.Core/Share/ShareModels.cs no definition yet: share documents
 skipfile windows/tray/Tray.Core/TrayConfig.cs the tray's own settings, not CLI output
 skipfile windows/tray/Tray.Core/Update/SelfUpdate.cs the shim's self-update document
 skip macos/BenchBar/CLI/CommandCatalog.swift CommandCatalog.Command built from Entry, which is mapped above: it decodes nothing itself
 skip macos/BenchBar/CLI/Models.swift RedisServices status.redis is inline in the status definition, with no definition of its own
 skip macos/BenchBar/CLI/Models.swift RedisServices.Server status.redis is inline in the status definition, with no definition of its own
 skipfile macos/BenchBar/CLI/TidyModels.swift no definition yet: bench gc, orphan databases and tidy plan
-skipfile windows/tray/Tray.Core/Share/ShareGuestModel.cs no definition yet: share join and joined
-skipfile windows/tray/Tray.Core/Share/ShareGuestModels.cs no definition yet: share join and joined
 skipfile windows/tray/Tray.Core/Tidy/TidyModels.cs no definition yet: bench gc, orphan databases and tidy plan

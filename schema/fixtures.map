@@ -22,7 +22,16 @@ windows/tray/fixtures/cli/envelope-newer-extras.jsonl  !streamLine   # wrong typ
 macos/BenchBarTests/Fixtures/status-future.json   !status   # a state this build does not know
 macos/BenchBarTests/Fixtures/status-schema2.json  !status   # schema_version 2
 
+macos/BenchBarTests/Fixtures/share-status-old.json !shareStatus   # protocol 2, before rooms: the app asks for a newer CLI
+windows/tray/fixtures/cli/share-status-old.json   !shareStatus   # protocol 2
+windows/tray/fixtures/cli/share-people.json       !sharePeople   # a person with no id, whom the reader leaves out
+
 # Mac app
+macos/BenchBarTests/Fixtures/share-status*.json   shareStatus
+macos/BenchBarTests/Fixtures/share-people.json    sharePeople
+macos/BenchBarTests/Fixtures/share-users.json     shareUsers
+macos/BenchBarTests/Fixtures/share-code.json      shareCode
+macos/BenchBarTests/Fixtures/share-log.json       shareLog
 macos/BenchBarTests/Fixtures/status-*.json        status
 macos/BenchBarTests/Fixtures/state-runner.json    stateFile
 macos/BenchBarTests/Fixtures/list*.json           list
@@ -141,6 +150,19 @@ windows/tray/fixtures/cli/pull-*.jsonl            pullLine
 windows/tray/fixtures/cli/envelope-pull-done.jsonl  pullLine
 windows/tray/fixtures/cli/bench-gc-apply.jsonl       document   # one document, not a stream
 windows/tray/fixtures/cli/bench-retire-result.jsonl  document
+windows/tray/fixtures/cli/share-status-*.json     shareStatus
+windows/tray/fixtures/cli/share-people-waiting.json sharePeople
+windows/tray/fixtures/cli/share-users.json        shareUsers
+windows/tray/fixtures/cli/share-code.json         shareCode
+windows/tray/fixtures/cli/share-invite.json       shareInvite
+windows/tray/fixtures/cli/share-setup-plan.json   shareSetupPlan
+windows/tray/fixtures/cli/share-join-look*.json   shareLook
+windows/tray/fixtures/cli/share-join-pick.json    shareJoin
+windows/tray/fixtures/cli/share-join-ready.json   shareJoin
+windows/tray/fixtures/cli/share-join-waiting.json shareJoin
+windows/tray/fixtures/cli/share-joined-*.json     shareJoined
+windows/tray/fixtures/cli/share-leave.json        shareLeave
+windows/tray/fixtures/cli/share-forget.json       shareLeave
 windows/tray/fixtures/cli/*.jsonl                 streamLine
 windows/tray/fixtures/cli/*.json                  document
 windows/tray/fixtures/recorded*/*.json            document

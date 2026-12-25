@@ -84,6 +84,10 @@ that an app or the MCP server reads:
 | `profileImportPlan`, `profileImportResult` | `profile import SRC --json` |
 | `profileSubscribeResult`, `profileUpdatePlan`, `profileCheck` | `profile subscribe`, `profile update` and `profile check` |
 | `profileRemovePlan`, `profileRemoveResult` | `profile remove NAME --json` |
+| `shareStatus`, `sharePreflight` | `share status --json` and `share preflight --json` |
+| `shareUsers`, `shareSetupPlan` | `share users --json` and the `plan` line of `share setup --json` |
+| `shareCode`, `shareInvite`, `sharePeople`, `shareLog` | the room documents: `share code`, `invite`, `people` and `log` |
+| `shareLook`, `shareJoin`, `shareJoined`, `shareLeave` | the guest documents: `share join` (with `--dry-run`, and done), `share joined`, and the `done` line of `share leave` and `share forget` |
 | `labsList` | `labs list --json` |
 | `commands` | `commands --json` |
 | `portsCheck`, `portsPlan` | `ports check --json` and `ports plan --json` |

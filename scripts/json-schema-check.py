@@ -810,7 +810,8 @@ def check_coverage(rows):
             skipped_structs.add((cols[1], cols[2]))
     mapped_files = set(f for f, _ in mapped)
     problems = []
-    for path in sorted(glob.glob(os.path.join(ROOT, "macos", "BenchBar", "CLI", "*.swift"))):
+    # the share documents are the one set the Mac app reads outside CLI/
+    for path in sorted(glob.glob(os.path.join(ROOT, "macos", "BenchBar", "CLI", "*.swift"))) + [os.path.join(ROOT, "macos", "BenchBar", "Share", "ShareModels.swift")]:
         file = rel(path)
         with open(path) as f:
             structs = swift_codable_structs(f.read())

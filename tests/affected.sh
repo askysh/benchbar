@@ -99,14 +99,14 @@ lib_family() {
     labs) echo "test-labs test-labs-share test-docs test-help-golden test-json-schema" ;;
     stream) echo "test-json test-envelope test-install-json test-repair-json test-adopt test-lean-load test-json-strings test-tray-fixtures test-gate-next-actions test-background-refusal-json test-json-schema" ;;
     notices) echo "test-notices test-docs test-json test-lean-load test-status-cost test-tray-fixtures" ;;
-    open-as) echo "test-open-as" ;;
+    open-as) echo "test-open-as test-json-schema" ;;
     approvals) echo "test-mcp-approvals test-mcp test-mcp-2 test-person-guard test-envelope test-gate-hints test-json-schema" ;;
     consoles) echo "test-cli" ;;
-    report) echo "test-report test-redact" ;;
+    report) echo "test-report test-redact test-json-schema" ;;
     selfupdate) echo "test-self-update test-install-sh" ;;
-    share|share-admin|share-preflight|share-run|share-site|lan-guard) echo "test-share test-share-admin test-share-preflight test-share-run test-share-gateway test-lan-guard test-lan-guard-linux test-share-linux test-labs-share test-share-join" ;;
-    share-guest) echo "test-share-join test-share-gateway test-labs-share test-history test-docs" ;;
-    lan-guard-linux|share-linux) echo "test-lan-guard-linux test-share-linux test-labs-share" ;;
+    share|share-admin|share-preflight|share-run|share-site|lan-guard) echo "test-share test-share-admin test-share-preflight test-share-run test-share-gateway test-lan-guard test-lan-guard-linux test-share-linux test-labs-share test-share-join test-json-schema" ;;
+    share-guest) echo "test-share-join test-share-gateway test-labs-share test-history test-docs test-json-schema" ;;
+    lan-guard-linux|share-linux) echo "test-lan-guard-linux test-share-linux test-labs-share test-json-schema" ;;
     *) return 1 ;;
   esac
 }
@@ -220,7 +220,7 @@ while IFS= read -r f; do
     .github/workflows/* | .github/dependabot.yml | scripts/tool-pins/* | scripts/sync-tool-pins.py | site/.bun-version | .github/zizmor.yml | .github/actionlint.yaml | macos/Package.swift | macos/Package.resolved | macos/project.yml | macos/sparkle.yml | windows/shim/go.mod) pick test-supply-chain ;;
     macos/BenchBarTests/Fixtures/*) pick_family "test-json test-install-json test-lock test-json-schema" ;;
     windows/tray/fixtures/* | tests/record-tray-fixtures.sh) pick test-tray-fixtures; pick_family test-json-schema; shell=1 ;;
-    schema/* | scripts/json-schema-check.py | macos/BenchBar/CLI/* | windows/tray/Tray.Core/*.cs | windows/tray/Tray.Core/Cli/* | windows/tray/Tray.Core/Health/* | windows/tray/Tray.Core/Labs/* | windows/tray/Tray.Core/Logs/*) pick test-json-schema ;;
+    schema/* | scripts/json-schema-check.py | macos/BenchBar/CLI/* | macos/BenchBar/Share/ShareModels.swift | windows/tray/Tray.Core/*.cs | windows/tray/Tray.Core/Cli/* | windows/tray/Tray.Core/Health/* | windows/tray/Tray.Core/Labs/* | windows/tray/Tray.Core/Logs/*) pick test-json-schema ;;
     scripts/*.sh)
       shell=1
       t="${f##*/}"; pick_family "$(script_tests "${t%.sh}")" ;;

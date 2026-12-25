@@ -24,11 +24,12 @@ check() {
   [[ -z "$out" ]] || printf '%s\n' "$out"
 }
 
-# six more passes run beside this one, each in a shell of its own: the same live checks as the Linux CLI
+# seven more passes run beside this one, each in a shell of its own: the same live checks as the Linux CLI
 # of WSL (--live-only; the platform is chosen when the harness is sourced), the plans and results of
 # the site commands (--sites-only), the plans of the app commands, whose git is the real one (--apps-only),
 # the set up of a second bench (--setup-only: scan, adopt, ports, repair), what a person does: open as
-# a user (--person-only), and the profiles a team shares (--profiles-only)
+# a user (--person-only), the profiles a team shares (--profiles-only), and a shared site, the host's side and
+# a guest's (--share-only; the Linux CLI, because a share of the Mac needs more of the Mac than the mocks have)
 if [[ -z "${1:-}" ]]; then
   check fixtures
   check models
@@ -87,8 +88,10 @@ PY
   PERSON_PID=$!
   bash "${BASH_SOURCE[0]}" --profiles-only >"$TMP_DIR/profiles.out" 2>&1 &
   PROFILES_PID=$!
+  BENCHBAR_TEST_PLATFORM=linux bash "${BASH_SOURCE[0]}" --share-only >"$TMP_DIR/share.out" 2>&1 &
+  SHARE_PID=$!
   # shellcheck disable=SC2016  # expanded when it runs
-  on_exit 'kill "$LINUX_PID" "$SITES_PID" "$APPS_PID" "$SETUP_PID" "$PERSON_PID" "$PROFILES_PID" 2>/dev/null || true'
+  on_exit 'kill "$LINUX_PID" "$SITES_PID" "$APPS_PID" "$SETUP_PID" "$PERSON_PID" "$PROFILES_PID" "$SHARE_PID" 2>/dev/null || true'
 fi
 
 # ---- live: one fake bench, every command that prints a document
@@ -105,8 +108,8 @@ live() {
   "$FM" "$@" >"$LIVE/$name" 2>"$LIVE/$name.err" </dev/null
   CODE=$?
   set -e
-  # doctor exits 1 for a failing check, lock check for a drift, profile export for a drop it refuses, and they still print the document; a run that is refused exits 64
-  [[ "$CODE" == 0 || ( "$def" =~ ^(doctor|lockCheck|profileExportRefusal) && "$CODE" == 1 ) || ( "$def" == runRefusal && "$CODE" == 64 ) ]] || fail "benchbar $* exited $CODE: $(cat "$LIVE/$name.err")"
+  # doctor exits 1 for a failing check, lock check for a drift, profile export for a drop it refuses, share preflight for a failing check, and they still print the document; a run that is refused exits 64
+  [[ "$CODE" == 0 || ( "$def" =~ ^(doctor|lockCheck|profileExportRefusal|sharePreflight) && "$CODE" == 1 ) || ( "$def" == runRefusal && "$CODE" == 64 ) ]] || fail "benchbar $* exited $CODE: $(cat "$LIVE/$name.err")"
   check live "$def" "$LIVE/$name"
 }
 
@@ -327,6 +330,149 @@ if [[ "${1:-}" == "--profiles-only" ]]; then
   exit 0
 fi
 
+if [[ "${1:-}" == "--share-only" ]]; then
+  # ---- share: what the mocks print. The room is a stand-in on the control socket with a code of its own, and
+  # the guest's room is the gateway of tests/share on loopback: no real bench, room, host or code
+  export BENCHBAR_LABS=lan-rooms BENCHBAR_SUDO=gui MARIADB_ROOT_PASSWORD=rootpw XDG_RUNTIME_DIR="$TMP_DIR/run"
+  export FL_NC="$ROOT/tests/mocks/bin/nc" FL_CURL="$ROOT/tests/mocks/bin/curl" FL_IP="$ROOT/tests/mocks/bin/ip"
+  export MOCK_ENV_PYTHON="$ROOT/tests/mocks/env-python" FL_SHARE_CONTROL_SOCK="$TMP_DIR/c.sock"
+  mkdir -m 700 "$XDG_RUNTIME_DIR"
+  printf 'rootpw' >"$MOCK_STATE/mariadb_root_pw"
+  printf 'eth0\n' >"$MOCK_STATE/lan_iface"; printf '192.168.1.20\n' >"$MOCK_STATE/lan_ip"
+  cp "$ROOT/tests/mocks/frappe-python" "$BENCH/env/bin/python"; chmod +x "$BENCH/env/bin/python"
+  SITE="$(tr -d '[:space:]' <"$BENCH/sites/currentsite.txt")"
+  printf '%s\n' '[{"name":"sam@example.com","full_name":"Sam Rao","user_type":"System User","enabled":1,"roles":["Sales User","System Manager"]}]' >"$MOCK_STATE/users.json"
+
+  # before share setup, and its plan
+  live shareStatus share-status-unset.json share status --json
+  assert_eq "off None None" "$(jget "$LIVE/share-status-unset.json" '"%s %s %s" % (d["state"], d["copy"], d["host_key"])')"
+  live shareUsers share-users.json share users --json
+  live streamLine share-setup-now.jsonl share setup --users sam@example.com --backup-now --dry-run --json
+  head -n1 "$LIVE/share-setup-now.jsonl" >"$LIVE/share-setup-plan.json"
+  check live shareSetupPlan "$LIVE/share-setup-plan.json"
+  assert_eq "None" "$(jget "$LIVE/share-setup-plan.json" 'd["source_stamp"]')"
+
+  # a copy that is set up, with an app that moved on since: the checks, and the status with them
+  SHARE="$FL_STATE_DIR/share"; COPY="$BENCH/sites/share.localhost"
+  mkdir -p "$SHARE" "$COPY"; chmod 700 "$SHARE"
+  printf '{\n "db_name": "_share"\n}\n' >"$COPY/site_config.json"
+  /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -keyout "$SHARE/host.key" -out "$SHARE/host.crt" -subj /CN=test -days 2 2>/dev/null
+  cat >"$SHARE/share.json" <<JSON
+{
+  "v": 3,
+  "site": "$SITE",
+  "share_site": "share.localhost",
+  "allowed_users": ["sam@example.com"],
+  "room_label": "Test Room",
+  "seats": [
+    {"seat_id":"s_11111111","user":"sam@example.com","full_name":"Sam Rao","roles":["Sales User"]},
+    {"seat_id":"s_22222222","user":"asha@example.com","full_name":"Asha K","roles":["Stock User"]}
+  ],
+  "web_port": 8001,
+  "fingerprint": "sha256:$(printf '0123456789abcdef%.0s' 1 2 3 4)",
+  "copy_made": "2026-11-02T10:00:00Z",
+  "apps_at_copy": {"frappe":"$(printf 'a%.0s' {1..40})"}
+}
+JSON
+  live sharePreflight share-preflight.json share preflight --json
+  assert_eq "['frappe'] True" "$(jget "$LIVE/share-preflight.json" '"%s %s" % ([c["apps"] for c in d["checks"] if c["id"] == "copy_drift"][0], "rule" in [c for c in d["checks"] if c["id"] == "wsl_networking"][0])')"
+  live shareStatus share-status-off.json share status --preflight --json
+  assert_eq "off True critical" "$(jget "$LIVE/share-status-off.json" '"%s %s %s" % (d["state"], d["copy"]["drifted"], d["preflight"]["checks"][0]["class"])')"
+  live sharePeople share-people-off.json share people --json
+  printf '{"ts":"%s","device":"d_0a1b2c3d","seat":"s_11111111","method":"GET","path":"/app/sales-invoice","status":200}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$SHARE/activity-$(date -u +%Y-%m-%d).log"
+
+  NODE="$(command -v node 2>/dev/null || true)"
+  if [[ -z "$NODE" ]] || [[ "$("$NODE" -p 'process.versions.node.split(".")[0]')" -lt 22 ]]; then
+    printf 'test-json-schema (share): ok (the room documents SKIPPED: no node 22)\n'
+    exit 0
+  fi
+  mkdir -p "$TMP_DIR/nodebin"; chmod 755 "$TMP_DIR/nodebin"
+  printf '#!/bin/bash\nexec "%s" "$@"\n' "$NODE" >"$TMP_DIR/nodebin/node"; chmod 755 "$TMP_DIR/nodebin/node"
+  export FL_SHARE_NODE="$TMP_DIR/nodebin/node"
+
+  # the room that is on
+  printf '{"room_label":"Test Room","port":8443,"seat_mode":"host","started_epoch":%s,"deadline_epoch":%s}\n' "$(date +%s)" "$(($(date +%s) + 3600))" >"$SHARE/gateway.json"
+  mkdir -p "$MOCK_STATE/units"
+  printf 'LoadState=loaded\nActiveState=active\nMainPID=1\n' >"$MOCK_STATE/units/benchbar-share-gateway.service"
+  cat >"$TMP_DIR/gw.py" <<'PY'
+import json, os, socket, sys, time
+def person(i, name, seat, full):
+    return {"id": i, "name": name, "model": "Laptop", "seat_id": seat, "full_name": full, "paired_ip": "192.168.1.31",
+            "added": "2026-11-03T09:00:00.000Z", "last_seen": None if seat is None else "2026-11-03T09:05:00.000Z", "online": seat is not None}
+people = [person("d_0a1b2c3d", "Sam", "s_11111111", "Sam Rao"), person("d_1a2b3c4d", "Asha", None, None)]
+status = {"ok": True, "deadline_epoch": int(time.time()) + 3600, "online": ["d_0a1b2c3d"], "web_up": True, "locked": False, "lock_reason": None,
+          "budget_left": 10, "seats": 2, "people": 2, "join_trouble": False, "wipe_failed": ["asha@example.com"]}
+replies = {"status": status, "people": {"ok": True, "people": people}, "code": {"ok": True, "code": "000000", "salt": "0" * 32}, "wipe": {"ok": True, "wiped": 1, "wipe_failed": []}}
+srv = socket.socket(socket.AF_UNIX)
+srv.bind(sys.argv[1])
+srv.listen(8)
+srv.settimeout(1)
+parent = os.getppid()
+while os.getppid() == parent:
+    try:
+        conn, _ = srv.accept()
+        conn.settimeout(2)
+        msg = json.loads(conn.makefile().readline())
+        conn.sendall((json.dumps(replies.get(msg.get("op"), {"ok": False, "error": "unknown_op"})) + "\n").encode())
+        conn.close()
+    except (OSError, ValueError):
+        continue
+PY
+  python3 "$TMP_DIR/gw.py" "$FL_SHARE_CONTROL_SOCK" &
+  GW_PID=$!
+  # shellcheck disable=SC2016  # expanded when it runs
+  on_exit 'kill "$GW_PID" ${ROOM_PID:-} 2>/dev/null || true'
+  for ((n = 0; n < 100; n++)); do [[ ! -S "$FL_SHARE_CONTROL_SOCK" ]] || break; sleep 0.1; done
+  live shareStatus share-status-on.json share status --json
+  assert_eq "on host 0123456789abcdef" "$(jget "$LIVE/share-status-on.json" '"%s %s %s" % (d["state"], d["seat_mode"], d["host_key"])')"
+  live sharePeople share-people.json share people --json
+  assert_eq "None d_0a1b2c3d 1" "$(jget "$LIVE/share-people.json" '"%s %s %s" % (d["people"][1]["seat_id"], d["seats"][0]["held_by"], d["wipe"]["wiped"])')"
+  live shareCode share-code.json share code --json
+  live shareInvite share-invite.json share invite --json
+  live shareLog share-log.json share log --json
+  assert_eq "Sam Rao" "$(jget "$LIVE/share-log.json" 'd["entries"][0]["user"]')"
+
+  # a guest: the look, the join with no seat yet, the seat, the list, leave and forget
+  export FL_SHARE_GUEST_LOOPBACK=1
+  cat >"$TMP_DIR/room.js" <<'JS'
+const H = require(process.argv[2] + "/tests/share/helpers.js");
+H.startGateway({ config: {} }).then((gw) => {
+    process.stdout.write(JSON.stringify({ port: gw.port, sock: gw.cfg.control_sock }) + "\n");
+    process.on("SIGTERM", () => gw.stop().then(() => process.exit(0)));
+});
+JS
+  cat >"$TMP_DIR/code.py" <<'PY'
+import json, socket, sys
+c = socket.socket(socket.AF_UNIX)
+c.connect(sys.argv[1])
+c.sendall(b'{"op":"code"}\n')
+print(json.loads(c.makefile().readline())["code"])
+PY
+  live shareJoined share-joined-none.json share joined --json
+  "$NODE" "$TMP_DIR/room.js" "$ROOT" >"$TMP_DIR/room.out" 2>&1 &
+  ROOM_PID=$!
+  for ((n = 0; n < 150; n++)); do ! grep -q '^{' "$TMP_DIR/room.out" || break; sleep 0.1; done
+  grep '^{' "$TMP_DIR/room.out" >"$TMP_DIR/room.json" || fail "the room did not start: $(cat "$TMP_DIR/room.out")"
+  ROOM="127.0.0.1:$(jget "$TMP_DIR/room.json" 'd["port"]')"
+  live shareLook share-look.json share join "$ROOM" --dry-run --json
+  # the code goes in on stdin, as the tray sends it, and stays in this folder
+  python3 "$TMP_DIR/code.py" "$(jget "$TMP_DIR/room.json" 'd["sock"]')" | "$FM" share join "$ROOM" --name "Test PC" --no-wait --no-open --json >"$LIVE/share-join-waiting.json" 2>"$LIVE/share-join.err" \
+    || fail "share join: $(cat "$LIVE/share-join.err")"
+  check live shareJoin "$LIVE/share-join-waiting.json"
+  assert_eq "waiting False None" "$(jget "$LIVE/share-join-waiting.json" '"%s %s %s" % (d["state"], d["host_assigns"], d["seats"][0]["taken_by"])')"
+  live shareJoin share-join-ready.json share join "$ROOM" --seat seat2 --no-open --json
+  assert_eq "ready False" "$(jget "$LIVE/share-join-ready.json" '"%s %s" % (d["state"], "seats" in d)')"
+  live shareJoined share-joined.json share joined --json
+  live streamLine share-leave.jsonl share leave --json
+  tail -n1 "$LIVE/share-leave.jsonl" >"$LIVE/share-leave.json"; check live shareLeave "$LIVE/share-leave.json"
+  live shareJoined share-joined-closed.json share joined --json
+  live streamLine share-forget.jsonl share forget --json
+  tail -n1 "$LIVE/share-forget.jsonl" >"$LIVE/share-forget.json"; check live shareLeave "$LIVE/share-forget.json"
+  assert_eq "False True" "$(jget "$LIVE/share-forget.json" '"%s %s" % (d["told_host"], d["forgotten"])')"
+  printf 'test-json-schema (share): ok\n'
+  exit 0
+fi
+
 # the stream of a command that changes things: plan, steps, done with its envelope
 live serviceLine service.jsonl service --yes --json --bench-dir "$BENCH"
 
@@ -440,5 +586,7 @@ wait "$PERSON_PID" || { cat "$TMP_DIR/person.out" >&2; fail "the live checks of 
 cat "$TMP_DIR/person.out"
 wait "$PROFILES_PID" || { cat "$TMP_DIR/profiles.out" >&2; fail "the live checks of the shared profiles"; }
 cat "$TMP_DIR/profiles.out"
+wait "$SHARE_PID" || { cat "$TMP_DIR/share.out" >&2; fail "the live checks of a shared site"; }
+cat "$TMP_DIR/share.out"
 
 printf 'test-json-schema: ok\n'

@@ -2226,6 +2226,463 @@
       "x-doc": ["`benchbar profile remove NAME --yes --json`", "Profile sharing"],
       "x-since": "0.6"
     },
+    "shareCheck": {
+      "type": "object",
+      "description": "One check of share preflight, and of share status --preflight (critical ones only, with no fix, rule or apps).",
+      "properties": {
+        "id": {"type": "string"},
+        "class": {"type": "string", "enum": ["static", "critical"]},
+        "status": {"type": "string", "enum": ["ok", "warn", "fail", "skip"]},
+        "message": {"type": "string"},
+        "fix": {"type": ["string", "null"], "x-conditional": true},
+        "fix_action": {"type": "string", "description": "none, or the id of what the button of an app does; a reader shows no button for one it does not know"},
+        "rule": {"type": "string", "description": "wsl_networking on WSL: the firewall rule to run in Windows", "x-conditional": true},
+        "apps": {"type": "array", "items": {"type": "string"}, "description": "copy_drift: the apps that changed since the copy was made", "x-conditional": true}
+      },
+      "required": ["id", "class", "status", "message", "fix_action"],
+      "x-doc": ["`benchbar share preflight --json`"],
+      "x-since": "0.8.2"
+    },
+    "sharePreflight": {
+      "description": "benchbar share preflight --json. It exits 1 when a check fails, and still prints the document.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "protocol": {"type": "integer"},
+            "ok": {"type": "boolean"},
+            "lan_ip": {"type": ["string", "null"]},
+            "checks": {"type": "array", "items": {"$ref": "#/$defs/shareCheck"}}
+          },
+          "required": ["schema_version", "cli_version", "protocol", "ok", "lan_ip", "checks"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar share preflight --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareStatusPreflight": {
+      "type": "object",
+      "description": "The critical checks in share status --preflight --json.",
+      "properties": {
+        "ok": {"type": "boolean"},
+        "checks": {"type": "array", "items": {"$ref": "#/$defs/shareCheck"}}
+      },
+      "required": ["ok", "checks"],
+      "x-doc": ["`benchbar share status --json`", "`benchbar share preflight --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareCopyApp": {
+      "type": "object",
+      "description": "One app of the shared copy: the commit the copy was made from, and the bench's commit now.",
+      "properties": {
+        "app": {"type": "string"},
+        "at_copy": {"type": "string"},
+        "now": {"type": ["string", "null"], "description": "null when the bench has the app no more"}
+      },
+      "required": ["app", "at_copy", "now"],
+      "x-doc": ["`benchbar share status --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareCopy": {
+      "type": "object",
+      "description": "The copy of share status --json.",
+      "properties": {
+        "made": {"type": ["string", "null"]},
+        "source_site": {"type": ["string", "null"]},
+        "age_s": {"type": ["integer", "null"]},
+        "drifted": {"type": "boolean"},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/shareCopyApp"}}
+      },
+      "required": ["made", "source_site", "age_s", "drifted", "apps"],
+      "x-doc": ["`benchbar share status --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareStatus": {
+      "type": "object",
+      "description": "benchbar share status --json. It never holds the room code. Its error is why sharing stopped, and null while nothing is wrong, so the done fields are written out here.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "protocol": {"type": "integer"},
+        "bench": {"type": "string"},
+        "site": {"type": ["string", "null"], "description": "null before share setup"},
+        "share_site": {"type": "string"},
+        "state": {"type": "string", "enum": ["off", "starting", "on", "expired", "error"]},
+        "phase": {"type": ["string", "null"], "description": "while state is starting"},
+        "web_up": {"type": ["boolean", "null"]},
+        "degraded": {"type": ["string", "null"]},
+        "error": {"type": ["string", "null"]},
+        "label": {"type": ["string", "null"]},
+        "port": {"type": "integer"},
+        "web_port": {"type": ["integer", "null"]},
+        "lan_ip": {"type": ["string", "null"]},
+        "started": {"type": ["string", "null"]},
+        "deadline": {"type": ["string", "null"]},
+        "seconds_left": {"type": "integer"},
+        "can_extend_s": {"type": "integer"},
+        "copy": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/shareCopy"}]},
+        "allowed_users": {"type": "array", "items": {"type": "string"}},
+        "seats": {"type": "integer"},
+        "people": {"type": "integer"},
+        "devices_total": {"type": "integer"},
+        "devices_online": {"type": "integer"},
+        "pending": {"const": 0},
+        "locked": {"type": ["boolean", "null"]},
+        "lock_reason": {"type": ["string", "null"], "enum": ["host", "budget", "full", null]},
+        "budget_left": {"type": ["integer", "null"]},
+        "join_trouble": {"type": "boolean"},
+        "wipe_failed": {"type": "integer"},
+        "lan_guard": {"type": "string", "enum": ["installed", "missing", "outdated"]},
+        "preflight": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/shareStatusPreflight"}]},
+        "setup_interrupted": {"type": "boolean"},
+        "seat_mode": {"type": ["string", "null"], "enum": ["host", "open", null], "x-since": "0.9"},
+        "host_key": {"type": ["string", "null"], "x-since": "0.9"},
+        "exit": {"type": "integer", "x-conditional": true},
+        "changed": {"type": "array", "items": {"$ref": "#/$defs/changedEntry"}, "x-conditional": true},
+        "warnings": {"type": "array", "items": {"type": "string"}, "x-conditional": true},
+        "next_actions": {"type": "array", "items": {"$ref": "#/$defs/nextAction"}, "x-conditional": true},
+        "state_after": {"type": "null", "x-conditional": true}
+      },
+      "required": ["schema_version", "cli_version", "protocol", "bench", "site", "share_site", "state", "phase", "web_up", "degraded", "error", "label", "port", "web_port", "lan_ip", "started", "deadline", "seconds_left", "can_extend_s", "copy", "allowed_users", "seats", "people", "devices_total", "devices_online", "pending", "locked", "lock_reason", "budget_left", "join_trouble", "wipe_failed", "lan_guard", "preflight", "setup_interrupted"],
+      "x-doc": ["`benchbar share status --json`", "The `done` fields (0.8)"],
+      "x-since": "0.8.2"
+    },
+    "shareUser": {
+      "type": "object",
+      "description": "One user of share users --json, and what the copy takes from them.",
+      "properties": {
+        "name": {"type": "string"},
+        "full_name": {"type": "string"},
+        "enabled": {"type": "boolean"},
+        "user_type": {"type": "string"},
+        "roles": {"type": "array", "items": {"type": "string"}},
+        "code_capable_roles": {"type": "array", "items": {"type": "string"}},
+        "will_demote": {"type": "boolean"},
+        "selectable": {"type": "boolean"}
+      },
+      "required": ["name", "full_name", "enabled", "user_type", "roles", "code_capable_roles", "will_demote", "selectable"],
+      "x-doc": ["`benchbar share users --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareUsers": {
+      "description": "benchbar share users --json.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "site": {"type": "string"},
+            "users": {"type": "array", "items": {"$ref": "#/$defs/shareUser"}},
+            "truncated": {"type": "boolean"}
+          },
+          "required": ["schema_version", "cli_version", "site", "users", "truncated"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar share users --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareSetupPlan": {
+      "type": "object",
+      "description": "The plan line of benchbar share setup --json, with or without --dry-run.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "event": {"const": "plan"},
+        "op_id": {"type": "string", "x-since": "0.9", "x-conditional": true},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "share_site": {"type": "string"},
+        "dry_run": {"type": "boolean"},
+        "backup_now": {"type": "boolean"},
+        "source_stamp": {"type": ["string", "null"], "description": "null with --backup-now: the backup is taken in the run"},
+        "refresh": {"type": "boolean"},
+        "regenerate_identity": {"type": "boolean"},
+        "users": {"type": "array", "items": {"type": "string"}},
+        "size_gb": {"type": "number"},
+        "est_minutes": {"type": "integer"},
+        "source_age_s": {"type": "integer"},
+        "data_classes": {"type": "object", "additionalProperties": {"type": "integer"}, "description": "a kind of record (User, Customer, ...) and how many the copy holds"},
+        "steps": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["schema_version", "cli_version", "event", "bench", "site", "share_site", "dry_run", "backup_now", "source_stamp", "refresh", "regenerate_identity", "users", "size_gb", "est_minutes", "source_age_s", "data_classes", "steps"],
+      "x-doc": ["`benchbar share setup --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareWipe": {
+      "type": "object",
+      "description": "How the sessions of seats nobody holds were ended.",
+      "properties": {
+        "retried": {"type": "boolean"},
+        "wiped": {"type": ["integer", "null"]},
+        "wipe_failed": {"type": ["integer", "null"]}
+      },
+      "required": ["retried", "wiped", "wipe_failed"],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareRoom": {
+      "type": "object",
+      "description": "What every room document starts with.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench": {"type": "string"},
+        "share_site": {"type": "string"},
+        "wipe": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/shareWipe"}], "description": "null when nothing was owed"}
+      },
+      "required": ["schema_version", "cli_version", "bench", "share_site", "wipe"],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareCode": {
+      "description": "benchbar share code --json, for the host's own screen: code is the secret that lets a person in.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "code": {"type": "string"},
+            "new": {"type": "boolean"},
+            "budget_left": {"type": ["integer", "null"]}
+          },
+          "required": ["code", "new", "budget_left"]
+        },
+        {"$ref": "#/$defs/shareRoom"},
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareInvite": {
+      "description": "benchbar share invite --json, for the host's clipboard: url and text hold the room code.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "url": {"type": "string"},
+            "text": {"type": "string"},
+            "expires_at": {"type": "string"},
+            "room": {"type": "string"}
+          },
+          "required": ["url", "text", "expires_at", "room"]
+        },
+        {"$ref": "#/$defs/shareRoom"},
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "sharePerson": {
+      "type": "object",
+      "description": "One person in the room (share people --json).",
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "model": {"type": "string"},
+        "ip": {"type": "string"},
+        "seat_id": {"type": ["string", "null"]},
+        "seat_full_name": {"type": ["string", "null"]},
+        "online": {"type": "boolean"},
+        "joined": {"type": ["string", "null"]},
+        "last_seen": {"type": ["string", "null"]}
+      },
+      "required": ["id", "name", "model", "ip", "seat_id", "seat_full_name", "online", "joined", "last_seen"],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareSeat": {
+      "type": "object",
+      "description": "One seat of the room (share people --json), held or free. The user of the seat is never in it.",
+      "properties": {
+        "seat_id": {"type": "string"},
+        "full_name": {"type": "string"},
+        "roles": {"type": "array", "items": {"type": "string"}},
+        "held_by": {"type": ["string", "null"]},
+        "held_by_name": {"type": ["string", "null"]}
+      },
+      "required": ["seat_id", "full_name", "roles", "held_by", "held_by_name"],
+      "x-doc": ["The room documents"],
+      "x-since": "0.9"
+    },
+    "sharePeople": {
+      "description": "benchbar share people --json (devices is another name of the command).",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {"type": "string", "enum": ["on", "off"]},
+            "people": {"type": "array", "items": {"$ref": "#/$defs/sharePerson"}},
+            "seats": {"type": "array", "items": {"$ref": "#/$defs/shareSeat"}, "x-since": "0.9"},
+            "seat_mode": {"type": ["string", "null"], "enum": ["host", "open", null], "x-since": "0.9"}
+          },
+          "required": ["state", "people"]
+        },
+        {"$ref": "#/$defs/shareRoom"},
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareLogEntry": {
+      "type": "object",
+      "description": "One page request of the room's activity log.",
+      "properties": {
+        "ts": {"type": "string"},
+        "device": {"type": "string"},
+        "user": {"type": "string", "description": "the name of the seat"},
+        "method": {"type": "string"},
+        "path": {"type": "string"},
+        "status": {"type": "integer"}
+      },
+      "required": ["ts", "device", "user", "method", "path", "status"],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareLog": {
+      "description": "benchbar share log --json.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "entries": {"type": "array", "items": {"$ref": "#/$defs/shareLogEntry"}},
+            "truncated": {"type": "boolean"}
+          },
+          "required": ["schema_version", "cli_version", "bench", "entries", "truncated"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareGuestSeat": {
+      "type": "object",
+      "description": "A seat of a room where guests pick theirs, as share join --json lists them while state is waiting.",
+      "properties": {
+        "seat_id": {"type": "string"},
+        "full_name": {"type": "string"},
+        "roles": {"type": "array", "items": {"type": "string"}},
+        "taken_by": {"type": ["string", "null"]}
+      },
+      "required": ["seat_id", "full_name", "roles", "taken_by"],
+      "x-doc": ["The guest documents"],
+      "x-since": "0.9"
+    },
+    "shareGuestRoom": {
+      "type": "object",
+      "description": "A room this computer joined. url signs a browser in as the seat; an agent gets null.",
+      "properties": {
+        "id": {"type": "string"},
+        "room": {"type": "string"},
+        "host": {"type": "string"},
+        "site": {"type": "string"},
+        "address": {"type": "string"},
+        "port": {"type": "integer"},
+        "host_key": {"type": "string"},
+        "joined_at": {"type": "string"},
+        "forwarding": {"type": "boolean"},
+        "state": {"type": "string", "enum": ["ready", "waiting", "removed", "new_room", "ended", "identity_changed", "offline", "closed", "unknown"]},
+        "seat": {"type": ["string", "null"]},
+        "url": {"type": ["string", "null"]},
+        "local_port": {"type": ["integer", "null"]},
+        "deadline_epoch": {"type": ["integer", "null"]}
+      },
+      "required": ["id", "room", "host", "site", "address", "port", "host_key", "joined_at", "forwarding", "state", "seat", "url", "local_port", "deadline_epoch"],
+      "x-doc": ["The guest documents"],
+      "x-since": "0.9"
+    },
+    "shareJoin": {
+      "description": "benchbar share join --json: the room this computer is in now.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "joined": {"type": "boolean"},
+            "host_assigns": {"type": "boolean", "description": "while state is waiting", "x-conditional": true},
+            "seats": {"type": "array", "items": {"$ref": "#/$defs/shareGuestSeat"}, "description": "while state is waiting", "x-conditional": true}
+          },
+          "required": ["schema_version", "cli_version", "joined"]
+        },
+        {"$ref": "#/$defs/shareGuestRoom"},
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The guest documents"],
+      "x-since": "0.9"
+    },
+    "shareLook": {
+      "type": "object",
+      "description": "benchbar share join ADDRESS --dry-run --json: the room before the code is sent. Nothing in it depends on the code.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "id": {"type": "string"},
+        "host_pin": {"type": "string"},
+        "host_key": {"type": "string"},
+        "address": {"type": "string"},
+        "port": {"type": "integer"},
+        "room": {"type": "string"},
+        "host": {"type": "string"},
+        "locked": {"type": "boolean"},
+        "full": {"type": "boolean"},
+        "people": {"type": "integer"},
+        "seats": {"type": "integer"},
+        "known": {"type": "boolean"},
+        "paired": {"type": "boolean"},
+        "from_invite": {"type": "boolean"}
+      },
+      "required": ["schema_version", "cli_version", "id", "host_pin", "host_key", "address", "port", "room", "host", "locked", "full", "people", "seats", "known", "paired", "from_invite"],
+      "x-doc": ["The guest documents"],
+      "x-since": "0.9"
+    },
+    "shareJoined": {
+      "description": "benchbar share joined --json.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "rooms": {"type": "array", "items": {"$ref": "#/$defs/shareGuestRoom"}}
+          },
+          "required": ["schema_version", "cli_version", "rooms"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The guest documents"],
+      "x-since": "0.9"
+    },
+    "shareLeave": {
+      "description": "The done line of benchbar share leave and share forget --json.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "event": {"const": "done"},
+            "id": {"type": "string"},
+            "room": {"type": "string"},
+            "host": {"type": "string"},
+            "told_host": {"type": "boolean"},
+            "forwarder_stopped": {"type": "boolean"},
+            "forgotten": {"const": true, "x-conditional": true, "description": "share forget only"},
+            "log": {"type": ["string", "null"]}
+          },
+          "required": ["schema_version", "cli_version", "event", "id", "room", "host", "told_host", "forwarder_stopped", "log"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The guest documents", "The `done` fields (0.8)"],
+      "x-since": "0.9"
+    },
     "document": {
       "type": "object",
       "description": "Any other versioned document of the CLI: the envelope only, until it has a definition of its own.",
