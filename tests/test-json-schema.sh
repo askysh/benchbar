@@ -135,6 +135,27 @@ export MARIADB_ROOT_PASSWORD=rootpw
 live siteBackup site-backup.json site backup bbtest.localhost --with-files --json --bench-dir "$BENCH"
 live siteBackups site-backups.json site backups bbtest.localhost --json --bench-dir "$BENCH"
 
+# what ran: the service, profile and backup runs above; one through MCP has the tool and the client
+BENCHBAR_CALLER=mcp BENCHBAR_MCP_TOOL=benchbar_site_backup BENCHBAR_MCP_CLIENT="codex 1.0" \
+  live siteBackup site-backup-mcp.json site backup bbtest.localhost --json --bench-dir "$BENCH"
+live history history.json history --json
+assert_eq "benchbar_site_backup codex 1.0 backup" "$(jget "$LIVE/history.json" '"%s %s %s" % (d["history"][0]["mcp"]["tool"], d["history"][0]["mcp"]["client"], d["history"][0]["changed"][0]["kind"])')"
+
+# a lease on the bench and one on a site: the holder sees the ids, anyone else sees null
+BENCHBAR_CALLER=schema-qa "$FM" lease take --site bbtest.localhost --for 5 --note "schema test" --bench-dir "$BENCH" >/dev/null 2>&1 || fail "lease take"
+BENCHBAR_CALLER=schema-qa live leaseList lease-mine.json lease list --json
+live leaseList lease-list.json lease list --json
+assert_eq "None False" "$(jget "$LIVE/lease-list.json" '"%s %s" % (d["leases"][0]["id"], d["leases"][0]["yours"])')"
+BENCHBAR_CALLER=schema-qa "$FM" lease release "$(jget "$LIVE/lease-mine.json" 'd["leases"][0]["id"]')" >/dev/null 2>&1 || fail "lease release"
+
+# the resources of a stopped bench are null, those of a running one are measured
+live stats stats-stopped.json stats --json --bench-dir "$BENCH"
+add_proc 701 "honcho start -f Procfile.lean" "$BENCH"
+printf '701 1 0.5 1000\n' >"$MOCK_STATE/pstable"
+live stats stats.json stats --json --bench-dir "$BENCH"
+assert_eq "True 0.5" "$(jget "$LIVE/stats.json" '"%s %s" % (d["running"], d["resources"]["cpu_percent"])')"
+: >"$MOCK_PROCS"
+
 BENCHBAR_TEST_PLATFORM=linux bash "${BASH_SOURCE[0]}" --live-only
 
 printf 'test-json-schema: ok\n'

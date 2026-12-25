@@ -39,6 +39,9 @@ macos/BenchBarTests/Fixtures/site-backups.json    siteBackups
 macos/BenchBarTests/Fixtures/site-backup.json     siteBackup
 macos/BenchBarTests/Fixtures/report.json          report
 macos/BenchBarTests/Fixtures/approvals*.json       approvalsList
+macos/BenchBarTests/Fixtures/history.json         history
+macos/BenchBarTests/Fixtures/lease-list.json      leaseList
+macos/BenchBarTests/Fixtures/logs-*.json          logs
 macos/BenchBarTests/Fixtures/bench-gc-apply.jsonl       document   # one document, not a stream
 macos/BenchBarTests/Fixtures/bench-retire-result.jsonl  document
 macos/BenchBarTests/Fixtures/*.jsonl              streamLine
@@ -63,6 +66,9 @@ windows/tray/fixtures/cli/profile-refresh-*.json  profileRefresh
 windows/tray/fixtures/cli/sites-backups*.json     siteBackups
 windows/tray/fixtures/cli/sites-backup.json       siteBackup
 windows/tray/fixtures/cli/approvals*.json         approvalsList
+windows/tray/fixtures/cli/history.json            history
+windows/tray/fixtures/cli/lease-list.json         leaseList
+windows/tray/fixtures/cli/stats*.json             stats
 windows/tray/fixtures/cli/bench-gc-apply.jsonl       document   # one document, not a stream
 windows/tray/fixtures/cli/bench-retire-result.jsonl  document
 windows/tray/fixtures/cli/*.jsonl                 streamLine

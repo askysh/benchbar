@@ -697,6 +697,125 @@
       "required": ["schema_version", "zip"],
       "x-doc": ["`benchbar report --json`"]
     },
+    "leaseInList": {
+      "description": "A lease of lease list --json, and the lease of a lease take or renew: adds the bench, the length and whose it is.",
+      "allOf": [
+        {"$ref": "#/$defs/lease"},
+        {
+          "type": "object",
+          "properties": {
+            "id": {"type": ["string", "null"], "description": "only for the caller that holds the lease, null for anyone else"},
+            "bench": {"type": "string"},
+            "minutes": {"type": "integer"},
+            "yours": {"type": "boolean"}
+          },
+          "required": ["id", "bench", "site", "note", "since", "expires_at", "minutes", "yours"]
+        }
+      ],
+      "x-doc": ["`benchbar lease --json`"],
+      "x-since": "0.9"
+    },
+    "leaseList": {
+      "type": "object",
+      "description": "benchbar lease list --json: the active leases, of every bench or of one.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "leases": {"type": "array", "items": {"$ref": "#/$defs/leaseInList"}},
+        "max_minutes": {"type": "integer"}
+      },
+      "required": ["schema_version", "leases", "max_minutes"],
+      "x-doc": ["`benchbar lease --json`"],
+      "x-since": "0.9"
+    },
+    "historyChange": {
+      "type": "object",
+      "description": "What a run changed, as the history keeps it: an entry of changed[] without its detail.",
+      "properties": {"kind": {"$ref": "#/$defs/changedKind"}, "name": {"type": "string"}},
+      "required": ["kind", "name"],
+      "x-doc": ["Action history (0.9)"],
+      "x-since": "0.9"
+    },
+    "historyEntry": {
+      "type": "object",
+      "description": "One finished run that changed things: a line of history.jsonl, printed as it is.",
+      "properties": {
+        "op_id": {"type": "string"},
+        "command": {"type": ["string", "null"]},
+        "argv": {"type": "array", "items": {"type": "string"}},
+        "caller": {"type": "string", "enum": ["terminal", "app", "tray", "mcp", "agent", "script"]},
+        "mcp": {
+          "type": ["object", "null"],
+          "properties": {"tool": {"type": ["string", "null"]}, "client": {"type": ["string", "null"]}},
+          "required": ["tool", "client"]
+        },
+        "bench": {"type": ["string", "null"]},
+        "site": {"type": ["string", "null"]},
+        "started_at": {"type": "string"},
+        "ended_at": {"type": "string"},
+        "exit": {"type": "integer"},
+        "changed": {"type": "array", "items": {"$ref": "#/$defs/historyChange"}},
+        "changed_more": {"type": "integer"},
+        "cli_version": {"type": "string"},
+        "log": {"type": ["string", "null"]}
+      },
+      "required": ["op_id", "command", "argv", "caller", "mcp", "bench", "site", "started_at", "ended_at", "exit", "changed", "changed_more", "cli_version", "log"],
+      "x-doc": ["Action history (0.9)"],
+      "x-since": "0.9"
+    },
+    "history": {
+      "type": "object",
+      "description": "benchbar history --json, newest first.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "history": {"type": "array", "items": {"$ref": "#/$defs/historyEntry"}}
+      },
+      "required": ["schema_version", "history"],
+      "x-doc": ["Action history (0.9)"],
+      "x-since": "0.9"
+    },
+    "stats": {
+      "type": "object",
+      "description": "benchbar stats --json. resources is null (and running false) while nothing serves the site.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench_dir": {"type": "string"},
+        "running": {"type": "boolean"},
+        "resources": {
+          "type": ["object", "null"],
+          "properties": {
+            "cpu_percent": {"type": "number"},
+            "memory_bytes": {"type": "integer"},
+            "processes": {"type": "integer"},
+            "sampled_at": {"type": "string"},
+            "cpu_source": {"type": "string", "enum": ["ps", "proc_delta"]},
+            "window_ms": {"type": ["integer", "null"]},
+            "speed": {
+              "type": "object",
+              "properties": {
+                "raw": {"type": "number"},
+                "min": {"type": "integer"},
+                "max": {"type": "integer"},
+                "smoothing_alpha": {"type": "number"},
+                "formula": {"type": "string"}
+              },
+              "required": ["raw", "min", "max", "smoothing_alpha", "formula"]
+            }
+          },
+          "required": ["cpu_percent", "memory_bytes", "processes", "sampled_at", "cpu_source", "window_ms", "speed"]
+        }
+      },
+      "required": ["schema_version", "bench_dir", "running", "resources"],
+      "x-doc": ["`benchbar stats --json`"],
+      "x-since": "0.9"
+    },
+    "changedKind": {
+      "description": "The kinds of thing a run can change (fl_changed).",
+      "type": "string",
+      "enum": ["bench", "site", "app", "service", "ports", "hosts", "backup", "backups", "snapshot", "process", "state", "pruned", "config", "lease", "approval", "lab", "open_as", "share", "identity", "lan-guard", "firewall"]
+    },
     "document": {
       "type": "object",
       "description": "Any other versioned document of the CLI: the envelope only, until it has a definition of its own.",
@@ -708,7 +827,7 @@
     "changedEntry": {
       "type": "object",
       "properties": {
-        "kind": {"type": "string", "enum": ["bench", "site", "app", "service", "ports", "hosts", "backup", "process", "state"]},
+        "kind": {"$ref": "#/$defs/changedKind"},
         "name": {"type": "string"},
         "detail": {"type": ["string", "null"]}
       },

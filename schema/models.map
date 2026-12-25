@@ -47,6 +47,12 @@ swift macos/BenchBar/CLI/PrerequisiteModels.swift PrerequisiteReport doctorPrere
 swift macos/BenchBar/CLI/SiteModels.swift SiteBackup backup
 swift macos/BenchBar/CLI/SiteModels.swift SiteBackupList siteBackups
 swift macos/BenchBar/CLI/SiteModels.swift SiteBackupResult siteBackup
+swift macos/BenchBar/CLI/ActivityModels.swift HistoryEntry.Change historyChange
+swift macos/BenchBar/CLI/ActivityModels.swift HistoryEntry historyEntry
+swift macos/BenchBar/CLI/ActivityModels.swift HistoryList history
+swift macos/BenchBar/CLI/ActivityModels.swift LeaseInfo leaseInList
+swift macos/BenchBar/CLI/ActivityModels.swift LeaseList leaseList
+swift macos/BenchBar/CLI/ActivityModels.swift LogChunk logs
 swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalRequest approval
 swift macos/BenchBar/CLI/ApprovalModels.swift ApprovalList approvalsList
 
@@ -133,7 +139,6 @@ skipfile windows/tray/Tray.Core/Sites/OpenAsModels.cs no definition yet: open-as
 skipfile windows/tray/Tray.Core/Sites/SiteModels.cs no definition yet: site restore and drop documents (site list and backups are read here too)
 skipfile windows/tray/Tray.Core/TrayConfig.cs the tray's own settings, not CLI output
 skipfile windows/tray/Tray.Core/Update/SelfUpdate.cs the shim's self-update document
-skipfile macos/BenchBar/CLI/ActivityModels.swift no definition yet: history, lease list and logs chunks
 skipfile macos/BenchBar/CLI/CommandCatalog.swift no definition yet: commands
 skip macos/BenchBar/CLI/Models.swift RedisServices status.redis is inline in the status definition, with no definition of its own
 skip macos/BenchBar/CLI/Models.swift RedisServices.Server status.redis is inline in the status definition, with no definition of its own
@@ -143,7 +148,7 @@ skipfile macos/BenchBar/CLI/ServiceInstallPlan.swift no definition yet: service 
 skipfile macos/BenchBar/CLI/SiteMovePlan.swift no definition yet: site move plan
 skipfile macos/BenchBar/CLI/SnapshotModels.swift no definition yet: snapshots and rollback
 skipfile macos/BenchBar/CLI/TidyModels.swift no definition yet: bench gc, orphan databases and tidy plan
-skipfile windows/tray/Tray.Core/Activity/ActivityModels.cs no definition yet: history, lease list and logs chunks
+skipfile windows/tray/Tray.Core/Activity/ActivityModels.cs no definition yet: op list, run plan and run result (history, lease list and stats are read here too)
 skipfile windows/tray/Tray.Core/Activity/SnapshotModels.cs no definition yet: snapshots and rollback
 skipfile windows/tray/Tray.Core/Cli/CommandCatalogue.cs no definition yet: commands
 skipfile windows/tray/Tray.Core/Share/ShareGuestModel.cs no definition yet: share join and joined
