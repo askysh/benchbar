@@ -177,7 +177,7 @@ public class HealthTests
         Assert.True(model.HasSudoSteps);
         Assert.Equal(1, model.SudoSteps);
         Assert.True(model.CanRepair);
-        Assert.EndsWith("20261030-101500-4242.log", model.Log);
+        Assert.Null(model.Log); // a dry run writes no log
         Assert.Equal(HealthArgs.RepairPlan(Bench), runner.Runs.Single().Args);
     }
 

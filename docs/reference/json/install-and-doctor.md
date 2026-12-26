@@ -99,7 +99,7 @@ Homebrew since 0.7.0, `.benchbar/` in a git checkout.
 
 | Event | Fields |
 |---|---|
-| `plan` | `actions[]` with `id` (a repair action), `label`, `fixes` (the doctor checks it fixes), `sudo` (needs a password: skipped without a terminal, or asked for in a macOS dialog under `BENCHBAR_SUDO=gui`, see [the privileged steps](#the-privileged-steps-and-benchbar_sudogui)); `dry_run`; `token` (since 0.9, only when there is something to do; see below); `backups` (the backup root); `log` |
+| `plan` | `actions[]` with `id` (a repair action), `label`, `fixes` (the doctor checks it fixes), `sudo` (needs a password: skipped without a terminal, or asked for in a macOS dialog under `BENCHBAR_SUDO=gui`, see [the privileged steps](#the-privileged-steps-and-benchbar_sudogui)); `dry_run`; `token` (since 0.9, only when there is something to do; see below); `backups` (the backup root); `log` (null for a dry run) |
 | `step` | `action`, `status` (`running`, then `done`, `skipped` or `failed`), `message` (for `failed` and `skipped`, the CLI's `[FAIL]` or `[WARN]` line) |
 | `done` | `exit_code` (0 when every check passes afterwards), `log` |
 
@@ -238,9 +238,12 @@ Added in 0.8, the same stream as `install --json`. Without `--yes` (or
 `--dry-run`) it is refused with one `done` line. The `plan` carries
 `bench`, `site`, `profile`, `port_offset`, `ports_move` (true when adopt
 moves the bench to another port block with `bench set-config -g`),
-`dry_run`, `sudo_mode`, `steps[]` and `log`. Its steps are the service
-actions it applies, numbered from 1 as in the terminal output (`id` a
-repair action, `sudo` true for `hosts_entry`), and they stream as `step`
+`dry_run`, `sudo_mode` (`terminal` or `gui`), `steps[]`, `token` (see
+[service](sites-and-backups.md#benchbar-service---dry-run---json), which
+prints the same plan) and `log` (null for a dry run). Its steps are the service
+actions it applies, numbered from 1 in `n` as in the terminal output (`id` a
+repair action, `name` its words, `sudo` true for `hosts_entry`, `will_run`
+always true: an action that has nothing to do is not listed), and they stream as `step`
 events without a `parent`. `done` has `exit`, `bench`, `site`, `url`,
 `skipped[]`, `fix` and `log`. An empty `steps` means the bench is already
 set up.
@@ -278,9 +281,10 @@ On Linux (Ubuntu 24.04, WSL too) the list is its own, in this order:
 `linux_distro`, `architecture`, `regular_user`, `sudo` (installed, and
 the user is in the `sudo` or `admin` group; the check never runs sudo),
 `apt` (a mirror answers; unreachable is a `warn`), `systemd` (PID 1;
-carries `enabled`), `linger` (carries `enabled`), `memory` (`warn` below
+carries `enabled`), `linger` (carries `enabled`), `user_bus` (0.9: `systemctl --user` answers), `memory` (`warn` below
 3500 MB, `fail` below 1800 MB; carries `total_mb`), `disk_free`,
-`bench_folder`, `mariadb_password` (`warn` with `needs_password` when a
+`inotify_watches` (0.8.3: `warn` below 524288 file watchers; carries
+`max_user_watches`), `bench_folder`, `mariadb_password` (`warn` with `needs_password` when a
 running MariaDB has a root password benchbar does not know) and
 `default_ports`.
 

@@ -145,7 +145,6 @@ nonisolated struct TidyPlan: ReviewablePlan {
     var rows: [String]
     var keeps: [String]
     var trashIn: String?
-    var warnings: [String]
     var errors: [String]
     var canApply: Bool
     var token: String?
@@ -157,7 +156,7 @@ nonisolated struct TidyPlan: ReviewablePlan {
     /// The plan of `bench gc`: one row per expired bench.
     static func gc(_ plan: GcPlan) -> TidyPlan {
         TidyPlan(action: .gc, bench: "", rows: plan.expired.map { String(localized: "\($0.name): \(TidyText.sites($0.sites)), marked scratch by \($0.markedBy)") },
-                 keeps: [], trashIn: nil, warnings: [], errors: [], canApply: plan.canApply && !plan.expired.isEmpty, token: plan.token)
+                 keeps: [], trashIn: nil, errors: [], canApply: plan.canApply && !plan.expired.isEmpty, token: plan.token)
     }
 
     /// The plan of `bench forget` or `bench remove`.
@@ -174,7 +173,7 @@ nonisolated struct TidyPlan: ReviewablePlan {
             .map { CLIText.plain($0.hasPrefix(".. ") ? String($0.dropFirst(3)) : $0) }
             // `--yes` answers the CLI's own question; that answer is not a step of the plan
             .filter { !$0.hasPrefix("auto-confirmed:") }
-        return TidyPlan(action: .removeService, bench: bench, rows: rows, keeps: [], trashIn: nil, warnings: [], errors: failures,
+        return TidyPlan(action: .removeService, bench: bench, rows: rows, keeps: [], trashIn: nil, errors: failures,
                         canApply: failures.isEmpty, token: nil)
     }
 
@@ -188,12 +187,11 @@ nonisolated struct TidyPlan: ReviewablePlan {
         var keeps: [String]
         var trashIn: String
         var errors: [String]
-        var warnings: [String]
         var canApply: Bool
         var token: String?
 
         enum CodingKeys: String, CodingKey {
-            case steps, keeps, errors, warnings, token
+            case steps, keeps, errors, token
             case trashIn = "trash_in"
             case canApply = "can_apply"
         }
@@ -204,7 +202,6 @@ nonisolated struct TidyPlan: ReviewablePlan {
             keeps = c.lenient(.keeps, [])
             trashIn = c.lenient(.trashIn, "")
             errors = c.lenient(.errors, [])
-            warnings = c.lenient(.warnings, [])
             canApply = c.lenient(.canApply, true)
             let text: String? = c.lenient(.token, nil)
             token = text?.isEmpty == false ? text : nil
@@ -212,7 +209,7 @@ nonisolated struct TidyPlan: ReviewablePlan {
 
         func plan(_ action: TidyAction, bench: String) -> TidyPlan {
             TidyPlan(action: action, bench: bench, rows: steps.map(\.name), keeps: keeps, trashIn: trashIn.isEmpty ? nil : trashIn,
-                     warnings: warnings, errors: errors, canApply: canApply, token: token)
+                     errors: errors, canApply: canApply, token: token)
         }
     }
 }

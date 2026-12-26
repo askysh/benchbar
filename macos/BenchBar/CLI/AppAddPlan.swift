@@ -84,7 +84,8 @@ nonisolated struct AppAddPlan: Codable, Sendable, Equatable {
     var target: String
     var app: String
     var package: String?
-    var repo: String
+    /// nil for an app of the bench without a git remote: the plan then only installs it on sites.
+    var repo: String?
     var branch: String?
     var commit: String?
     /// `pin` or `branch`
@@ -99,7 +100,8 @@ nonisolated struct AppAddPlan: Codable, Sendable, Equatable {
     var sitesError: String?
     var requiredApps: [Required]
     var missingRequired: [String]
-    var order: [String]
+    /// nil from a CLI older than 0.8.
+    var order: [String]?
     var steps: [Step]
     var errors: [String]
     var changes: Bool

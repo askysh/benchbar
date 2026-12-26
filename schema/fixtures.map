@@ -22,7 +22,16 @@ windows/tray/fixtures/cli/envelope-newer-extras.jsonl  !streamLine   # wrong typ
 macos/BenchBarTests/Fixtures/status-future.json   !status   # a state this build does not know
 macos/BenchBarTests/Fixtures/status-schema2.json  !status   # schema_version 2
 
+macos/BenchBarTests/Fixtures/share-status-old.json !shareStatus   # protocol 2, before rooms: the app asks for a newer CLI
+windows/tray/fixtures/cli/share-status-old.json   !shareStatus   # protocol 2
+windows/tray/fixtures/cli/share-people.json       !sharePeople   # a person with no id, whom the reader leaves out
+
 # Mac app
+macos/BenchBarTests/Fixtures/share-status*.json   shareStatus
+macos/BenchBarTests/Fixtures/share-people.json    sharePeople
+macos/BenchBarTests/Fixtures/share-users.json     shareUsers
+macos/BenchBarTests/Fixtures/share-code.json      shareCode
+macos/BenchBarTests/Fixtures/share-log.json       shareLog
 macos/BenchBarTests/Fixtures/status-*.json        status
 macos/BenchBarTests/Fixtures/state-runner.json    stateFile
 macos/BenchBarTests/Fixtures/list*.json           list
@@ -31,16 +40,53 @@ macos/BenchBarTests/Fixtures/doctor-ack.json      document   # doctor ack: the e
 macos/BenchBarTests/Fixtures/doctor-unack.json    document
 macos/BenchBarTests/Fixtures/doctor*.json         doctor
 macos/BenchBarTests/Fixtures/app-list*.json       appList
+macos/BenchBarTests/Fixtures/app-add-plan*.json   appAddPlan
+macos/BenchBarTests/Fixtures/lock-check.json      lockCheck
+macos/BenchBarTests/Fixtures/adopt-stream-*.jsonl serviceLine
+macos/BenchBarTests/Fixtures/service-*.jsonl      serviceLine
+macos/BenchBarTests/Fixtures/app-update-plan*.json  appUpdatePlan
 macos/BenchBarTests/Fixtures/profile-list*.json   profileList
 macos/BenchBarTests/Fixtures/profile-show*.json   profileShow
 macos/BenchBarTests/Fixtures/profile-edit-plan*.json      profileEdit
 macos/BenchBarTests/Fixtures/profile-refresh-plan*.json   profileRefresh
+macos/BenchBarTests/Fixtures/profile-export-plan.json         profileExportPlan
+macos/BenchBarTests/Fixtures/profile-export-blocked.json      profileExportRefusal
+macos/BenchBarTests/Fixtures/profile-export.json              profileExportResult
+macos/BenchBarTests/Fixtures/profile-import-plan.json         profileImportPlan
+macos/BenchBarTests/Fixtures/profile-import.json              profileImportResult
+macos/BenchBarTests/Fixtures/profile-check.json               profileCheck
+macos/BenchBarTests/Fixtures/profile-subscribe.json           profileSubscribeResult
+macos/BenchBarTests/Fixtures/profile-update*.json             profileUpdatePlan
+macos/BenchBarTests/Fixtures/profile-remove.json              profileRemoveResult
 macos/BenchBarTests/Fixtures/site-backups.json    siteBackups
 macos/BenchBarTests/Fixtures/site-backup.json     siteBackup
 macos/BenchBarTests/Fixtures/report.json          report
 macos/BenchBarTests/Fixtures/approvals*.json       approvalsList
-macos/BenchBarTests/Fixtures/bench-gc-apply.jsonl       document   # one document, not a stream
-macos/BenchBarTests/Fixtures/bench-retire-result.jsonl  document
+macos/BenchBarTests/Fixtures/commands.json        commands
+macos/BenchBarTests/Fixtures/history.json         history
+macos/BenchBarTests/Fixtures/lease-list.json      leaseList
+macos/BenchBarTests/Fixtures/logs-*.json          logs
+macos/BenchBarTests/Fixtures/op-list.json         opList
+macos/BenchBarTests/Fixtures/op-status-done.json  opRecord
+macos/BenchBarTests/Fixtures/run-plan.json        runPlan
+macos/BenchBarTests/Fixtures/run-read.json        runResult
+macos/BenchBarTests/Fixtures/run-refused.jsonl    runRefusal
+macos/BenchBarTests/Fixtures/site-add-plan*.json  siteAddPlan
+macos/BenchBarTests/Fixtures/site-restore-plan*.json      siteRestorePlan
+macos/BenchBarTests/Fixtures/site-drop-plan.json  siteDropPlan
+macos/BenchBarTests/Fixtures/site-drop.json       siteDropResult
+macos/BenchBarTests/Fixtures/site-move-plan*.json siteMovePlan
+macos/BenchBarTests/Fixtures/snapshots.json       siteSnapshots
+macos/BenchBarTests/Fixtures/snapshot-take.json   siteSnapshotResult
+macos/BenchBarTests/Fixtures/snapshot-drop.json   siteSnapshotDrop
+macos/BenchBarTests/Fixtures/snapshot-rollback-plan*.json  siteRestorePlan
+macos/BenchBarTests/Fixtures/snapshot-rollback.json        siteRestoreResult
+macos/BenchBarTests/Fixtures/pull-*.jsonl         pullLine
+macos/BenchBarTests/Fixtures/bench-gc-plan*.json benchGcPlan
+macos/BenchBarTests/Fixtures/bench-forget-plan.json benchRetirePlan
+macos/BenchBarTests/Fixtures/bench-remove-*.json benchRetirePlan
+macos/BenchBarTests/Fixtures/bench-scratch.json benchScratch
+macos/BenchBarTests/Fixtures/db-orphans.json orphanDatabases
 macos/BenchBarTests/Fixtures/*.jsonl              streamLine
 macos/BenchBarTests/Fixtures/*.json               document
 
@@ -50,21 +96,79 @@ windows/tray/fixtures/*/status*.json              status
 windows/tray/fixtures/*/list.json                 list
 windows/tray/fixtures/cli/status-*.json           status
 windows/tray/fixtures/cli/scan-list*.json         list
+windows/tray/fixtures/cli/scan-register.json      list   # register prints the list
+windows/tray/fixtures/cli/scan-result.json        scan
+windows/tray/fixtures/cli/scan-empty.json         scan
+windows/tray/fixtures/cli/scan-ports-plan*.json   portsPlan
+windows/tray/fixtures/cli/scan-adopt-plan.jsonl   serviceLine
+windows/tray/fixtures/cli/service-plan.jsonl      serviceLine
+windows/tray/fixtures/cli/health-lock-*.json      lockCheck
+windows/tray/fixtures/cli/health-repair-*.json    repairPlan
+windows/tray/fixtures/cli/health-repair-*.jsonl   repairLine
 windows/tray/fixtures/cli/apps-list*.json         appList
 windows/tray/fixtures/cli/apps-focus.json         appFocus
+windows/tray/fixtures/cli/apps-add-*plan*.json    appAddPlan
+windows/tray/fixtures/cli/apps-update-*.json      appUpdatePlan
 windows/tray/fixtures/cli/health-doctor*.json     doctor
 windows/tray/fixtures/cli/labs-list.json          labsList
 windows/tray/fixtures/cli/logs-*.json             logs
 windows/tray/fixtures/cli/ports-check-*.json      portsCheck
+windows/tray/fixtures/cli/ports-plan*.json        portsPlan
 windows/tray/fixtures/cli/profile-list*.json      profileList
 windows/tray/fixtures/cli/profile-show*.json      profileShow
 windows/tray/fixtures/cli/profile-edit-*.json     profileEdit
 windows/tray/fixtures/cli/profile-refresh-*.json  profileRefresh
+windows/tray/fixtures/cli/profile-export-plan.json         profileExportPlan
+windows/tray/fixtures/cli/profile-export-refusal.json      profileExportRefusal
+windows/tray/fixtures/cli/profile-export-result.json       profileExportResult
+windows/tray/fixtures/cli/profile-import-plan.json         profileImportPlan
+windows/tray/fixtures/cli/profile-import-result.json       profileImportResult
+windows/tray/fixtures/cli/profile-check*.json              profileCheck
+windows/tray/fixtures/cli/profile-subscribe.json           profileSubscribeResult
+windows/tray/fixtures/cli/profile-update-*.json            profileUpdatePlan
+windows/tray/fixtures/cli/profile-remove.json              profileRemoveResult
 windows/tray/fixtures/cli/sites-backups*.json     siteBackups
 windows/tray/fixtures/cli/sites-backup.json       siteBackup
 windows/tray/fixtures/cli/approvals*.json         approvalsList
-windows/tray/fixtures/cli/bench-gc-apply.jsonl       document   # one document, not a stream
-windows/tray/fixtures/cli/bench-retire-result.jsonl  document
+windows/tray/fixtures/cli/commands*.json          commands
+windows/tray/fixtures/cli/history.json            history
+windows/tray/fixtures/cli/lease-list.json         leaseList
+windows/tray/fixtures/cli/stats*.json             stats
+windows/tray/fixtures/cli/op-list.json            opList
+windows/tray/fixtures/cli/run-plan.json           runPlan
+windows/tray/fixtures/cli/run-read.json           runResult
+windows/tray/fixtures/cli/envelope-run-refused.jsonl  runRefusal
+windows/tray/fixtures/cli/site-add-plan.json       siteAddPlan
+windows/tray/fixtures/cli/site-open-as-on.json    siteOpenAs
+windows/tray/fixtures/cli/sites-restore-plan*.json siteRestorePlan
+windows/tray/fixtures/cli/sites-drop-plan*.json   siteDropPlan
+windows/tray/fixtures/cli/sites-drop-result.json  siteDropResult
+windows/tray/fixtures/cli/site-move-plan*.json    siteMovePlan
+windows/tray/fixtures/cli/snapshots-list.json     siteSnapshots
+windows/tray/fixtures/cli/snapshot-take.json      siteSnapshotResult
+windows/tray/fixtures/cli/snapshot-drop.json      siteSnapshotDrop
+windows/tray/fixtures/cli/snapshot-rollback-plan*.json  siteRestorePlan
+windows/tray/fixtures/cli/snapshot-rollback.json  siteRestoreResult
+windows/tray/fixtures/cli/pull-*.jsonl            pullLine
+windows/tray/fixtures/cli/envelope-pull-done.jsonl  pullLine
+windows/tray/fixtures/cli/bench-gc-plan*.json benchGcPlan
+windows/tray/fixtures/cli/bench-forget-plan.json benchRetirePlan
+windows/tray/fixtures/cli/bench-remove-*.json benchRetirePlan
+windows/tray/fixtures/cli/bench-scratch.json benchScratch
+windows/tray/fixtures/cli/db-orphans.json orphanDatabases
+windows/tray/fixtures/cli/share-status-*.json     shareStatus
+windows/tray/fixtures/cli/share-people-waiting.json sharePeople
+windows/tray/fixtures/cli/share-users.json        shareUsers
+windows/tray/fixtures/cli/share-code.json         shareCode
+windows/tray/fixtures/cli/share-invite.json       shareInvite
+windows/tray/fixtures/cli/share-setup-plan.json   shareSetupPlan
+windows/tray/fixtures/cli/share-join-look*.json   shareLook
+windows/tray/fixtures/cli/share-join-pick.json    shareJoin
+windows/tray/fixtures/cli/share-join-ready.json   shareJoin
+windows/tray/fixtures/cli/share-join-waiting.json shareJoin
+windows/tray/fixtures/cli/share-joined-*.json     shareJoined
+windows/tray/fixtures/cli/share-leave.json        shareLeave
+windows/tray/fixtures/cli/share-forget.json       shareLeave
 windows/tray/fixtures/cli/*.jsonl                 streamLine
 windows/tray/fixtures/cli/*.json                  document
 windows/tray/fixtures/recorded*/*.json            document

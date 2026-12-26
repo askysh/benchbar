@@ -38,7 +38,7 @@ public sealed record PlanDocument(IReadOnlyList<PlanStepInfo> Steps, IReadOnlyLi
                 if (name.Length == 0) continue;
                 var willRun = !(s["will_run"] is JsonValue w && w.TryGetValue<bool>(out var run)) || run;
                 steps.Add(new PlanStepInfo(id, name, JsonRead.Str(s, "command"), JsonRead.Str(s, "note"),
-                    JsonRead.Bool(s, "sudo") || JsonRead.Bool(s, "needs_sudo"), willRun));
+                    JsonRead.Bool(s, "sudo"), willRun));
             }
         }
         var errors = new List<string>(JsonRead.Strings(o, "errors"));
@@ -87,7 +87,7 @@ public sealed record PlanReviewRequest(string Title, IReadOnlyList<string> PlanA
     /// <summary>Whether Stop is offered while the apply runs. Only for a run that is safe to kill part way (a clone, not a restore).</summary>
     public bool CanStop { get; init; }
 
-    /// <summary>False for plans the CLI prints without a token (<c>adopt</c>, <c>app update</c>, <c>site drop</c>): the sheet then confirms without one.</summary>
+    /// <summary>False for an apply that passes no token: <c>adopt</c> (it takes none: the token of its plan is for <c>service --apply</c>), the resume of an <c>app update</c>, and a plan that is text. The sheet then confirms without one.</summary>
     public bool RequiresToken { get; init; } = true;
 
     /// <summary>The apply uses <c>sudo</c>: when the plan has sudo steps, ask for the Linux password and run with <c>BENCHBAR_SUDO=env</c>.</summary>

@@ -158,6 +158,29 @@ assert_eq "True" "$(field "$("$FM" history --json </dev/null)" 'd["history"] == 
 # --for-agent asks for the document
 assert_eq "True" "$(field "$("$FM" history --for-agent </dev/null)" 'd["history"] == []')"
 
+# ---- 5b. the site a run names: the second word of a subcommand (snapshot drop, open-as on|off) is not the site
+mkdir -p "$BENCH/sites/drop"; printf '{}\n' >"$BENCH/sites/drop/site_config.json"
+# names_site SITE ARGS...: the run's line in the history and its op record both name SITE
+names_site() {
+  local want="$1" id; shift
+  rm -f "$HIST"
+  run_quiet "$@" --bench-dir "$BENCH"
+  assert_file "$HIST" "(benchbar $* leaves a line)"
+  assert_eq "$want" "$(field "$(last_line)" 'd["site"]')" "(history: benchbar $*)"
+  id="$(field "$(last_line)" 'd["op_id"]')"
+  assert_eq "$want" "$(field "$("$FM" op status "$id" --json </dev/null)" 'd["site"]')" "(op status: benchbar $*)"
+}
+names_site bbtest.localhost site snapshot drop bbtest.localhost 20260101_000000 --yes
+names_site bbtest.localhost site snapshot drop --keep 2 --prune bbtest.localhost --yes
+names_site bbtest.localhost site open-as off bbtest.localhost
+# no NAME: the bench's default site, which is what the command works on
+names_site macdev site open-as off
+# a site called drop keeps its name: after "site snapshot" the word is the subcommand only when it comes first
+names_site drop site snapshot --label x drop
+names_site drop site snapshot drop drop 20260101_000000 --yes
+names_site drop site backup drop
+names_site bbtest.localhost site snapshot bbtest.localhost --label drop
+
 # ---- 6. rotation: past the limit the file moves to .old.1, three older ones stay, the reader sees all
 rm -f "$HIST" "$HIST".old.*
 export FL_HISTORY_MAX=1500

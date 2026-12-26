@@ -36,7 +36,7 @@ Raycast extensions and the like can rely on it too.
 | `benchbar install --json`, `benchbar adopt PATH --json` | JSON lines while a bench is created or adopted (0.8), see [install](reference/json/install-and-doctor.md#benchbar-install---json) |
 | `benchbar doctor --prerequisites --json` | what the Mac needs before an install, without a bench (0.8), see [prerequisites](reference/json/install-and-doctor.md#benchbar-doctor---prerequisites---json) |
 | `benchbar report --json` | where the redacted diagnostics zip went (0.5.5), see [report](reference/json/state-and-diagnostics.md#benchbar-report---json) |
-| `benchbar commands --json` | every command, flag and what it needs (0.8), see [the done fields](#the-done-fields-08) |
+| `benchbar commands --json` | every command, flag and what it needs (0.8), see [commands](reference/json/state-and-diagnostics.md#benchbar-commands---json) |
 | `benchbar where --json` | how this CLI was installed, the path it records for itself, its state folder and the app (0.7), see [where](reference/json/state-and-diagnostics.md#benchbar-where---json) |
 | `benchbar site backup NAME --json` | the backup just taken (0.5.8), see [site backups](reference/json/sites-and-backups.md#site-backups) |
 | `benchbar site backups NAME --json` | every backup of a site (0.5.8) |
@@ -44,6 +44,8 @@ Raycast extensions and the like can rely on it too.
 | `benchbar site rollback NAME --to SNAPSHOT --dry-run --json` | the plan and result of a rollback: [site restore](reference/json/sites-and-backups.md#benchbar-site-restore---json) with a `rollback` block (0.9.0) |
 | `benchbar up\|down\|restart\|service\|site add\|site default --json` | JSON lines ending in one `done` (0.8), see [the done fields](#the-done-fields-08) |
 | `benchbar site drop NAME --json` | the plan (with `--dry-run`) or the result of dropping a site (0.5.8) |
+| `benchbar site move NAME --to-bench PATH --json` | the plan and result of moving a site to another bench (0.9), see [site move](reference/json/sites-and-backups.md#benchbar-site-move---json) |
+| `benchbar bench forget\|remove\|scratch\|gc --json`, `db orphans --json` | the end of a bench's life and what it leaves (0.9), see [the end of a bench](reference/json/sites-and-backups.md#the-end-of-a-bench-09) |
 | `benchbar op status [OP_ID]\|list\|wait OP_ID --json` | the long runs: one record or the recent ones (0.9), see [operation handles](reference/json/operations.md#operation-handles-09) |
 | `<state folder>/ops/<op_id>.json` | the record a run keeps of itself, rewritten at each step (0.9) |
 | `benchbar history [--bench PATH] [--since TIME] [--limit N] --json` | the runs that changed things on this machine, newest first (0.9), see [action history](reference/json/operations.md#action-history-09) |
@@ -60,15 +62,42 @@ that an app or the MCP server reads:
 | Definition | What it describes |
 |---|---|
 | `status`, `stateFile` | `status --json` and `logs/.benchbar/state.json` |
-| `list`, `listBench` | `list --json` |
+| `list`, `listBench`, `scan` | `list --json` and `scan PATH --json` |
 | `doctor`, `doctorCheck`, `doctorPrerequisites` | `doctor --json` and `doctor --prerequisites --json` |
-| `logs` | `logs --json` |
+| `logs`, `stats` | `logs --json` and `stats --json` |
+| `history`, `leaseList` | `history --json` and `lease list --json` |
+| `runPlan`, `runResult`, `runRefusal` | `run ... --json`: the plan, the result, and the `done` line of a refusal |
+| `opList`, `opRecord` | `op list --json`, `op status OP_ID --json` and `op wait OP_ID --json` |
 | `appList`, `appFocus` | `app list --json` and `app focus --json` |
+| `appAddPlan`, `appUpdatePlan` | the plans of `app add` and `app update` (`--dry-run --json`) |
 | `siteList`, `siteBackups`, `siteBackup` | `site list`, `site backups` and `site backup` |
+| `siteAddPlan`, `siteAddDone` | the plan of `site add` and the `done` line of its run |
+| `siteDropPlan`, `siteDropResult` | the plan and the result of `site drop` |
+| `siteRestorePlan`, `siteRestoreResult` | the plan and the result of `site restore` and `site rollback` |
+| `siteMovePlan`, `siteMoveResult` | the plan and the result of `site move` |
+| `siteSnapshots`, `siteSnapshotResult`, `siteSnapshotDrop` | `site snapshots`, `site snapshot` and `site snapshot drop` |
+| `pullPlan`, `pullDone`, `pullLine` | the `plan` and `done` lines of `pull`, and any line of it |
+| `benchRetirePlan`, `benchRetireResult` | the plan and the result of `bench forget` and `bench remove` |
+| `benchGcPlan`, `benchGcResult`, `benchScratch` | the plan and the result of `bench gc`, and `bench scratch PATH --json` |
+| `orphanDatabases` | `db orphans --json` |
+| `userList` | `users --json` |
+| `openResult`, `openAsResult`, `siteOpenAs` | `open --json`, `open --as USER --json` and `site open-as ... --json` |
 | `profileList`, `profileShow` | `profile list --json` and `profile show NAME --json` |
 | `profileEdit`, `profileRefresh` | `profile edit NAME ... --json` and `profile refresh --json` |
+| `profileExportPlan`, `profileExportResult`, `profileExportRefusal` | `profile export NAME --json`: the plan, the result, and the refusal of a drop |
+| `profileImportPlan`, `profileImportResult` | `profile import SRC --json` |
+| `profileSubscribeResult`, `profileUpdatePlan`, `profileCheck` | `profile subscribe`, `profile update` and `profile check` |
+| `profileRemovePlan`, `profileRemoveResult` | `profile remove NAME --json` |
+| `shareStatus`, `sharePreflight` | `share status --json` and `share preflight --json` |
+| `shareUsers`, `shareSetupPlan` | `share users --json` and the `plan` line of `share setup --json` |
+| `shareCode`, `shareInvite`, `sharePeople`, `shareLog` | the room documents: `share code`, `invite`, `people` and `log` |
+| `shareLook`, `shareJoin`, `shareJoined`, `shareLeave` | the guest documents: `share join` (with `--dry-run`, and done), `share joined`, and the `done` line of `share leave` and `share forget` |
 | `labsList` | `labs list --json` |
-| `portsCheck` | `ports check --json` |
+| `commands` | `commands --json` |
+| `portsCheck`, `portsPlan` | `ports check --json` and `ports plan --json` |
+| `servicePlan`, `serviceLine` | the `plan` line of `adopt` and `service`, and any line of them |
+| `lockCheck` | `lock check --json` |
+| `repairPlan`, `repairLine` | the `plan` line of `repair`, and any line of it |
 | `where`, `report` | `where --json` and `report --json` |
 | `planLine`, `stepLine`, `repairStepLine`, `progressLine`, `doneLine`, `streamLine` | the lines of a `--json` or `--jsonl` stream |
 | `doneFields` | the result envelope, see [the done fields](#the-done-fields-08) |
@@ -89,7 +118,7 @@ How to read it:
 `tests/test-json-schema.sh` keeps the file, the CLI and its readers together.
 It checks that every recorded fixture of the Mac app and the Windows tray fits
 its definition (`schema/fixtures.map`), that what the CLI prints under the
-mocks fits and prints every non conditional field, that the Swift models, the
+mocks fits, prints every non conditional field and no field the schema lacks, that the Swift models, the
 tray's C# models and the MCP server read only fields the schema has and need
 only fields it requires (`schema/models.map`, `CLI_READS` in
 `lib/frappe-local/mcp.py`), and that these pages name every field of the
@@ -105,12 +134,12 @@ has its own page for the fields of its documents.
 | Page | Documents |
 |---|---|
 | [List, status, stats, wait and logs](reference/json/list-and-status.md) | `list`, `status`, `stats`, `wait`, `logs` and the `ready` object |
-| [Sites, backups and snapshots](reference/json/sites-and-backups.md) | `site add`, `users`, `service`, `site backup`, snapshots, `site restore` |
+| [Sites, backups and snapshots](reference/json/sites-and-backups.md) | `site add`, `users`, `open`, `site open-as`, `service`, `site backup`, snapshots, `site restore`, `site move` |
 | [Install, adopt, doctor and repair](reference/json/install-and-doctor.md) | `install`, `adopt`, `doctor`, `doctor --prerequisites`, `repair` |
 | [Apps](reference/json/apps.md) | `app list`, `app focus`, `app update`, `app add` |
 | [Lock, profiles and pull](reference/json/teams.md) | `lock check`, the `profile` commands, `pull` |
 | [Run, operation handles, history, leases and approvals](reference/json/operations.md) | `run`, `op`, `history`, `notices`, `lease`, `approvals` |
-| [State files, discovery, report, where and labs](reference/json/state-and-diagnostics.md) | `state.json`, `heartbeat`, `scan`, `report`, `where`, `labs` |
+| [State files, discovery, report, where, labs and commands](reference/json/state-and-diagnostics.md) | `state.json`, `heartbeat`, `scan`, `report`, `where`, `labs`, `commands` |
 | [Share and lan-guard](reference/json/share.md) | `share`, `lan-guard` |
 | [Ports and the Windows shim](reference/json/ports-and-windows.md) | `ports`, and what `benchbar.exe` adds |
 
@@ -169,7 +198,7 @@ command that only reads has `exit` and, on a failure, `error` (see
 |---|---|
 | `op_id` | (0.9) the run's handle, also on every `plan`, `step` and `progress` line; absent when the run ended before it started (a refusal) and in a dry run. See [operation handles](reference/json/operations.md#operation-handles-09) |
 | `exit` | the exit code; the process exits with the same number, so a pipe cannot hide a failure |
-| `changed[]` | what the run changed: `{"kind": "bench"\|"site"\|"app"\|"service"\|"ports"\|"hosts"\|"backup"\|"process"\|"state", "name", "detail"}`. Only what the run really changed: empty on a second run, and in a dry run. A step that failed after it began to change something is listed with a `detail` that starts with `partial:` (a clone that was not built, an `install-app` or `migrate` that failed). `install` reports the bench, the site and the apps its phase scripts create |
+| `changed[]` | what the run changed: `{"kind": "bench"\|"site"\|"app"\|"service"\|"ports"\|"hosts"\|"backup"\|"backups"\|"snapshot"\|"process"\|"state"\|"pruned"\|"config"\|"lease"\|"approval"\|"lab"\|"open_as"\|"share"\|"identity"\|"lan-guard"\|"firewall", "name", "detail"}`. Only what the run really changed: empty on a second run, and in a dry run. A step that failed after it began to change something is listed with a `detail` that starts with `partial:` (a clone that was not built, an `install-app` or `migrate` that failed). `install` reports the bench, the site and the apps its phase scripts create |
 | `warnings[]` | the run's `[WARN]` lines, as text |
 | `next_actions[]` | `{"command", "why"}`: the fix lines and next steps the text output prints. `"quoted": true` is added when the command was built with every word quoted for the shell (a program may split it); it is absent for a command written as text |
 | `state_after` | the bench's `status --json` object after the run (no per site ping), `null` when there is no bench, in a dry run, or when the run touched several benches (`ports apply`). A stream's is read after the CLI's locks are released; a one document command's and `pull`'s while its lock is still held (a read, so nothing waits on it) |

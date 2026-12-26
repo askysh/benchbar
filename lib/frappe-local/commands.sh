@@ -1051,11 +1051,16 @@ fl_json_mode_resolve() {
 }
 
 # fl_site_arg_name: the NAME of "site add|drop NAME ..." (the first word that is
-# not an option or an option's value)
+# not an option or an option's value). Two subcommands have a second word before the
+# NAME: "snapshot drop" (drop right after snapshot, as fl_cmd_site_snapshot reads it:
+# elsewhere it is a site called drop) and "open-as on|off|status"
 fl_site_arg_name() {
-  local skip=0 i=0 a
+  local skip=0 i=0 words=1 a
+  case "${ARGS[0]:-} ${ARGS[1]:-}" in
+    "snapshot drop"|"open-as "*) words=2 ;;
+  esac
   for a in ${ARGS[@]+"${ARGS[@]}"}; do
-    i=$((i + 1)); [[ "$i" -gt 1 ]] || continue
+    i=$((i + 1)); [[ "$i" -gt "$words" ]] || continue
     if [[ "$skip" == "1" ]]; then skip=0; continue; fi
     case "$a" in
       --apps|--bundle|--confirm-site|--new-default|--from|--from-site|--before-migrate|--apply|--to|--to-bench|--label|--keep) skip=1 ;;
