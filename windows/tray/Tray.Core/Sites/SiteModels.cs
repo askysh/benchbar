@@ -181,7 +181,7 @@ public static class SiteJson
         if (o["steps"] is JsonArray array)
         {
             foreach (var s in array.OfType<JsonObject>())
-                steps.Add(new SiteDropStep(JsonRead.Str(s, "title") ?? JsonRead.Str(s, "name") ?? "", JsonRead.Str(s, "command"), JsonRead.Bool(s, "needs_password")));
+                steps.Add(new SiteDropStep(JsonRead.Str(s, "title") ?? "", JsonRead.Str(s, "command"), JsonRead.Bool(s, "needs_password")));
         }
         if (JsonRead.Str(o, "site") is not { Length: > 0 } site) throw new FormatException("The drop plan names no site.");
         return new SiteDropPlan(site, JsonRead.Bool(o, "is_default"), JsonRead.Str(o, "new_default"), steps);

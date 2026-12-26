@@ -38,8 +38,8 @@ public class DoneParsersTests
     {
         var d = InstallDoneOf("""{"event":"done","exit":1,"error":"apt failed","fix":"sudo apt update","error_id":"sudo_password_wrong","log":"/l"}""");
         Assert.Equal((1, "apt failed", "sudo apt update", "sudo_password_wrong", "/l"), (d.Exit, d.Error, d.Fix, d.ErrorId, d.Log));
-        var bare = InstallDoneOf("""{"event":"done","error":"apt failed","fix":"f","code":"c","log":"/l"}""");
-        Assert.Equal((1, "apt failed", "f", "c", "/l"), (bare.Exit, bare.Error, bare.Fix, bare.ErrorId, bare.Log));
+        var bare = InstallDoneOf("""{"event":"done","error":"apt failed","fix":"f","error_id":"sudo_password_wrong","log":"/l"}""");
+        Assert.Equal((1, "apt failed", "f", "sudo_password_wrong", "/l"), (bare.Exit, bare.Error, bare.Fix, bare.ErrorId, bare.Log));
     }
 
     [Fact]

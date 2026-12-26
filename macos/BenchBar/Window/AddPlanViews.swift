@@ -60,7 +60,7 @@ struct AppAddPlanView: View {
     let plan: AppAddPlan
 
     private var headline: String {
-        var parts = [String(localized: "from \(plan.repo)")]
+        var parts = plan.repo.map { [String(localized: "from \($0)")] } ?? []
         if let branch = plan.branch {
             parts.append(plan.branchSourceText.map { String(localized: "branch \(branch) (\($0))") } ?? String(localized: "branch \(branch)"))
         }

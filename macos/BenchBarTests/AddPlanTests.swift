@@ -48,6 +48,16 @@ struct AddPlanTests {
         #expect(plan.touches.last == "the database of v16two")
     }
 
+    /// An app of the bench without a git remote has no repo, and a CLI before 0.8 prints no order: neither may lose the plan.
+    @Test func decodesAPlanWithoutARepoOrAnOrder() throws {
+        var json = try #require(try JSONSerialization.jsonObject(with: Fixture.data("app-add-plan")) as? [String: Any])
+        json["repo"] = NSNull()
+        json["order"] = nil
+        let plan = try BenchJSON.decode(AppAddPlan.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(plan.repo == nil && plan.order == nil)
+        #expect(plan.app == "acme_leaf" && plan.canRun)
+    }
+
     @Test func aPlanWithErrorsCannotRun() throws {
         let plan = try plan("app-add-plan-errors")
         #expect(!plan.canApply && !plan.canRun)

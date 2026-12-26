@@ -78,7 +78,7 @@ public sealed class DiscoveryModel
 
     /// <summary>
     /// Set Up Management for one bench: <c>adopt PATH --dry-run --json</c> to read the plan, <c>adopt PATH --yes --json</c> to apply, with
-    /// the Linux password in the environment when a step uses sudo. The adopt plan has no token, so the sheet has to confirm a plan without one.
+    /// the Linux password in the environment when a step uses sudo. <c>adopt</c> takes no token (the one in its plan is for <c>service --apply</c>), so the sheet confirms the plan without one.
     /// </summary>
     public static PlanReviewRequest AdoptRequest(string path, string name) =>
         new(UiText.Format("DiscoveryAdoptTitle", name), AdoptPlanArgs(path), _ => AdoptApplyArgs(path))

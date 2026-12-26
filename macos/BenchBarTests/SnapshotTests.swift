@@ -409,7 +409,7 @@ struct SnapshotTests {
         // the plan states: the CLI's dry run (fixtures from its real output), then the stale token
         func appStart(_ fixture: String, _ stage: (AppAddPlan) -> PlanReviewFlow<AppAddPlan>.Stage) throws -> AddAppSheet.Start {
             let plan = try BenchJSON.decode(AppAddPlan.self, from: Fixture.data(fixture))
-            return .init(entries: [AppAddEntry(source: plan.repo, site: plan.sites.first?.name ?? "")], flow: .init(stage: stage(plan)))
+            return .init(entries: [AppAddEntry(source: plan.repo ?? "", site: plan.sites.first?.name ?? "")], flow: .init(stage: stage(plan)))
         }
         try render(AddAppSheet(workbench: workbench, bench: bench, sites: sites, start: appStart("app-add-plan-required") { .reviewing($0) }) {},
                    "add-app-plan")

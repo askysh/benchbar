@@ -1,6 +1,6 @@
 ---
-title: "JSON: state files, discovery, report, where and labs"
-description: "The state file and heartbeat the runner writes, the folder discovery documents, and the JSON of report, where and labs."
+title: "JSON: state files, discovery, report, where, labs and commands"
+description: "The state file and heartbeat the runner writes, the folder discovery documents, and the JSON of report, where, labs and commands."
 ---
 
 The files the runner writes into a bench, and the documents of the commands that describe this installation. The [rules for readers](../../json-schema.md#rules-for-readers) apply to all of them.
@@ -67,6 +67,30 @@ can ask. Added after 0.8.1: `status --json` and `commands --json` have `labs`
 (the enabled names); `commands --json` also has `gated` (`[{"name","lab"}]`
 for a command left out because its lab is off) and a command of an enabled lab
 has `lab`.
+
+## `benchbar commands --json`
+
+Every command of this CLI, with its flags and what it needs (0.8). The apps
+offer a command only when it is listed here, so an older CLI is never sent one
+it does not know.
+
+```json
+{"schema_version":1,"cli_version":"0.9.1","labs":[],"gated":[{"name":"share","lab":"lan-rooms"}],"global_flags":[{"name":"--bench-dir","value":"DIR","help":"Bench to act on (default: remembered, or auto-detected)."}],"commands":[{"name":"lock write","usage":"benchbar lock write [--lock PATH] [--no-commits] [--allow-dirty]","summary":"...","tty":true,"sudo":false,"network":false,"mutating":true,"json":"stream","flags":[{"name":"--lock","value":"PATH","help":"..."},{"name":"--no-commits","value":null,"help":"..."}],"env":[]}]}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `labs` | array of strings | (0.8.2) the [experiments](#benchbar-labs---json) that are on |
+| `gated[]` | array | (0.8.2) `name` and `lab` of each top level command left out because its lab is off |
+| `global_flags[]` | array | the flags every command takes: `name`, `value`, `help`, as in `flags[]` |
+| `commands[].name` | string | the command, or the command and its subcommand (`lock write`) |
+| `commands[].usage`, `commands[].summary` | string | the usage line, and what the command does |
+| `commands[].tty`, `commands[].sudo`, `commands[].network` | bool | it may ask a question, use `sudo`, or use the network |
+| `commands[].mutating` | bool | it changes things |
+| `commands[].json` | string | what `--json` gives: `document`, `stream` or `none` |
+| `commands[].lab` | string | (0.8.2) only on a command of a lab that is on: the lab's name |
+| `commands[].flags[]` | array | `name`, `value` (what the flag takes, `null` for a flag without a value) and `help` |
+| `commands[].env[]` | array | `name` and `help` of each environment variable the command reads |
 
 ## `logs/.benchbar/state.json`
 

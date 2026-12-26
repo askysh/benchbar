@@ -152,6 +152,6 @@ public static class InstallJson
         return new InstallDone(
             e?.Exit ?? 1, JsonRead.Str(o, "bench"), JsonRead.Str(o, "site"), JsonRead.Str(o, "url"), skipped,
             e?.Fix ?? JsonRead.Str(o, "fix"), e?.Log ?? JsonRead.Str(o, "log"), e?.Error ?? JsonRead.Str(o, "error"),
-            e?.ErrorId ?? JsonRead.Str(o, "code"));
+            e?.ErrorId ?? JsonRead.Str(o, "error_id"));
     }
 }

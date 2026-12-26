@@ -1,6 +1,6 @@
 ---
 title: "JSON: sites, backups and snapshots"
-description: "The JSON of benchbar site add, users, service, site backups, snapshots and restore, and the MCP results of the site and service tools."
+description: "The JSON of benchbar site add, users, service, site backups, snapshots, restore and move, of bench forget, remove, scratch and gc, of db orphans, and the MCP results of the site and service tools."
 ---
 
 The documents of the commands that work on a site. The [rules for readers](../../json-schema.md#rules-for-readers) and the [done fields](../../json-schema.md#the-done-fields-08) apply to all of them.
@@ -62,6 +62,34 @@ bench). One document:
 (without `All`, `Guest` and `Desk User`). `last_login` is Frappe's text, or
 null. `truncated` is true when more users match than `--limit` (1 to 500, default 50).
 
+## `benchbar open --json`
+
+`benchbar open [--site S] [--as USER] [--path P] [--no-browser] [--print-url] --json`, since 0.8.1. One document:
+
+```json
+{"schema_version":1,"cli_version":"0.9.1","site":"mysite.localhost","user":"priya@example.com","full_name":"Priya","user_type":"System User","path":"/app","opened":true}
+```
+
+`user`, `full_name` and `user_type` are the user `--as` signed in as, and null
+without `--as`. `opened` is false with `--no-browser` and with `--print-url`.
+Only `--print-url` adds `url`. With `--as` that link holds a login session, so
+it is for a person: the command refuses an agent, and nothing logs it.
+
+## `benchbar site open-as status --json`
+
+`benchbar site open-as on|off|status [NAME] --json`, since 0.8.1. `status` prints
+one document. `on` and `off` stream, and their `done` line (`event`) has the same
+fields and `log`, the file of the run (null for a dry run):
+
+```json
+{"schema_version":1,"cli_version":"0.9.1","bench":"/Users/you/frappe-bench","site":"macdev","default_site":"macdev",
+ "open_as_enabled":true,"developer_mode":true,"open_as":true,"exit":0,"changed":[],"warnings":[],"next_actions":[],"state_after":null}
+```
+
+`open_as_enabled`, `developer_mode` and `open_as` are the fields of the site in
+[`site list --json`](#sites). `on` is a person's decision: it
+refuses an agent and a run without a terminal.
+
 ## `benchbar site add NAME --dry-run --json`
 
 The plan of a site add, read only, with the token that `--apply TOKEN --yes`
@@ -69,7 +97,7 @@ The plan of a site add, read only, with the token that `--apply TOKEN --yes`
 stderr.
 
 ```json
-{"schema_version":1,"cli_version":"0.8.0","bench":"/Users/you/frappe-bench","site":"qa1.localhost","exists":false,
+{"schema_version":1,"cli_version":"0.8.0","dry_run":true,"bench":"/Users/you/frappe-bench","site":"qa1.localhost","exists":false,
  "apps":["erpnext"],"default_site":"macdev","default_moves":false,"backup":null,"hosts_entry":false,
  "steps":[{"kind":"new_site","name":"Create qa1.localhost","command":"bench new-site qa1.localhost ..."},
   {"kind":"install","name":"Install erpnext","command":"bench --site qa1.localhost install-app erpnext"}],
@@ -86,7 +114,9 @@ stderr.
 
 `--apply TOKEN --yes` recomputes the plan and refuses a token that no longer
 matches before anything changes; then it is a normal `site add` and its
-stream ends in the usual `done` line.
+stream ends in the usual `done` line (`event` is `done`), with `bench`, `site`,
+`default_site`, `created` (`false` when the site was there and only got apps)
+and `log`, the run's log file.
 
 ## `benchbar service --dry-run --json`
 
@@ -215,7 +245,8 @@ Added in 0.9.0. A snapshot is a backup with files kept in
 
 `benchbar site snapshot NAME --json`: `{"schema_version", "cli_version",
 "bench", "site", "dry_run", "snapshot": snapshot, "keep", "over_limit":
-[id, ...]}`; `snapshot` is `null` in a dry run.
+[id, ...]}`, then the done fields. In a dry run `snapshot` is `null`, and
+`keep`, `over_limit` and the done fields are absent.
 
 `benchbar site snapshots NAME --json`: `{"schema_version", "cli_version",
 "bench", "site", "folder", "keep", "snapshots": [snapshot, ...],
@@ -258,7 +289,7 @@ token. `--apply TOKEN --yes` runs exactly that plan:
 
 ```json
 {
-  "schema_version": 1, "cli_version": "0.8.0",
+  "schema_version": 1, "cli_version": "0.8.0", "dry_run": true,
   "bench": "/Users/you/frappe-bench", "site": "acme.localhost",
   "new": false, "exists": true,
   "source": {
@@ -293,8 +324,9 @@ token. `--apply TOKEN --yes` runs exactly that plan:
 | `migrate`, `before_migrate`, `before_migrate_sha256` | `migrate` is `false` with `--no-migrate`; `before_migrate` is the path of the `--before-migrate` script and `before_migrate_sha256` its hash (a changed script makes the token stale) |
 | `touches` | what the run changes: `backup` (an existing target is backed up first), `database`, `files`, `site_config`, `hosts` for a new site whose `/etc/hosts` line is missing, and `common_site_config` when the scheduler of a running bench is paused for the restore |
 | `needs` | inputs a run in a terminal would ask for, for example `["MARIADB_ROOT_PASSWORD"]` when none is stored. In a terminal (no `--json`, no `--yes`) the plan stays applicable; for `--json` it is an error as well, because nothing can answer |
-| `steps` | in the order they run, each with the `touches` of that step. Ids: `local_backup`, `quiesce`, `new_site`, `restore`, `encryption_key`, `resume`, `before_migrate`, `migrate`, `clear_cache`, `hosts`, `verify` |
+| `steps` | in the order they run, each with the `touches` of that step. Ids: `local_backup` (`snapshot` for a rollback), `quiesce`, `new_site`, `restore`, `encryption_key`, `neutralise` (with `--neutralise`), `resume`, `before_migrate`, `migrate`, `clear_cache`, `hosts`, `verify` |
 | `errors`, `can_apply` | what stops the plan (no such site, a set that is not there, an encrypted or file-less set, MariaDB down, the root password unknown to benchbar, apps the bench lacks, a hook that is not an executable file); `can_apply` is `false` when there is one. The command still exits 0 with `--json` |
+| `rollback` | only in the plan of a [site rollback](#site-snapshots) (0.9) |
 | `token` | a keyed hash of the plan and of what it was made against: the sites, the default site, the hook and the set's files. The key is per install (`plan-key` in the state folder, 0600) and the token carries a ten minute window: `--apply` recomputes it and refuses a different one (`The site restore plan changed since it was shown`) or one older than 60 to 70 minutes (`The plan token expired`), nothing changed. The script of `--before-migrate` is hashed again right before it runs and not run when it changed since the plan |
 
 The result of `--apply TOKEN --yes --json`:
@@ -307,6 +339,7 @@ The result of `--apply TOKEN --yes --json`:
 | `set_copy` | for an existing target: the folder under the state backups that holds a copy (hard links, else copies) of the set that was restored. Bench's own backup deletes old backups in the target's folder, so the restore reads the copy, which stays after the run. `null` for a new site |
 | `steps` | `[{"id","name","status"}]`, `status` is `done`, `unchanged`, `skipped`, `failed` or `pending` |
 | `verify` | what the end check found: `apps` (what `bench --site TARGET list-apps` answers), `default_site` (the default site after the run, which is never changed: if a step moved it, it is put back with `bench use` and a warning says so) and `answers` (the web ping of the target while the bench runs, else `null`) |
+| `rollback` | only in the result of a [site rollback](#site-snapshots) (0.9) |
 | `warnings` | for example `migrate was skipped (--no-migrate)` |
 
 Exit 0 only after the end check passed: the target answers `list-apps`
@@ -316,3 +349,142 @@ runs in the bench folder with `BENCHBAR_SITE`, `BENCHBAR_BENCH` and
 `BENCHBAR_DB_NAME`; variables named like a secret (`*PASSWORD*`, `*SECRET*`,
 `*TOKEN*`, `*PASSPHRASE*`, `*_KEY`) are removed from its environment, and a
 failing hook ends the run before migrate.
+
+### `benchbar site move --json`
+
+Added in 0.9. The plan of a move to another bench of this machine, read only,
+with a token. `--apply TOKEN --yes` runs exactly that plan:
+
+```json
+{
+  "schema_version": 1, "cli_version": "0.9.0", "dry_run": true,
+  "bench": "/Users/you/frappe-bench", "site": "acme.localhost", "to_bench": "/Users/you/bench-two",
+  "apps": ["frappe", "erpnext"], "missing_apps": [],
+  "default_site": "macdev", "target_default_site": "macdev2", "migrate": true,
+  "steps": [
+    { "id": "backup", "name": "Back up acme.localhost with its files in /Users/you/frappe-bench", "touches": ["backup"] },
+    { "id": "restore", "name": "Create acme.localhost in /Users/you/bench-two and restore that backup into it", "touches": ["target database", "target files", "target site_config"] }
+  ],
+  "stays": ["the backups of acme.localhost (they go with its folder to archived/sites)"],
+  "hosts": { "line": "kept (same name)", "url_before": "http://acme.localhost:8000", "url_after": "http://acme.localhost:8001", "port_changes": true },
+  "warnings": [], "needs": [], "errors": [], "next_actions": [], "can_apply": true,
+  "token": "5b2e...64 hex characters"
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `bench`, `site`, `to_bench` | the bench the site is in, the site, the bench it goes to |
+| `apps`, `missing_apps` | the apps the site has installed, and those the other bench lacks (then `can_apply` is `false`) |
+| `default_site`, `target_default_site` | the default sites of the two benches; neither can be moved or replaced |
+| `migrate` | `false` with `--no-migrate` |
+| `steps` | in the order they run. Ids: `backup`, `restore`, `migrate`, `check`, `drop`. `touches` says in words what a step changes and in which bench |
+| `stays` | what the move leaves behind, in sentences |
+| `hosts` | the address: `line` (the hosts line is for the name, so it is kept), `url_before`, `url_after` and `port_changes` |
+| `needs`, `errors`, `can_apply` | as in the plan of [site restore](#benchbar-site-restore---json) |
+| `next_actions` | `[{"command", "why"}]`: the `benchbar down` that a running bench needs first |
+| `token` | as in the plan of site restore: `--apply` refuses a changed or an expired plan, nothing changed |
+
+The result of `--apply TOKEN --yes --json`, with the [done fields](../../json-schema.md#the-done-fields-08):
+
+| Field | Meaning |
+|---|---|
+| `applied`, `ok`, `moved` | `ok` and `moved` are `false` when a step failed (exit 1) |
+| `failed_step` | the id of the step that failed, else `null`; the steps after it are `skipped` |
+| `backup` | the first [backup](#site-backups), which is the set that was restored; `null` when it did not get that far |
+| `archived_path` | the site folder in `archived/sites/` of the source bench, `null` when nothing was dropped |
+| `address` | where the site answers now |
+| `steps` | `[{"id","name","status"}]`, as in the result of site restore |
+| `verify` | `null` until the `check` step passed, then `apps` (what `list-apps` answers in the other bench) and `answers` (the web ping there while that bench runs, else `null`) |
+
+## The end of a bench (0.9)
+
+`benchbar bench forget PATH --dry-run --json` and `bench remove PATH
+--dry-run --json` print the same plan. What the two do is in
+[`bench`](../cli/bench.md).
+
+```json
+{
+  "schema_version": 1, "cli_version": "0.9.0", "dry_run": true,
+  "action": "remove", "bench": "/Users/you/dev/scratch-qa",
+  "exists": true, "registered": true, "default": false, "running": false, "service": true,
+  "sites": [
+    { "name": "qa.localhost", "db_name": "_0a1b2c3d4e5f6a7b", "snapshots": { "count": 1, "size_bytes": 4 } }
+  ],
+  "trash_in": "/Users/you/dev/.benchbar-trash",
+  "keeps": ["the hosts lines", "the backups (they are in the moved folder, under archived/sites)"],
+  "steps": [
+    { "id": "site", "name": "Back up qa.localhost with its files, drop its database ..." }
+  ],
+  "errors": [], "can_apply": true, "token": "3c4d..."
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `action`, `bench` | `forget` or `remove`, and the folder of the bench |
+| `exists`, `registered`, `default`, `running`, `service` | what benchbar knows of it: a bench is there, `benchbar register` lists it, it is the default bench, it runs, it has service files |
+| `sites` | its sites with their databases; `snapshots` only for a site that has some |
+| `trash_in` | the folder a removed bench is moved into; `null` for `forget`, which moves nothing |
+| `keeps` | what stays, in words |
+| `steps` | in the order they run. Ids: `stop`, `site`, `service`, `registry`, `default`, `helpers`, `trash` |
+| `errors`, `can_apply` | why the plan cannot run (the default bench, a mount point, MariaDB that is down), and whether it can |
+| `token` | for `--apply TOKEN --yes`; a plan that changed is refused, nothing changed |
+
+The result has `dry_run` `false`, `action`, `bench`, `done` `true` and
+`trash_path` (where the folder is now, `null` for `forget`), then the
+[done fields](../../json-schema.md#the-done-fields-08).
+
+`benchbar bench gc --dry-run --json` lists the scratch benches:
+
+```json
+{
+  "schema_version": 1, "cli_version": "0.9.0", "dry_run": true, "action": "gc",
+  "expired": [
+    { "bench": "/Users/you/dev/scratch-qa", "scratch_until": 1795000000, "scratch_until_iso": "2026-11-18T11:06:40Z",
+      "sites": 2, "why": null, "marked_by": "person", "marked_at": "2026-11-11T11:06:40Z" }
+  ],
+  "pending": [], "skipped": [],
+  "can_apply": true, "token": "1a2b..."
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `expired`, `pending`, `skipped` | the benches an apply removes, the ones that still have time, and the ones it keeps |
+| `scratch_until`, `scratch_until_iso` | when the bench expires, in seconds since 1970 and as a UTC time |
+| `sites` | how many sites it has |
+| `why` | why a skipped bench is kept (it is the default bench); `null` in the other lists |
+| `marked_by`, `marked_at` | `install`, `person`, `agent` or `unknown`, and when (`null` when it is not known) |
+| `can_apply` | always `true`: with nothing expired an apply changes nothing |
+
+The result of `--apply TOKEN --yes` has `dry_run` `false`, `action` and
+`removed` (the paths of the benches that were removed), then the done fields.
+It exits 1 when one of them could not be removed.
+
+`benchbar bench scratch PATH --json` answers with `bench`, `scratch`
+(`false` after `--clear`), `ttl_days` (not with `--clear`) and
+`scratch_until` (seconds since 1970, `null` with `--clear`), then the done
+fields.
+
+## `benchbar db orphans --json`
+
+Added in 0.9. The databases of frappe's shape that no site of a bench
+benchbar knows refers to. It changes nothing, and still ends with the
+[done fields](../../json-schema.md#the-done-fields-08).
+
+```json
+{
+  "schema_version": 1, "cli_version": "0.9.0", "read_only": true,
+  "checked": 3,
+  "note": "A database listed here may belong to a bench or a program benchbar does not know ...",
+  "orphans": [
+    { "name": "_7f3a9c1e5b2d4a60", "archived_site": "/Users/you/frappe-bench/archived/sites/old.localhost" },
+    { "name": "_c2d4e6f8a0b1c3d5", "archived_site": null }
+  ]
+}
+```
+
+`checked` counts the databases of that shape. `archived_site` is the archived
+site folder whose `site_config.json` names the database, else `null`. `note`
+says what to check before you drop one: benchbar never does.

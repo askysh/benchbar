@@ -100,15 +100,7 @@
         "sites": {"type": "array", "items": {"$ref": "#/$defs/siteInStatus"}, "x-since": "0.4"},
         "scheduler": {"type": "boolean", "x-since": "0.4"},
         "listen": {"type": "string", "enum": ["local", "all"], "x-since": "0.9"},
-        "redis": {
-          "type": "object",
-          "properties": {
-            "queue": {"type": "object", "properties": {"port": {"type": "integer"}, "running": {"type": "boolean"}}, "required": ["port", "running"]},
-            "cache": {"type": "object", "properties": {"port": {"type": "integer"}, "running": {"type": "boolean"}}, "required": ["port", "running"]}
-          },
-          "required": ["queue", "cache"],
-          "x-since": "0.8"
-        },
+        "redis": {"$ref": "#/$defs/redisServices", "x-since": "0.8"},
         "bench_bin": {"type": ["string", "null"], "x-since": "0.8"},
         "state_file": {"type": "string"},
         "log": {"type": "string"},
@@ -251,7 +243,11 @@
         "fix_command": {"type": ["string", "null"]},
         "fix_quoted": {"type": "boolean", "x-since": "0.8"},
         "free_gb": {"type": "integer", "x-conditional": true},
-        "port_offset": {"type": ["integer", "null"], "x-conditional": true}
+        "port_offset": {"type": ["integer", "null"], "x-conditional": true},
+        "enabled": {"type": "boolean", "x-since": "0.8.1", "x-conditional": true, "description": "Linux: systemd and linger"},
+        "total_mb": {"type": ["integer", "null"], "x-since": "0.8.1", "x-conditional": true, "description": "Linux: memory"},
+        "max_user_watches": {"type": ["integer", "null"], "x-since": "0.8.3", "x-conditional": true, "description": "Linux: inotify_watches"},
+        "needs_password": {"type": "boolean", "x-since": "0.8.1", "x-conditional": true, "description": "Linux: mariadb_password"}
       },
       "required": ["id", "level"],
       "x-doc": ["`benchbar doctor --prerequisites --json`"]
@@ -387,7 +383,8 @@
         "size_bytes": {"type": "integer"},
         "with_files": {"type": "boolean"},
         "encrypted": {"type": "boolean"},
-        "partial": {"type": "boolean"}
+        "partial": {"type": "boolean"},
+        "complete": {"type": "boolean", "x-since": "0.9"}
       },
       "required": ["stamp", "time", "path", "database", "size_bytes", "with_files", "encrypted", "partial"],
       "x-doc": ["Site backups"]
@@ -417,7 +414,7 @@
             "bench": {"type": "string"},
             "site": {"type": "string"},
             "dry_run": {"type": "boolean"},
-            "backup": {"$ref": "#/$defs/backup"}
+            "backup": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/backup"}], "description": "null in a dry run"}
           },
           "required": ["schema_version", "site", "backup"]
         },
@@ -432,18 +429,7 @@
         "kind": {"type": "string", "enum": ["builtin", "team"]},
         "source": {"type": "string", "enum": ["builtin", "path", "subscribed", "imported", "user"]},
         "source_url": {"type": ["string", "null"], "x-since": "0.6"},
-        "subscription": {
-          "type": ["object", "null"],
-          "properties": {
-            "repo": {"type": "string"},
-            "dir": {"type": "string"},
-            "behind": {"type": "integer"},
-            "days": {"type": ["integer", "null"]},
-            "fetched_at": {"type": "string"}
-          },
-          "required": ["repo", "dir"],
-          "x-since": "0.6"
-        },
+        "subscription": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/profileSubscription"}], "x-since": "0.6"},
         "shadowed_by": {"type": ["string", "null"], "x-since": "0.6"},
         "schema": {"type": ["integer", "null"], "x-since": "0.6"},
         "file": {"type": "string"},
@@ -488,44 +474,10 @@
         "unsupported_reason": {"type": ["string", "null"]},
         "editable": {"type": "boolean"},
         "edit_blocked_reason": {"type": ["string", "null"], "enum": ["imported", "subscribed", "path", "built_in", null]},
-        "values": {
-          "type": "object",
-          "properties": {
-            "base": {"type": "string"},
-            "description": {"type": "string"},
-            "site": {"type": "string"},
-            "scheduler": {"type": "string", "enum": ["", "true", "false"]},
-            "frappe_branch": {"type": "string"},
-            "erpnext_branch": {"type": "string"},
-            "node": {"type": "string"},
-            "python": {"type": "string"}
-          },
-          "required": ["base", "description", "site", "scheduler", "frappe_branch", "erpnext_branch", "node", "python"]
-        },
-        "defaults": {
-          "type": "object",
-          "properties": {
-            "node": {"type": "string"},
-            "python": {"type": "string"}
-          },
-          "required": ["node", "python"]
-        },
+        "values": {"$ref": "#/$defs/profileValues"},
+        "defaults": {"$ref": "#/$defs/profileDefaults"},
         "bundle": {"type": ["string", "null"]},
-        "apps": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {"type": "string"},
-              "repo": {"type": "string"},
-              "branch": {"type": "string"},
-              "commit": {"type": ["string", "null"]},
-              "access": {"type": ["string", "null"]},
-              "requires": {"type": "array", "items": {"type": "string"}}
-            },
-            "required": ["name", "repo", "branch"]
-          }
-        }
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/profileShowApp"}}
       },
       "required": ["schema_version", "name", "kind", "editable", "edit_blocked_reason", "values", "defaults", "apps"],
       "x-doc": ["`benchbar profile show NAME --json`"],
@@ -542,33 +494,8 @@
         "file": {"type": "string"},
         "creates": {"type": "boolean"},
         "base": {"type": "string"},
-        "changes": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {"type": "string"},
-              "from": {"type": "string"},
-              "to": {"type": "string"}
-            },
-            "required": ["key", "from", "to"]
-          }
-        },
-        "apps": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {"type": "string"},
-              "repo": {"type": "string"},
-              "branch": {"type": "string"},
-              "change": {"type": "string", "enum": ["unchanged", "added", "changed", "dropped"]},
-              "from_repo": {"type": ["string", "null"]},
-              "from_branch": {"type": ["string", "null"]}
-            },
-            "required": ["name", "repo", "branch", "change", "from_repo", "from_branch"]
-          }
-        },
+        "changes": {"type": "array", "items": {"$ref": "#/$defs/profileValueChange"}},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/profileEditApp"}},
         "runs_code_from": {"type": "array", "items": {"type": "string"}},
         "new_owners": {"type": "array", "items": {"type": "string"}},
         "comments_dropped": {"type": "boolean"},
@@ -590,19 +517,7 @@
         "status": {"type": "string", "enum": ["current", "available", "updated", "offline", "invalid"]},
         "data_source": {"type": "string", "enum": ["bundled", "refreshed"]},
         "data_date": {"type": ["string", "null"]},
-        "changes": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "profile": {"type": "string"},
-              "key": {"type": "string"},
-              "from": {"type": "string"},
-              "to": {"type": "string"}
-            },
-            "required": ["profile", "key", "from", "to"]
-          }
-        },
+        "changes": {"type": "array", "items": {"$ref": "#/$defs/profileRefreshChange"}},
         "digest": {"type": ["string", "null"]},
         "warnings": {"type": "array", "items": {"type": "string"}},
         "error": {"type": ["string", "null"]}
@@ -694,8 +609,2279 @@
       "type": "object",
       "description": "benchbar report --json.",
       "properties": {"schema_version": {"const": 1}, "cli_version": {"type": "string"}, "zip": {"type": "string"}, "redactions": {"type": "integer"}},
-      "required": ["schema_version", "zip"],
+      "required": ["schema_version", "cli_version", "zip", "redactions"],
       "x-doc": ["`benchbar report --json`"]
+    },
+    "leaseInList": {
+      "description": "A lease of lease list --json, and the lease of a lease take or renew: adds the bench, the length and whose it is.",
+      "allOf": [
+        {"$ref": "#/$defs/lease"},
+        {
+          "type": "object",
+          "properties": {
+            "id": {"type": ["string", "null"], "description": "only for the caller that holds the lease, null for anyone else"},
+            "bench": {"type": "string"},
+            "minutes": {"type": "integer"},
+            "yours": {"type": "boolean"}
+          },
+          "required": ["id", "bench", "site", "note", "since", "expires_at", "minutes", "yours"]
+        }
+      ],
+      "x-doc": ["`benchbar lease --json`"],
+      "x-since": "0.9"
+    },
+    "leaseList": {
+      "type": "object",
+      "description": "benchbar lease list --json: the active leases, of every bench or of one.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "leases": {"type": "array", "items": {"$ref": "#/$defs/leaseInList"}},
+        "max_minutes": {"type": "integer"}
+      },
+      "required": ["schema_version", "leases", "max_minutes"],
+      "x-doc": ["`benchbar lease --json`"],
+      "x-since": "0.9"
+    },
+    "historyChange": {
+      "type": "object",
+      "description": "What a run changed, as the history keeps it: an entry of changed[] without its detail.",
+      "properties": {"kind": {"$ref": "#/$defs/changedKind"}, "name": {"type": "string"}},
+      "required": ["kind", "name"],
+      "x-doc": ["Action history (0.9)"],
+      "x-since": "0.9"
+    },
+    "historyEntry": {
+      "type": "object",
+      "description": "One finished run that changed things: a line of history.jsonl, printed as it is.",
+      "properties": {
+        "op_id": {"type": "string"},
+        "command": {"type": ["string", "null"]},
+        "argv": {"type": "array", "items": {"type": "string"}},
+        "caller": {"type": "string", "enum": ["terminal", "app", "tray", "mcp", "agent", "script"]},
+        "mcp": {
+          "type": ["object", "null"],
+          "properties": {"tool": {"type": ["string", "null"]}, "client": {"type": ["string", "null"]}},
+          "required": ["tool", "client"]
+        },
+        "bench": {"type": ["string", "null"]},
+        "site": {"type": ["string", "null"]},
+        "started_at": {"type": "string"},
+        "ended_at": {"type": "string"},
+        "exit": {"type": "integer"},
+        "changed": {"type": "array", "items": {"$ref": "#/$defs/historyChange"}},
+        "changed_more": {"type": "integer"},
+        "cli_version": {"type": "string"},
+        "log": {"type": ["string", "null"]}
+      },
+      "required": ["op_id", "command", "argv", "caller", "mcp", "bench", "site", "started_at", "ended_at", "exit", "changed", "changed_more", "cli_version", "log"],
+      "x-doc": ["Action history (0.9)"],
+      "x-since": "0.9"
+    },
+    "history": {
+      "type": "object",
+      "description": "benchbar history --json, newest first.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "history": {"type": "array", "items": {"$ref": "#/$defs/historyEntry"}}
+      },
+      "required": ["schema_version", "history"],
+      "x-doc": ["Action history (0.9)"],
+      "x-since": "0.9"
+    },
+    "stats": {
+      "type": "object",
+      "description": "benchbar stats --json. resources is null (and running false) while nothing serves the site.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench_dir": {"type": "string"},
+        "running": {"type": "boolean"},
+        "resources": {
+          "type": ["object", "null"],
+          "properties": {
+            "cpu_percent": {"type": "number"},
+            "memory_bytes": {"type": "integer"},
+            "processes": {"type": "integer"},
+            "sampled_at": {"type": "string"},
+            "cpu_source": {"type": "string", "enum": ["ps", "proc_delta"]},
+            "window_ms": {"type": ["integer", "null"]},
+            "speed": {
+              "type": "object",
+              "properties": {
+                "raw": {"type": "number"},
+                "min": {"type": "integer"},
+                "max": {"type": "integer"},
+                "smoothing_alpha": {"type": "number"},
+                "formula": {"type": "string"}
+              },
+              "required": ["raw", "min", "max", "smoothing_alpha", "formula"]
+            }
+          },
+          "required": ["cpu_percent", "memory_bytes", "processes", "sampled_at", "cpu_source", "window_ms", "speed"]
+        }
+      },
+      "required": ["schema_version", "bench_dir", "running", "resources"],
+      "x-doc": ["`benchbar stats --json`"],
+      "x-since": "0.9"
+    },
+    "changedKind": {
+      "description": "The kinds of thing a run can change (fl_changed).",
+      "type": "string",
+      "enum": ["bench", "site", "app", "service", "ports", "hosts", "backup", "backups", "snapshot", "process", "state", "pruned", "config", "lease", "approval", "lab", "open_as", "share", "identity", "lan-guard", "firewall"]
+    },
+    "commandFlag": {
+      "type": "object",
+      "description": "A flag of a command, or a global flag. value names what it takes, null for a flag that takes none.",
+      "properties": {
+        "name": {"type": "string"},
+        "value": {"type": ["string", "null"]},
+        "help": {"type": ["string", "null"]}
+      },
+      "required": ["name", "value", "help"],
+      "x-doc": ["`benchbar commands --json`"],
+      "x-since": "0.8"
+    },
+    "commandEntry": {
+      "type": "object",
+      "description": "A command, or a command and its subcommand (\"lock write\").",
+      "properties": {
+        "name": {"type": "string"},
+        "usage": {"type": "string"},
+        "summary": {"type": "string"},
+        "tty": {"type": "boolean"},
+        "sudo": {"type": "boolean"},
+        "network": {"type": "boolean"},
+        "mutating": {"type": "boolean"},
+        "json": {"type": "string", "enum": ["document", "stream", "none"]},
+        "lab": {"type": "string", "x-conditional": true, "x-since": "0.8.2"},
+        "flags": {"type": "array", "items": {"$ref": "#/$defs/commandFlag"}},
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}, "help": {"type": ["string", "null"]}},
+            "required": ["name", "help"]
+          }
+        }
+      },
+      "required": ["name", "usage", "summary", "tty", "sudo", "network", "mutating", "json", "flags", "env"],
+      "x-doc": ["`benchbar commands --json`"],
+      "x-since": "0.8"
+    },
+    "commands": {
+      "type": "object",
+      "description": "benchbar commands --json. The commands of a lab that is off are left out and named in gated.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "labs": {"type": "array", "items": {"type": "string"}, "x-since": "0.8.2"},
+        "gated": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}, "lab": {"type": "string"}},
+            "required": ["name", "lab"]
+          },
+          "x-since": "0.8.2"
+        },
+        "global_flags": {"type": "array", "items": {"$ref": "#/$defs/commandFlag"}},
+        "commands": {"type": "array", "items": {"$ref": "#/$defs/commandEntry"}}
+      },
+      "required": ["schema_version", "global_flags", "commands"],
+      "x-doc": ["`benchbar commands --json`"],
+      "x-since": "0.8"
+    },
+    "runStep": {
+      "type": "object",
+      "description": "A step of a run plan: backup (when one is taken first), then run.",
+      "properties": {
+        "id": {"type": "string", "enum": ["backup", "run"]},
+        "name": {"type": "string"},
+        "touches": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["id", "name", "touches"],
+      "x-doc": ["`benchbar run --json`"],
+      "x-since": "0.9"
+    },
+    "runPlan": {
+      "type": "object",
+      "description": "benchbar run ... --dry-run --json -- COMMAND.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "dry_run": {"const": true},
+        "bench": {"type": "string"},
+        "site": {"type": ["string", "null"], "description": "null for a command that is not run for a site"},
+        "command": {"type": "string"},
+        "args": {"type": "array", "items": {"type": "string"}},
+        "argv": {"type": "array", "items": {"type": "string"}},
+        "summary": {"type": "string"},
+        "changes": {"type": "boolean"},
+        "backup_first": {"type": "boolean"},
+        "timeout_s": {"type": "integer"},
+        "touches": {"type": "array", "items": {"type": "string"}},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/runStep"}},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "errors": {"type": "array", "items": {"type": "string"}},
+        "can_apply": {"type": "boolean"},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "dry_run", "bench", "site", "command", "args", "argv", "summary", "changes", "backup_first", "timeout_s", "touches", "steps", "warnings", "errors", "can_apply", "token"],
+      "x-doc": ["`benchbar run --json`"],
+      "x-since": "0.9"
+    },
+    "runResult": {
+      "description": "benchbar run ... --json -- COMMAND: what the command did, then the done fields. A read and a change print the same fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "site": {"type": ["string", "null"]},
+            "command": {"type": "string"},
+            "args": {"type": "array", "items": {"type": "string"}},
+            "argv": {"type": "array", "items": {"type": "string"}},
+            "token": {"type": ["string", "null"], "description": "null for a read"},
+            "applied": {"type": "boolean"},
+            "ok": {"type": "boolean"},
+            "ran": {"type": "boolean"},
+            "changes": {"type": "boolean"},
+            "command_exit": {"type": ["integer", "null"], "description": "null when the command did not run"},
+            "timed_out": {"type": "boolean"},
+            "timeout_s": {"type": "integer"},
+            "elapsed_s": {"type": "integer"},
+            "backup": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/backup"}]},
+            "output_tail": {"type": ["string", "null"]},
+            "output_truncated": {"type": "boolean"},
+            "log": {"type": ["string", "null"]}
+          },
+          "required": ["schema_version", "bench", "site", "command", "args", "argv", "token", "applied", "ok", "ran", "changes", "command_exit", "timed_out", "timeout_s", "elapsed_s", "backup", "output_tail", "output_truncated", "log"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar run --json`"],
+      "x-since": "0.9"
+    },
+    "runRefusal": {
+      "description": "The done line of a benchbar run that was refused (exit 64), under --jsonl and --for-agent: what may run instead.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {"refused": {"const": true}, "allowed": {"type": "array", "items": {"type": "string"}}},
+          "required": ["refused", "allowed"]
+        },
+        {"$ref": "#/$defs/doneLine"}
+      ],
+      "x-doc": ["`benchbar run --json`"],
+      "x-since": "0.9"
+    },
+    "opStep": {
+      "type": "object",
+      "description": "The step an operation is at, or ended at.",
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "status": {"type": "string", "enum": ["running", "done", "unchanged", "skipped", "warning", "failed"]}
+      },
+      "required": ["id", "name", "status"],
+      "x-doc": ["Operation handles (0.9)"],
+      "x-since": "0.9"
+    },
+    "opProgress": {
+      "type": "object",
+      "description": "The last progress line of the step an operation is at.",
+      "properties": {
+        "label": {"type": "string"},
+        "elapsed": {"type": "integer"},
+        "bytes": {"type": ["integer", "null"]}
+      },
+      "required": ["label", "elapsed", "bytes"],
+      "x-doc": ["Operation handles (0.9)"],
+      "x-since": "0.9"
+    },
+    "opRecord": {
+      "type": "object",
+      "description": "One operation: benchbar op status OP_ID --json, op wait OP_ID --json, an entry of op list --json, and the file ops/OP_ID.json (which never says interrupted).",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "op_id": {"type": "string"},
+        "state": {"type": "string", "enum": ["starting", "running", "done", "failed", "interrupted"]},
+        "command": {"type": ["string", "null"]},
+        "bench": {"type": ["string", "null"]},
+        "site": {"type": ["string", "null"]},
+        "pid": {"type": ["integer", "null"]},
+        "pid_start": {"type": ["string", "null"]},
+        "started_at": {"type": "string"},
+        "updated_at": {"type": "string"},
+        "finished_at": {"type": ["string", "null"]},
+        "step": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/opStep"}]},
+        "progress": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/opProgress"}]},
+        "exit": {"type": ["integer", "null"]},
+        "log": {"type": ["string", "null"]},
+        "output": {"type": ["string", "null"]},
+        "background": {"type": "boolean"},
+        "result": {"$ref": "#/$defs/doneLine", "x-conditional": true, "description": "op status and op wait: the done line of a --background run that ended"},
+        "timed_out": {"const": true, "x-conditional": true, "description": "op wait: --timeout ran out first"}
+      },
+      "required": ["schema_version", "op_id", "state", "command", "bench", "site", "pid", "pid_start", "started_at", "updated_at", "finished_at", "step", "progress", "exit", "log", "output", "background"],
+      "x-doc": ["Operation handles (0.9)"],
+      "x-since": "0.9"
+    },
+    "opList": {
+      "type": "object",
+      "description": "benchbar op list --json, and op status --json without an id: newest first.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "ops": {"type": "array", "items": {"$ref": "#/$defs/opRecord"}}
+      },
+      "required": ["schema_version", "ops"],
+      "x-doc": ["Operation handles (0.9)"],
+      "x-since": "0.9"
+    },
+    "siteStepResult": {
+      "type": "object",
+      "description": "One step of the result of a site restore, rollback or move. pending: a step before it failed.",
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "status": {"type": "string", "enum": ["pending", "done", "unchanged", "skipped", "failed"]}
+      },
+      "required": ["id", "name", "status"],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "siteAddStep": {
+      "type": "object",
+      "properties": {
+        "kind": {"type": "string", "enum": ["new_site", "install", "hosts"]},
+        "name": {"type": "string"},
+        "command": {"type": "string", "description": "what it does, in words where a password is involved; not a line to run"}
+      },
+      "required": ["kind", "name", "command"],
+      "x-doc": ["`benchbar site add NAME --dry-run --json`"],
+      "x-since": "0.8"
+    },
+    "siteAddPlan": {
+      "type": "object",
+      "description": "benchbar site add NAME --dry-run --json. A site add that cannot run is refused and prints no plan.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "dry_run": {"const": true},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "exists": {"type": "boolean"},
+        "apps": {"type": "array", "items": {"type": "string"}},
+        "default_site": {"type": ["string", "null"], "description": "null when the bench names none"},
+        "default_moves": {"const": false},
+        "backup": {"type": "null"},
+        "hosts_entry": {"type": "boolean", "description": "the hosts line of the name is there already"},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/siteAddStep"}},
+        "touches": {"type": "array", "items": {"type": "string", "enum": ["database", "site_folder", "hosts"]}},
+        "changes": {"type": "boolean"},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "dry_run", "bench", "site", "exists", "apps", "default_site", "default_moves", "backup", "hosts_entry", "steps", "touches", "changes", "token"],
+      "x-doc": ["`benchbar site add NAME --dry-run --json`"],
+      "x-since": "0.8"
+    },
+    "siteAddDone": {
+      "description": "The done line of a benchbar site add that ran (exit 0). A refusal ends in a plain done line.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "event": {"const": "done"},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "default_site": {"type": ["string", "null"]},
+            "created": {"type": "boolean", "description": "false when the site was there and only got apps"},
+            "log": {"type": ["string", "null"]}
+          },
+          "required": ["schema_version", "event", "site", "created"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar site add NAME --dry-run --json`"],
+      "x-since": "0.8"
+    },
+    "siteSnapshotSize": {
+      "type": "object",
+      "description": "The snapshots a dropped site takes with it into archived/sites.",
+      "properties": {"count": {"type": "integer"}, "size_bytes": {"type": "integer"}},
+      "required": ["count", "size_bytes"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "siteDropStep": {
+      "type": "object",
+      "properties": {"title": {"type": "string"}, "command": {"type": "string"}, "needs_password": {"type": "boolean"}},
+      "required": ["title", "command", "needs_password"],
+      "x-doc": ["Site backups"]
+    },
+    "siteDropPlan": {
+      "type": "object",
+      "description": "benchbar site drop NAME --confirm-site NAME --dry-run --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "dry_run": {"const": true},
+        "is_default": {"type": "boolean"},
+        "new_default": {"type": ["string", "null"]},
+        "default_site": {"type": ["string", "null"], "x-since": "0.8"},
+        "database": {"type": ["string", "null"], "x-since": "0.9", "description": "the db_name of the site's own site_config.json; null when it names none"},
+        "token": {"type": "string", "x-since": "0.9"},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/siteDropStep"}},
+        "snapshots": {"$ref": "#/$defs/siteSnapshotSize", "x-since": "0.9", "x-conditional": true}
+      },
+      "required": ["schema_version", "bench", "site", "dry_run", "is_default", "new_default", "steps"],
+      "x-doc": ["Site backups"]
+    },
+    "siteDropResult": {
+      "description": "benchbar site drop NAME --confirm-site NAME --json: what was dropped, then the done fields (0.8).",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "dry_run": {"const": false},
+            "dropped": {"const": true},
+            "archived_path": {"type": ["string", "null"]},
+            "backup": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/backup"}]},
+            "new_default": {"type": ["string", "null"]},
+            "default_site": {"type": ["string", "null"], "x-since": "0.8"},
+            "hosts_removed": {"type": "boolean"},
+            "manual_step": {"type": ["string", "null"]},
+            "snapshots": {"$ref": "#/$defs/siteSnapshotSize", "x-since": "0.9", "x-conditional": true}
+          },
+          "required": ["schema_version", "bench", "site", "dry_run", "dropped", "archived_path", "backup", "new_default", "hosts_removed", "manual_step"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["Site backups"]
+    },
+    "siteRestoreSource": {
+      "type": "object",
+      "properties": {
+        "site": {"type": ["string", "null"], "description": "null for a path and for a rollback"},
+        "set": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/backup"}], "description": "null when no set was found (errors says why)"},
+        "restores_files": {"type": "boolean"},
+        "encryption_key": {"type": "boolean"}
+      },
+      "required": ["site", "set", "restores_files", "encryption_key"],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "siteRestoreBackupFirst": {
+      "type": "object",
+      "properties": {"will_run": {"type": "boolean"}, "with_files": {"const": true}, "folder": {"type": "string"}},
+      "required": ["will_run", "with_files", "folder"],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "siteRestoreStep": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "enum": ["snapshot", "local_backup", "quiesce", "new_site", "restore", "encryption_key", "neutralise", "resume", "before_migrate", "migrate", "clear_cache", "hosts", "verify"]},
+        "name": {"type": "string"},
+        "touches": {"type": "array", "items": {"type": "string", "enum": ["backup", "database", "files", "site_config", "common_site_config", "cache", "hosts"]}}
+      },
+      "required": ["id", "name", "touches"],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "rollbackPlan": {
+      "type": "object",
+      "description": "The rollback object of the plan of a site rollback.",
+      "properties": {
+        "snapshot": {"type": "string"},
+        "label": {"type": ["string", "null"]},
+        "time": {"type": ["string", "null"]},
+        "snapshot_first": {"const": "before rollback"},
+        "apps_match": {"type": ["boolean", "null"]},
+        "changed_apps": {"type": "array", "items": {"type": "string"}},
+        "default_site": {"type": "boolean", "description": "the site is the default site of the bench"}
+      },
+      "required": ["snapshot", "label", "time", "snapshot_first", "apps_match", "changed_apps", "default_site"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "rollbackResult": {
+      "type": "object",
+      "description": "The rollback object of the result of a site rollback.",
+      "properties": {"snapshot": {"type": "string"}, "before_rollback": {"type": "string"}, "undo": {"type": "string"}},
+      "required": ["snapshot", "before_rollback", "undo"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "siteRestorePlan": {
+      "type": "object",
+      "description": "benchbar site restore TARGET --from STAMP --dry-run --json, and site rollback NAME --to SNAPSHOT --dry-run --json, which adds rollback.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "dry_run": {"const": true},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "new": {"type": "boolean"},
+        "exists": {"type": "boolean"},
+        "source": {"$ref": "#/$defs/siteRestoreSource"},
+        "backup_first": {"$ref": "#/$defs/siteRestoreBackupFirst"},
+        "migrate": {"type": "boolean"},
+        "before_migrate": {"type": ["string", "null"]},
+        "before_migrate_sha256": {"type": ["string", "null"]},
+        "touches": {"type": "array", "items": {"type": "string", "enum": ["backup", "database", "files", "site_config", "common_site_config", "hosts"]}},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/siteRestoreStep"}},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "needs": {"type": "array", "items": {"type": "string"}},
+        "errors": {"type": "array", "items": {"type": "string"}},
+        "rollback": {"$ref": "#/$defs/rollbackPlan", "x-since": "0.9", "x-conditional": true},
+        "can_apply": {"type": "boolean"},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "dry_run", "bench", "site", "new", "exists", "source", "backup_first", "migrate", "before_migrate", "before_migrate_sha256", "touches", "steps", "warnings", "needs", "errors", "can_apply", "token"],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "siteRestoreVerify": {
+      "type": "object",
+      "properties": {
+        "apps": {"type": "array", "items": {"type": "string"}},
+        "default_site": {"type": ["string", "null"]},
+        "answers": {"type": ["boolean", "null"], "description": "null while the bench is stopped"}
+      },
+      "required": ["apps", "default_site", "answers"],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "siteRestoreResult": {
+      "description": "benchbar site restore ... --apply TOKEN --yes --json, and site rollback, which adds rollback: what ran, then the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "token": {"type": "string"},
+            "applied": {"const": true},
+            "ok": {"type": "boolean"},
+            "new": {"type": "boolean"},
+            "backup": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/backup"}]},
+            "set_copy": {"type": ["string", "null"]},
+            "steps": {"type": "array", "items": {"$ref": "#/$defs/siteStepResult"}},
+            "verify": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/siteRestoreVerify"}], "description": "null when the run did not get to the end check"},
+            "rollback": {"$ref": "#/$defs/rollbackResult", "x-since": "0.9", "x-conditional": true}
+          },
+          "required": ["schema_version", "bench", "site", "token", "applied", "ok", "new", "backup", "set_copy", "steps", "verify"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar site restore --json`"],
+      "x-since": "0.8"
+    },
+    "siteMoveStep": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "enum": ["backup", "restore", "migrate", "check", "drop"]},
+        "name": {"type": "string"},
+        "touches": {"type": "array", "items": {"type": "string"}, "description": "in words (target database, source site folder)"}
+      },
+      "required": ["id", "name", "touches"],
+      "x-doc": ["`benchbar site move --json`"],
+      "x-since": "0.9"
+    },
+    "siteMoveAddress": {
+      "type": "object",
+      "description": "The hosts object of a move: the name stays and the port is the other bench's.",
+      "properties": {"line": {"type": "string"}, "url_before": {"type": "string"}, "url_after": {"type": "string"}, "port_changes": {"type": "boolean"}},
+      "required": ["line", "url_before", "url_after", "port_changes"],
+      "x-doc": ["`benchbar site move --json`"],
+      "x-since": "0.9"
+    },
+    "siteMovePlan": {
+      "type": "object",
+      "description": "benchbar site move NAME --to-bench PATH --dry-run --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "dry_run": {"const": true},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "to_bench": {"type": "string"},
+        "apps": {"type": "array", "items": {"type": "string"}},
+        "missing_apps": {"type": "array", "items": {"type": "string"}},
+        "default_site": {"type": ["string", "null"]},
+        "target_default_site": {"type": ["string", "null"]},
+        "migrate": {"type": "boolean"},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/siteMoveStep"}},
+        "stays": {"type": "array", "items": {"type": "string"}},
+        "hosts": {"$ref": "#/$defs/siteMoveAddress"},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "needs": {"type": "array", "items": {"type": "string"}},
+        "errors": {"type": "array", "items": {"type": "string"}},
+        "next_actions": {"type": "array", "items": {"$ref": "#/$defs/nextAction"}},
+        "can_apply": {"type": "boolean"},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "dry_run", "bench", "site", "to_bench", "apps", "missing_apps", "default_site", "target_default_site", "migrate", "steps", "stays", "hosts", "warnings", "needs", "errors", "next_actions", "can_apply", "token"],
+      "x-doc": ["`benchbar site move --json`"],
+      "x-since": "0.9"
+    },
+    "siteMoveVerify": {
+      "type": "object",
+      "properties": {
+        "apps": {"type": "array", "items": {"type": "string"}},
+        "answers": {"type": ["boolean", "null"], "description": "null while the other bench is stopped"}
+      },
+      "required": ["apps", "answers"],
+      "x-doc": ["`benchbar site move --json`"],
+      "x-since": "0.9"
+    },
+    "siteMoveResult": {
+      "description": "benchbar site move ... --apply TOKEN --yes --json: what ran, then the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "to_bench": {"type": "string"},
+            "token": {"type": "string"},
+            "applied": {"const": true},
+            "ok": {"type": "boolean"},
+            "moved": {"type": "boolean"},
+            "failed_step": {"type": ["string", "null"]},
+            "backup": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/backup"}]},
+            "archived_path": {"type": ["string", "null"]},
+            "address": {"type": "string"},
+            "steps": {"type": "array", "items": {"$ref": "#/$defs/siteStepResult"}},
+            "verify": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/siteMoveVerify"}], "description": "null when the run did not get to the check"}
+          },
+          "required": ["schema_version", "bench", "site", "to_bench", "token", "applied", "ok", "moved", "failed_step", "backup", "archived_path", "address", "steps", "verify"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar site move --json`"],
+      "x-since": "0.9"
+    },
+    "snapshotApp": {
+      "type": "object",
+      "properties": {"name": {"type": "string"}, "commit": {"type": ["string", "null"]}, "branch": {"type": ["string", "null"]}},
+      "required": ["name", "commit", "branch"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "siteSnapshot": {
+      "type": "object",
+      "description": "One snapshot of a site: a backup with files in sites/NAME/snapshots/ID.",
+      "properties": {
+        "id": {"type": "string"},
+        "site": {"type": "string"},
+        "label": {"type": ["string", "null"]},
+        "time": {"type": ["string", "null"], "description": "null when neither the manifest nor a backup file says it"},
+        "stamp": {"type": "string"},
+        "path": {"type": "string"},
+        "size_bytes": {"type": "integer"},
+        "db_size_bytes": {"type": "integer"},
+        "with_files": {"type": "boolean"},
+        "complete": {"type": "boolean"},
+        "rollback_of": {"type": ["string", "null"]},
+        "before_rollback": {"type": "boolean"},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/snapshotApp"}},
+        "apps_match": {"type": ["boolean", "null"]},
+        "changed_apps": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["id", "site", "label", "time", "stamp", "path", "size_bytes", "db_size_bytes", "with_files", "complete", "rollback_of", "before_rollback", "apps", "apps_match", "changed_apps"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "snapshotLeftover": {
+      "type": "object",
+      "properties": {"id": {"type": "string"}, "path": {"type": "string"}, "size_bytes": {"type": "integer"}, "move_back": {"type": "string"}},
+      "required": ["id", "path", "size_bytes", "move_back"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "siteSnapshots": {
+      "type": "object",
+      "description": "benchbar site snapshots NAME --json, newest first.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "folder": {"type": "string"},
+        "keep": {"type": "integer"},
+        "snapshots": {"type": "array", "items": {"$ref": "#/$defs/siteSnapshot"}},
+        "over_limit": {"type": "array", "items": {"type": "string"}},
+        "held_back": {"type": "array", "items": {"type": "string"}},
+        "held_back_bytes": {"type": "integer"},
+        "leftovers": {"type": "array", "items": {"$ref": "#/$defs/snapshotLeftover"}},
+        "last_rollback_snapshot": {"type": ["string", "null"]},
+        "total_bytes": {"type": "integer"},
+        "free_bytes": {"type": ["integer", "null"]}
+      },
+      "required": ["schema_version", "bench", "site", "folder", "keep", "snapshots", "over_limit", "held_back", "held_back_bytes", "leftovers", "last_rollback_snapshot", "total_bytes", "free_bytes"],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "siteSnapshotResult": {
+      "description": "benchbar site snapshot NAME --json: the snapshot just taken, then the done fields. A dry run has no keep, no over_limit and no done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "dry_run": {"type": "boolean"},
+            "snapshot": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/siteSnapshot"}], "description": "null in a dry run"},
+            "keep": {"type": "integer", "x-conditional": true},
+            "over_limit": {"type": "array", "items": {"type": "string"}, "x-conditional": true}
+          },
+          "required": ["schema_version", "bench", "site", "dry_run", "snapshot"]
+        },
+        {"x-conditional": true, "$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "siteSnapshotDrop": {
+      "description": "benchbar site snapshot drop NAME ... --json: what was removed, then the done fields. A dry run, and a prune with nothing to remove, has would_drop, held_back and held_back_bytes instead of the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "dry_run": {"type": "boolean"},
+            "would_drop": {"type": "array", "items": {"type": "string"}, "x-conditional": true},
+            "dropped": {"type": "array", "items": {"type": "string"}},
+            "freed_bytes": {"type": "integer"},
+            "held_back": {"type": "array", "items": {"type": "string"}, "x-conditional": true},
+            "held_back_bytes": {"type": "integer", "x-conditional": true}
+          },
+          "required": ["schema_version", "bench", "site", "dry_run", "dropped", "freed_bytes"]
+        },
+        {"x-conditional": true, "$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["Site snapshots"],
+      "x-since": "0.9"
+    },
+    "pullBackup": {
+      "type": "object",
+      "properties": {
+        "name": {"type": ["string", "null"], "description": "null, as bytes and age_hours, with --new-backup: that backup does not exist yet"},
+        "new": {"type": "boolean"},
+        "bytes": {"type": ["integer", "null"]},
+        "age_hours": {"type": ["integer", "null"]},
+        "encrypted": {"type": "boolean"}
+      },
+      "required": ["name", "new", "bytes", "age_hours", "encrypted"],
+      "x-doc": ["`benchbar pull --json`"]
+    },
+    "pullApp": {
+      "type": "object",
+      "properties": {
+        "app": {"type": "string"},
+        "production_version": {"type": ["string", "null"]},
+        "production_branch": {"type": ["string", "null"]},
+        "local_version": {"type": ["string", "null"]},
+        "local_branch": {"type": ["string", "null"]},
+        "status": {"type": "string", "enum": ["ok", "missing", "skipped", "branch differs", "local older", "local newer"]}
+      },
+      "required": ["app", "production_version", "production_branch", "local_version", "local_branch", "status"],
+      "x-doc": ["`benchbar pull --json`"]
+    },
+    "pullPlan": {
+      "type": "object",
+      "description": "The plan line of benchbar pull.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "event": {"const": "plan"},
+        "op_id": {"type": "string", "x-since": "0.9", "x-conditional": true},
+        "source": {"type": "string"},
+        "host": {"type": ["string", "null"]},
+        "remote_site": {"type": ["string", "null"]},
+        "remote_bench": {"type": ["string", "null"]},
+        "from_dir": {"type": ["string", "null"]},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "replace": {"type": "boolean"},
+        "backup": {"$ref": "#/$defs/pullBackup"},
+        "encryption_key": {"type": "boolean"},
+        "neutralise": {"type": "boolean", "x-since": "0.9"},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/pullApp"}},
+        "migrate": {"type": "boolean"},
+        "create_site": {"type": "boolean", "x-since": "0.8"},
+        "before_migrate": {"type": ["string", "null"], "x-since": "0.8"},
+        "needs": {"type": "array", "items": {"type": "string"}, "x-since": "0.8"},
+        "steps": {"type": "array", "items": {"type": "string"}, "description": "the names of the steps, as the step lines give them"},
+        "dry_run": {"type": "boolean"},
+        "token": {"type": "string", "x-since": "0.9"}
+      },
+      "required": ["schema_version", "event", "source", "host", "remote_site", "remote_bench", "from_dir", "bench", "site", "replace", "backup", "encryption_key", "apps", "migrate", "steps", "dry_run"],
+      "x-doc": ["`benchbar pull --json`"]
+    },
+    "pullDecrypt": {
+      "type": "object",
+      "properties": {"ok": {"type": ["integer", "null"]}, "failed": {"type": ["integer", "null"]}},
+      "required": ["ok", "failed"],
+      "x-doc": ["`benchbar pull --json`"]
+    },
+    "pullNeutralised": {
+      "type": "object",
+      "description": "What the neutralisation changed. counts and labels have one key per part of it (stored_secrets, webhooks, ...).",
+      "properties": {
+        "on": {"type": "boolean"},
+        "counts": {"type": "object", "additionalProperties": {"type": "integer"}, "x-conditional": true},
+        "labels": {"type": "object", "additionalProperties": {"type": "string"}, "x-conditional": true}
+      },
+      "required": ["on"],
+      "x-doc": ["`benchbar pull --json`"],
+      "x-since": "0.9"
+    },
+    "pullDone": {
+      "description": "The done line of benchbar pull, always the last one: also after a refusal, a failure and a dry run. url, decrypt and neutralised only after a pull that ran.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "event": {"const": "done"},
+            "site": {"type": ["string", "null"], "description": "null when the run stopped before it knew the name"},
+            "url": {"type": "string", "x-conditional": true},
+            "decrypt": {"$ref": "#/$defs/pullDecrypt", "x-conditional": true},
+            "neutralised": {"$ref": "#/$defs/pullNeutralised", "x-since": "0.9", "x-conditional": true},
+            "dry_run": {"const": true, "x-conditional": true},
+            "log": {"type": ["string", "null"], "x-since": "0.9.1"}
+          },
+          "required": ["schema_version", "event", "exit", "site", "warnings"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar pull --json`"]
+    },
+    "pullLine": {
+      "description": "One line of benchbar pull --json.",
+      "oneOf": [{"$ref": "#/$defs/pullPlan"}, {"$ref": "#/$defs/gateLine"}, {"$ref": "#/$defs/progressLine"}, {"$ref": "#/$defs/stepLine"}, {"$ref": "#/$defs/pullDone"}]
+    },
+    "appAddStep": {
+      "type": "object",
+      "description": "One step of the plan of app add, in the order the run takes them.",
+      "properties": {
+        "kind": {"type": "string", "enum": ["clone_required", "clone", "requirements_python", "build", "backup", "install", "restart"]},
+        "name": {"type": "string"},
+        "command": {"type": "string"},
+        "note": {"type": "string"}
+      },
+      "required": ["kind", "name", "command", "note"],
+      "x-doc": ["`benchbar app add URL --dry-run --json`"],
+      "x-since": "0.6"
+    },
+    "appAddSite": {
+      "type": "object",
+      "description": "A target site of app add.",
+      "properties": {"name": {"type": "string"}, "installed": {"type": "boolean"}},
+      "required": ["name", "installed"],
+      "x-doc": ["`benchbar app add URL --dry-run --json`"],
+      "x-since": "0.6"
+    },
+    "appAddRequired": {
+      "type": "object",
+      "description": "An app the hooks.py of an added app requires. source, repo, branch and commit are null for one that nothing resolves or that the bench has.",
+      "properties": {
+        "name": {"type": "string"},
+        "required_by": {"type": "string"},
+        "present": {"type": "boolean"},
+        "resolves": {"type": "boolean"},
+        "source": {"type": ["string", "null"]},
+        "repo": {"type": ["string", "null"]},
+        "branch": {"type": ["string", "null"]},
+        "commit": {"type": ["string", "null"]}
+      },
+      "required": ["name", "required_by", "present", "resolves", "source", "repo", "branch", "commit"],
+      "x-doc": ["`benchbar app add URL --dry-run --json`"],
+      "x-since": "0.6"
+    },
+    "appAddTarget": {
+      "type": "object",
+      "description": "One app of an app add with several apps (apps[]).",
+      "properties": {
+        "app": {"type": "string"},
+        "package": {"type": ["string", "null"]},
+        "target": {"type": "string"},
+        "repo": {"type": ["string", "null"]},
+        "branch": {"type": ["string", "null"]},
+        "branch_source": {"type": ["string", "null"], "enum": ["given", "policy", "remote_default", "present", null]},
+        "commit": {"type": ["string", "null"]},
+        "commit_source": {"type": "string", "enum": ["pin", "branch"]},
+        "present": {"type": "boolean"},
+        "reachable": {"type": ["boolean", "null"]},
+        "install_on": {"type": "array", "items": {"type": "string"}},
+        "sites": {"type": "array", "items": {"$ref": "#/$defs/appAddSite"}},
+        "required_apps": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["app", "package", "target", "repo", "branch", "branch_source", "commit", "commit_source", "present", "reachable", "install_on", "sites", "required_apps"],
+      "x-doc": ["`benchbar app add URL --dry-run --json`"],
+      "x-since": "0.8"
+    },
+    "appAddPlan": {
+      "type": "object",
+      "description": "benchbar app add NAME|URL ... --dry-run --json. The top fields are those of the first app; apps is there only when several were given.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench": {"type": "string"},
+        "profile": {"type": "string"},
+        "target": {"type": "string"},
+        "app": {"type": "string"},
+        "package": {"type": ["string", "null"]},
+        "repo": {"type": ["string", "null"], "description": "null for an app of the bench that has no git remote"},
+        "branch": {"type": ["string", "null"]},
+        "commit": {"type": ["string", "null"]},
+        "commit_source": {"type": "string", "enum": ["pin", "branch"], "x-since": "0.8"},
+        "branch_source": {"type": ["string", "null"], "enum": ["given", "policy", "remote_default", "present", null]},
+        "present": {"type": "boolean"},
+        "reachable": {"type": ["boolean", "null"]},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/appAddTarget"}, "x-since": "0.8", "x-conditional": true},
+        "sites": {"type": "array", "items": {"$ref": "#/$defs/appAddSite"}},
+        "sites_error": {"type": ["string", "null"]},
+        "required_apps": {"type": "array", "items": {"$ref": "#/$defs/appAddRequired"}},
+        "missing_required": {"type": "array", "items": {"type": "string"}},
+        "order": {"type": "array", "items": {"type": "string"}, "x-since": "0.8"},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/appAddStep"}},
+        "errors": {"type": "array", "items": {"type": "string"}},
+        "changes": {"type": "boolean"},
+        "can_apply": {"type": "boolean"},
+        "reason": {"type": ["string", "null"], "x-since": "0.8"},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "bench", "profile", "target", "app", "package", "repo", "branch", "commit", "branch_source", "present", "reachable", "sites", "sites_error", "required_apps", "missing_required", "steps", "errors", "changes", "can_apply", "token"],
+      "x-doc": ["`benchbar app add URL --dry-run --json`"],
+      "x-since": "0.6"
+    },
+    "appUpdateCommit": {
+      "type": "object",
+      "description": "One commit an app update takes, with its short hash.",
+      "properties": {"sha": {"type": "string"}, "subject": {"type": "string"}},
+      "required": ["sha", "subject"],
+      "x-doc": ["`benchbar app update NAME --dry-run --json`"]
+    },
+    "appUpdateStep": {
+      "type": "object",
+      "description": "One step of the plan of app update.",
+      "properties": {
+        "name": {"type": "string"},
+        "command": {"type": "string"},
+        "kind": {"type": "string", "enum": ["backup", "fast_forward", "requirements_python", "requirements_node", "migrate", "build", "restart"], "x-since": "0.8"},
+        "target": {"type": "string", "x-since": "0.8", "description": "a site, the app, or empty"}
+      },
+      "required": ["name", "command"],
+      "x-doc": ["`benchbar app update NAME --dry-run --json`"]
+    },
+    "appPendingRecord": {
+      "type": "object",
+      "description": "The record of an app update that stopped part way, as its file holds it: a pendingOperation of status with its schema_version and started_at.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "op": {"const": "app_update"},
+        "app": {"type": "string"},
+        "branch": {"type": "string"},
+        "from": {"type": "string"},
+        "to": {"type": "string"},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/pendingStep"}},
+        "failed_step": {"type": ["string", "null"]},
+        "reason": {"type": ["string", "null"]},
+        "url": {"type": "null", "x-since": "0.9"},
+        "started_at": {"type": "string"},
+        "updated_at": {"type": "string"}
+      },
+      "required": ["schema_version", "op", "app", "branch", "from", "to", "steps", "failed_step", "reason", "started_at", "updated_at"],
+      "x-doc": ["`benchbar app update NAME --dry-run --json`"],
+      "x-since": "0.8"
+    },
+    "appUpdatePlan": {
+      "type": "object",
+      "description": "benchbar app update NAME --dry-run --json, and the plan line of its run.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench": {"type": "string"},
+        "app": {"type": "string"},
+        "remote": {"type": "string"},
+        "branch": {"type": "string"},
+        "from": {"type": "string"},
+        "to": {"type": "string"},
+        "commits": {"type": "array", "items": {"$ref": "#/$defs/appUpdateCommit"}},
+        "commits_total": {"type": "integer"},
+        "newer_commits": {"type": "integer", "x-since": "0.8"},
+        "pending": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/appPendingRecord"}], "x-since": "0.8"},
+        "sites": {"type": "array", "items": {"type": "string"}},
+        "skip_backup": {"type": "boolean"},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/appUpdateStep"}},
+        "can_apply": {"type": "boolean", "x-since": "0.9"},
+        "token": {"type": ["string", "null"], "x-since": "0.9", "description": "null when there is nothing to do"}
+      },
+      "required": ["schema_version", "bench", "app", "remote", "branch", "from", "to", "commits", "commits_total", "sites", "skip_backup", "steps"],
+      "x-doc": ["`benchbar app update NAME --dry-run --json`"]
+    },
+    "scan": {
+      "type": "object",
+      "description": "benchbar scan PATH --json: the benches under a folder, as list has them.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "root": {"type": "string"},
+        "benches": {"type": "array", "items": {"$ref": "#/$defs/listBench"}},
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["schema_version", "root", "benches", "warnings"],
+      "x-doc": ["Folder discovery"]
+    },
+    "portBlock": {
+      "type": "object",
+      "description": "The four ports of a bench in the ports plan.",
+      "properties": {
+        "web": {"type": "integer"},
+        "socketio": {"type": "integer"},
+        "redis_queue": {"type": "integer"},
+        "redis_cache": {"type": "integer"}
+      },
+      "required": ["web", "socketio", "redis_queue", "redis_cache"],
+      "x-doc": ["Port management"]
+    },
+    "portsPlanEntry": {
+      "type": "object",
+      "description": "One bench of the ports plan. proposed is current when nothing moves or the bench is blocked.",
+      "properties": {
+        "path": {"type": "string"},
+        "name": {"type": "string"},
+        "site": {"type": "string"},
+        "mode": {"type": "string", "enum": ["automatic", "fixed"]},
+        "current": {"$ref": "#/$defs/portBlock"},
+        "proposed": {"$ref": "#/$defs/portBlock"},
+        "conflicts": {"type": "array", "items": {"type": "string"}},
+        "blocked": {"type": ["string", "null"]},
+        "service_installed": {"type": "boolean"},
+        "setup_plan": {"type": ["string", "null"], "description": "the text of the adopt dry run, null for a blocked bench"}
+      },
+      "required": ["path", "name", "site", "mode", "current", "proposed", "conflicts", "blocked", "service_installed", "setup_plan"],
+      "x-doc": ["Port management"]
+    },
+    "portsPlan": {
+      "type": "object",
+      "description": "benchbar ports plan --json -- PATH ...: one token for all of them.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "token": {"type": "string"},
+        "entries": {"type": "array", "items": {"$ref": "#/$defs/portsPlanEntry"}},
+        "can_apply": {"type": "boolean"}
+      },
+      "required": ["schema_version", "token", "entries", "can_apply"],
+      "x-doc": ["Port management"]
+    },
+    "lockDrift": {
+      "type": "object",
+      "description": "One difference between a bench and its lockfile.",
+      "properties": {
+        "kind": {"type": "string", "enum": ["profile_mismatch", "bench_version_mismatch", "app_missing", "app_extra", "repo_mismatch", "branch_mismatch", "commit_behind", "commit_ahead", "commit_diverged", "commit_unknown", "dirty", "site_missing", "site_app_missing"]},
+        "app": {"type": ["string", "null"]},
+        "site": {"type": ["string", "null"]},
+        "expected": {"type": ["string", "null"]},
+        "actual": {"type": ["string", "null"]},
+        "level": {"type": "string", "enum": ["warn", "fail"]},
+        "fix_command": {"type": ["string", "null"]}
+      },
+      "required": ["kind", "app", "site", "expected", "actual", "level", "fix_command"],
+      "x-doc": ["`benchbar lock check --json`"]
+    },
+    "lockCheck": {
+      "type": "object",
+      "description": "benchbar lock check --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench": {"type": "string"},
+        "lock_file": {"type": "string"},
+        "in_sync": {"type": "boolean"},
+        "drift": {"type": "array", "items": {"$ref": "#/$defs/lockDrift"}},
+        "summary": {"$ref": "#/$defs/summary"}
+      },
+      "required": ["schema_version", "bench", "lock_file", "in_sync", "drift", "summary"],
+      "x-doc": ["`benchbar lock check --json`"]
+    },
+    "servicePlanStep": {
+      "type": "object",
+      "description": "One service action of the plan of adopt or service.",
+      "properties": {
+        "n": {"type": "integer"},
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "sudo": {"type": "boolean"},
+        "will_run": {"const": true}
+      },
+      "required": ["n", "id", "name", "sudo", "will_run"],
+      "x-doc": ["`benchbar adopt PATH --json`"],
+      "x-since": "0.8"
+    },
+    "servicePlan": {
+      "type": "object",
+      "description": "The plan line of benchbar adopt PATH and of benchbar service (--json, with or without --dry-run).",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "event": {"const": "plan"},
+        "op_id": {"type": "string", "x-since": "0.9", "x-conditional": true},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "profile": {"type": "string"},
+        "port_offset": {"type": "integer"},
+        "ports_move": {"type": "boolean"},
+        "dry_run": {"type": "boolean"},
+        "sudo_mode": {"type": "string", "enum": ["terminal", "gui"]},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/servicePlanStep"}},
+        "token": {"type": "string"},
+        "log": {"type": ["string", "null"], "description": "null for a dry run"}
+      },
+      "required": ["schema_version", "event", "bench", "site", "profile", "port_offset", "ports_move", "dry_run", "sudo_mode", "steps", "token", "log"],
+      "x-doc": ["`benchbar adopt PATH --json`", "`benchbar install --json`", "The `done` fields (0.8)"],
+      "x-since": "0.8"
+    },
+    "serviceLine": {
+      "description": "One line of the stream of adopt or service.",
+      "oneOf": [{"$ref": "#/$defs/servicePlan"}, {"$ref": "#/$defs/stepLine"}, {"$ref": "#/$defs/progressLine"}, {"$ref": "#/$defs/doneLine"}]
+    },
+    "repairAction": {
+      "type": "object",
+      "description": "One repair action of the plan of repair, and the doctor checks it fixes.",
+      "properties": {
+        "id": {"type": "string"},
+        "label": {"type": "string"},
+        "fixes": {"type": "array", "items": {"type": "string"}},
+        "sudo": {"type": "boolean"}
+      },
+      "required": ["id", "label", "fixes", "sudo"],
+      "x-doc": ["`benchbar repair --json`"]
+    },
+    "repairPlan": {
+      "type": "object",
+      "description": "The plan line of benchbar repair (--json, with or without --dry-run).",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "event": {"const": "plan"},
+        "op_id": {"type": "string", "x-since": "0.9", "x-conditional": true},
+        "bench": {"type": "string"},
+        "dry_run": {"type": "boolean"},
+        "actions": {"type": "array", "items": {"$ref": "#/$defs/repairAction"}},
+        "token": {"type": "string", "x-since": "0.9", "x-conditional": true, "description": "only when there is something to do"},
+        "backups": {"type": "string"},
+        "log": {"type": ["string", "null"], "description": "null for a dry run"}
+      },
+      "required": ["schema_version", "cli_version", "event", "bench", "dry_run", "actions", "backups", "log"],
+      "x-doc": ["`benchbar repair --json`", "The `done` fields (0.8)"]
+    },
+    "repairLine": {
+      "description": "One line of the stream of repair.",
+      "oneOf": [{"$ref": "#/$defs/repairPlan"}, {"$ref": "#/$defs/repairStepLine"}, {"$ref": "#/$defs/doneLine"}]
+    },
+    "openResult": {
+      "type": "object",
+      "description": "benchbar open --json without --as: the site as nobody in particular.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "site": {"type": "string"},
+        "user": {"const": null},
+        "full_name": {"const": null},
+        "user_type": {"const": null},
+        "path": {"type": "string"},
+        "opened": {"type": "boolean"},
+        "url": {"type": "string", "x-conditional": true, "description": "only with --print-url"}
+      },
+      "required": ["schema_version", "cli_version", "site", "user", "full_name", "user_type", "path", "opened"],
+      "x-doc": ["`benchbar open --json`"],
+      "x-since": "0.8.1"
+    },
+    "openAsResult": {
+      "type": "object",
+      "description": "benchbar open --as USER --json: the user it signed in as. url is a credential.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "site": {"type": "string"},
+        "user": {"type": "string"},
+        "full_name": {"type": ["string", "null"]},
+        "user_type": {"type": "string"},
+        "path": {"type": "string"},
+        "opened": {"type": "boolean"},
+        "url": {"type": "string", "x-conditional": true, "description": "only with --print-url: it holds a login session"}
+      },
+      "required": ["schema_version", "cli_version", "site", "user", "full_name", "user_type", "path", "opened"],
+      "x-doc": ["`benchbar open --json`"],
+      "x-since": "0.8.1"
+    },
+    "siteUser": {
+      "type": "object",
+      "description": "One enabled user of a site (users --json).",
+      "properties": {
+        "name": {"type": "string"},
+        "full_name": {"type": "string"},
+        "user_type": {"type": "string"},
+        "roles": {"type": "array", "items": {"type": "string"}, "description": "the five rarest"},
+        "role_count": {"type": "integer"},
+        "last_login": {"type": ["string", "null"]}
+      },
+      "required": ["name", "full_name", "user_type", "roles", "role_count", "last_login"],
+      "x-doc": ["`benchbar users --json`"],
+      "x-since": "0.8.1"
+    },
+    "userList": {
+      "type": "object",
+      "description": "benchbar users --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "site": {"type": "string"},
+        "users": {"type": "array", "items": {"$ref": "#/$defs/siteUser"}},
+        "truncated": {"type": "boolean"}
+      },
+      "required": ["schema_version", "cli_version", "site", "users", "truncated"],
+      "x-doc": ["`benchbar users --json`"],
+      "x-since": "0.8.1"
+    },
+    "siteOpenAs": {
+      "description": "benchbar site open-as status --json, and the done line of site open-as on and off that ran.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "event": {"const": "done", "x-conditional": true},
+            "bench": {"type": "string"},
+            "site": {"type": "string"},
+            "default_site": {"type": ["string", "null"]},
+            "open_as_enabled": {"type": "boolean"},
+            "developer_mode": {"type": "boolean"},
+            "open_as": {"type": "boolean"},
+            "log": {"type": ["string", "null"], "x-conditional": true}
+          },
+          "required": ["schema_version", "cli_version", "bench", "site", "default_site", "open_as_enabled", "developer_mode", "open_as"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar site open-as status --json`"],
+      "x-since": "0.8.1"
+    },
+    "profileSubscription": {
+      "type": "object",
+      "description": "Where a subscribed profile comes from (profile list --json, subscription).",
+      "properties": {
+        "repo": {"type": "string"},
+        "dir": {"type": "string"},
+        "behind": {"type": ["integer", "null"]},
+        "days": {"type": ["integer", "null"]},
+        "fetched_at": {"type": ["string", "null"]}
+      },
+      "required": ["repo", "dir", "behind", "days", "fetched_at"],
+      "x-doc": ["`benchbar profile list --json`"],
+      "x-since": "0.6"
+    },
+    "profileExportApp": {
+      "type": "object",
+      "description": "One app of the plan of profile export.",
+      "properties": {
+        "name": {"type": "string"},
+        "repo": {"type": "string"},
+        "exported_repo": {"type": "string"},
+        "current_branch": {"type": "string"},
+        "exported_branch": {"type": "string"},
+        "default_branch": {"type": ["string", "null"]},
+        "branch_verified": {"type": "boolean"},
+        "access": {"type": "string", "enum": ["public", "private", "personal", "unknown"]},
+        "requires": {"type": "array", "items": {"type": "string"}},
+        "keep": {"type": "boolean"}
+      },
+      "required": ["name", "repo", "exported_repo", "current_branch", "exported_branch", "default_branch", "branch_verified", "access", "requires", "keep"],
+      "x-doc": ["`benchbar profile export NAME --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileExportPlan": {
+      "type": "object",
+      "description": "benchbar profile export NAME --plan --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "name": {"type": "string"},
+        "base": {"type": "string"},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/profileExportApp"}},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "digest": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "name", "base", "apps", "warnings", "digest"],
+      "x-doc": ["`benchbar profile export NAME --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileExportResult": {
+      "type": "object",
+      "description": "benchbar profile export NAME --out FILE --yes --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "path": {"type": "string"},
+        "apps": {"type": "integer"},
+        "dropped": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["schema_version", "cli_version", "path", "apps", "dropped"],
+      "x-doc": ["`benchbar profile export NAME --plan --json`", "Profile sharing"],
+      "x-since": "0.6"
+    },
+    "profileExportBlock": {
+      "type": "object",
+      "description": "A dropped app that kept apps require.",
+      "properties": {
+        "app": {"type": "string"},
+        "required_by": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["app", "required_by"],
+      "x-doc": ["`benchbar profile export NAME --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileExportRefusal": {
+      "type": "object",
+      "description": "What profile export --yes --json prints (exit 1) for a drop that a kept app requires.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "error": {"type": "string"},
+        "blocked": {"type": "array", "items": {"$ref": "#/$defs/profileExportBlock"}}
+      },
+      "required": ["schema_version", "cli_version", "error", "blocked"],
+      "x-doc": ["`benchbar profile export NAME --plan --json`", "Profile sharing"],
+      "x-since": "0.6"
+    },
+    "profileRepoCheck": {
+      "type": "object",
+      "description": "Whether git reads one repo with the person's own credentials; reachable is null when it could not tell.",
+      "properties": {
+        "app": {"type": "string"},
+        "repo": {"type": "string"},
+        "reachable": {"type": ["boolean", "null"]},
+        "reason": {"type": ["string", "null"]},
+        "commit": {"type": ["string", "null"], "x-since": "0.8"}
+      },
+      "required": ["app", "repo", "reachable", "reason"],
+      "x-doc": ["`benchbar profile check NAME --json`", "`benchbar profile import SRC [--as NAME] --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileImportApp": {
+      "type": "object",
+      "description": "One app of the plan of profile import.",
+      "properties": {
+        "name": {"type": "string"},
+        "repo": {"type": "string"},
+        "branch": {"type": "string"},
+        "access": {"type": ["string", "null"]},
+        "requires": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["name", "repo", "branch", "access", "requires"],
+      "x-doc": ["`benchbar profile import SRC [--as NAME] --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileImportCheck": {
+      "type": "object",
+      "description": "The access check of the plan of profile import.",
+      "properties": {
+        "repos": {"type": "array", "items": {"$ref": "#/$defs/profileRepoCheck"}}
+      },
+      "required": ["repos"],
+      "x-doc": ["`benchbar profile import SRC [--as NAME] --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileImportPlan": {
+      "type": "object",
+      "description": "benchbar profile import SRC --plan --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "name": {"type": "string"},
+        "source": {"type": "string"},
+        "exists": {"type": "boolean"},
+        "diff": {"type": ["string", "null"]},
+        "base": {"type": "string"},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/profileImportApp"}},
+        "check": {"$ref": "#/$defs/profileImportCheck"},
+        "skipped_apps": {"type": "array", "items": {"type": "string"}},
+        "runs_code_from": {"type": "array", "items": {"type": "string"}, "x-since": "0.9"},
+        "new_owners": {"type": "array", "items": {"type": "string"}, "x-since": "0.9"},
+        "digest": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "name", "source", "exists", "diff", "base", "apps", "check", "skipped_apps", "digest"],
+      "x-doc": ["`benchbar profile import SRC [--as NAME] --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileImportResult": {
+      "type": "object",
+      "description": "benchbar profile import SRC --yes --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "name": {"type": "string"},
+        "path": {"type": "string"},
+        "source": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "name", "path", "source"],
+      "x-doc": ["`benchbar profile import SRC [--as NAME] --plan --json`", "Profile sharing"],
+      "x-since": "0.6"
+    },
+    "profileCheck": {
+      "type": "object",
+      "description": "benchbar profile check NAME --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "name": {"type": "string"},
+        "repos": {"type": "array", "items": {"$ref": "#/$defs/profileRepoCheck"}},
+        "skipped_apps": {"type": "array", "items": {"type": "string"}},
+        "frappe_commit": {"type": ["string", "null"], "x-since": "0.8"},
+        "erpnext_commit": {"type": ["string", "null"], "x-since": "0.8"}
+      },
+      "required": ["schema_version", "cli_version", "name", "repos", "skipped_apps"],
+      "x-doc": ["`benchbar profile check NAME --json`", "Profile sharing"],
+      "x-since": "0.6"
+    },
+    "profileSubscribeResult": {
+      "type": "object",
+      "description": "benchbar profile subscribe GIT_URL --json, with --plan and with --yes.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "repo": {"type": "string"},
+        "dir": {"type": "string"},
+        "profiles": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["schema_version", "cli_version", "repo", "dir", "profiles"],
+      "x-doc": ["`benchbar profile subscribe GIT_URL [--plan|--yes] --json`", "Profile sharing"],
+      "x-since": "0.6"
+    },
+    "profileUpdate": {
+      "type": "object",
+      "description": "One imported or subscribed profile of profile update.",
+      "properties": {
+        "name": {"type": "string"},
+        "kind": {"type": "string", "enum": ["imported", "subscribed"]},
+        "behind": {"type": ["integer", "null"]},
+        "diff": {"type": ["string", "null"]}
+      },
+      "required": ["name", "kind", "behind", "diff"],
+      "x-doc": ["`benchbar profile update NAME|--all --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileUpdatePlan": {
+      "type": "object",
+      "description": "benchbar profile update NAME|--all --plan --json, and with --yes what was applied.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "updates": {"type": "array", "items": {"$ref": "#/$defs/profileUpdate"}},
+        "digest": {"type": "string"},
+        "applied": {"type": "boolean", "x-conditional": true, "description": "with --yes only"}
+      },
+      "required": ["schema_version", "cli_version", "updates", "digest"],
+      "x-doc": ["`benchbar profile update NAME|--all --plan --json`"],
+      "x-since": "0.6"
+    },
+    "profileRemovePlan": {
+      "type": "object",
+      "description": "benchbar profile remove NAME --dry-run --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "name": {"type": "string"},
+        "dry_run": {"const": true},
+        "kind": {"type": "string", "enum": ["file", "subscription"]},
+        "moves": {"type": "string"},
+        "to": {"type": "string"},
+        "subscription": {"type": ["string", "null"]},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "name", "dry_run", "kind", "moves", "to", "subscription", "token"],
+      "x-doc": ["`benchbar profile remove NAME --yes --json`", "Profile sharing"],
+      "x-since": "0.9"
+    },
+    "profileRemoveResult": {
+      "type": "object",
+      "description": "benchbar profile remove NAME --yes --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "name": {"type": "string"},
+        "moved_to": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "name", "moved_to"],
+      "x-doc": ["`benchbar profile remove NAME --yes --json`", "Profile sharing"],
+      "x-since": "0.6"
+    },
+    "shareCheck": {
+      "type": "object",
+      "description": "One check of share preflight, and of share status --preflight (critical ones only, with no fix, rule or apps).",
+      "properties": {
+        "id": {"type": "string"},
+        "class": {"type": "string", "enum": ["static", "critical"]},
+        "status": {"type": "string", "enum": ["ok", "warn", "fail", "skip"]},
+        "message": {"type": "string"},
+        "fix": {"type": ["string", "null"], "x-conditional": true},
+        "fix_action": {"type": "string", "description": "none, or the id of what the button of an app does; a reader shows no button for one it does not know"},
+        "rule": {"type": "string", "description": "wsl_networking on WSL: the firewall rule to run in Windows", "x-conditional": true},
+        "apps": {"type": "array", "items": {"type": "string"}, "description": "copy_drift: the apps that changed since the copy was made", "x-conditional": true}
+      },
+      "required": ["id", "class", "status", "message", "fix_action"],
+      "x-doc": ["`benchbar share preflight --json`"],
+      "x-since": "0.8.2"
+    },
+    "sharePreflight": {
+      "description": "benchbar share preflight --json. It exits 1 when a check fails, and still prints the document.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "protocol": {"type": "integer"},
+            "ok": {"type": "boolean"},
+            "lan_ip": {"type": ["string", "null"]},
+            "checks": {"type": "array", "items": {"$ref": "#/$defs/shareCheck"}}
+          },
+          "required": ["schema_version", "cli_version", "protocol", "ok", "lan_ip", "checks"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar share preflight --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareStatusPreflight": {
+      "type": "object",
+      "description": "The critical checks in share status --preflight --json.",
+      "properties": {
+        "ok": {"type": "boolean"},
+        "checks": {"type": "array", "items": {"$ref": "#/$defs/shareCheck"}}
+      },
+      "required": ["ok", "checks"],
+      "x-doc": ["`benchbar share status --json`", "`benchbar share preflight --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareCopyApp": {
+      "type": "object",
+      "description": "One app of the shared copy: the commit the copy was made from, and the bench's commit now.",
+      "properties": {
+        "app": {"type": "string"},
+        "at_copy": {"type": "string"},
+        "now": {"type": ["string", "null"], "description": "null when the bench has the app no more"}
+      },
+      "required": ["app", "at_copy", "now"],
+      "x-doc": ["`benchbar share status --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareCopy": {
+      "type": "object",
+      "description": "The copy of share status --json.",
+      "properties": {
+        "made": {"type": ["string", "null"]},
+        "source_site": {"type": ["string", "null"]},
+        "age_s": {"type": ["integer", "null"]},
+        "drifted": {"type": "boolean"},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/shareCopyApp"}}
+      },
+      "required": ["made", "source_site", "age_s", "drifted", "apps"],
+      "x-doc": ["`benchbar share status --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareStatus": {
+      "type": "object",
+      "description": "benchbar share status --json. It never holds the room code. Its error is why sharing stopped, and null while nothing is wrong, so the done fields are written out here.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "protocol": {"type": "integer"},
+        "bench": {"type": "string"},
+        "site": {"type": ["string", "null"], "description": "null before share setup"},
+        "share_site": {"type": "string"},
+        "state": {"type": "string", "enum": ["off", "starting", "on", "expired", "error"]},
+        "phase": {"type": ["string", "null"], "description": "while state is starting"},
+        "web_up": {"type": ["boolean", "null"]},
+        "degraded": {"type": ["string", "null"]},
+        "error": {"type": ["string", "null"]},
+        "label": {"type": ["string", "null"]},
+        "port": {"type": "integer"},
+        "web_port": {"type": ["integer", "null"]},
+        "lan_ip": {"type": ["string", "null"]},
+        "started": {"type": ["string", "null"]},
+        "deadline": {"type": ["string", "null"]},
+        "seconds_left": {"type": "integer"},
+        "can_extend_s": {"type": "integer"},
+        "copy": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/shareCopy"}]},
+        "allowed_users": {"type": "array", "items": {"type": "string"}},
+        "seats": {"type": "integer"},
+        "people": {"type": "integer"},
+        "devices_total": {"type": "integer"},
+        "devices_online": {"type": "integer"},
+        "pending": {"const": 0},
+        "locked": {"type": ["boolean", "null"]},
+        "lock_reason": {"type": ["string", "null"], "enum": ["host", "budget", "full", null]},
+        "budget_left": {"type": ["integer", "null"]},
+        "join_trouble": {"type": "boolean"},
+        "wipe_failed": {"type": "integer"},
+        "lan_guard": {"type": "string", "enum": ["installed", "missing", "outdated"]},
+        "preflight": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/shareStatusPreflight"}]},
+        "setup_interrupted": {"type": "boolean"},
+        "seat_mode": {"type": ["string", "null"], "enum": ["host", "open", null], "x-since": "0.9"},
+        "host_key": {"type": ["string", "null"], "x-since": "0.9"},
+        "exit": {"type": "integer", "x-conditional": true},
+        "changed": {"type": "array", "items": {"$ref": "#/$defs/changedEntry"}, "x-conditional": true},
+        "warnings": {"type": "array", "items": {"type": "string"}, "x-conditional": true},
+        "next_actions": {"type": "array", "items": {"$ref": "#/$defs/nextAction"}, "x-conditional": true},
+        "state_after": {"type": "null", "x-conditional": true}
+      },
+      "required": ["schema_version", "cli_version", "protocol", "bench", "site", "share_site", "state", "phase", "web_up", "degraded", "error", "label", "port", "web_port", "lan_ip", "started", "deadline", "seconds_left", "can_extend_s", "copy", "allowed_users", "seats", "people", "devices_total", "devices_online", "pending", "locked", "lock_reason", "budget_left", "join_trouble", "wipe_failed", "lan_guard", "preflight", "setup_interrupted"],
+      "x-doc": ["`benchbar share status --json`", "The `done` fields (0.8)"],
+      "x-since": "0.8.2"
+    },
+    "shareUser": {
+      "type": "object",
+      "description": "One user of share users --json, and what the copy takes from them.",
+      "properties": {
+        "name": {"type": "string"},
+        "full_name": {"type": "string"},
+        "enabled": {"type": "boolean"},
+        "user_type": {"type": "string"},
+        "roles": {"type": "array", "items": {"type": "string"}},
+        "code_capable_roles": {"type": "array", "items": {"type": "string"}},
+        "will_demote": {"type": "boolean"},
+        "selectable": {"type": "boolean"}
+      },
+      "required": ["name", "full_name", "enabled", "user_type", "roles", "code_capable_roles", "will_demote", "selectable"],
+      "x-doc": ["`benchbar share users --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareUsers": {
+      "description": "benchbar share users --json.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "site": {"type": "string"},
+            "users": {"type": "array", "items": {"$ref": "#/$defs/shareUser"}},
+            "truncated": {"type": "boolean"}
+          },
+          "required": ["schema_version", "cli_version", "site", "users", "truncated"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar share users --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareSetupPlan": {
+      "type": "object",
+      "description": "The plan line of benchbar share setup --json, with or without --dry-run.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "event": {"const": "plan"},
+        "op_id": {"type": "string", "x-since": "0.9", "x-conditional": true},
+        "bench": {"type": "string"},
+        "site": {"type": "string"},
+        "share_site": {"type": "string"},
+        "dry_run": {"type": "boolean"},
+        "backup_now": {"type": "boolean"},
+        "source_stamp": {"type": ["string", "null"], "description": "null with --backup-now: the backup is taken in the run"},
+        "refresh": {"type": "boolean"},
+        "regenerate_identity": {"type": "boolean"},
+        "users": {"type": "array", "items": {"type": "string"}},
+        "size_gb": {"type": "number"},
+        "est_minutes": {"type": "integer"},
+        "source_age_s": {"type": "integer"},
+        "data_classes": {"type": "object", "additionalProperties": {"type": "integer"}, "description": "a kind of record (User, Customer, ...) and how many the copy holds"},
+        "steps": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["schema_version", "cli_version", "event", "bench", "site", "share_site", "dry_run", "backup_now", "source_stamp", "refresh", "regenerate_identity", "users", "size_gb", "est_minutes", "source_age_s", "data_classes", "steps"],
+      "x-doc": ["`benchbar share setup --json`"],
+      "x-since": "0.8.2"
+    },
+    "shareWipe": {
+      "type": "object",
+      "description": "How the sessions of seats nobody holds were ended.",
+      "properties": {
+        "retried": {"type": "boolean"},
+        "wiped": {"type": ["integer", "null"]},
+        "wipe_failed": {"type": ["integer", "null"]}
+      },
+      "required": ["retried", "wiped", "wipe_failed"],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareRoom": {
+      "type": "object",
+      "description": "What every room document starts with.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "bench": {"type": "string"},
+        "share_site": {"type": "string"},
+        "wipe": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/shareWipe"}], "description": "null when nothing was owed"}
+      },
+      "required": ["schema_version", "cli_version", "bench", "share_site", "wipe"],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareCode": {
+      "description": "benchbar share code --json, for the host's own screen: code is the secret that lets a person in.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "code": {"type": "string"},
+            "new": {"type": "boolean"},
+            "budget_left": {"type": ["integer", "null"]}
+          },
+          "required": ["code", "new", "budget_left"]
+        },
+        {"$ref": "#/$defs/shareRoom"},
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareInvite": {
+      "description": "benchbar share invite --json, for the host's clipboard: url and text hold the room code.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "url": {"type": "string"},
+            "text": {"type": "string"},
+            "expires_at": {"type": "string"},
+            "room": {"type": "string"}
+          },
+          "required": ["url", "text", "expires_at", "room"]
+        },
+        {"$ref": "#/$defs/shareRoom"},
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "sharePerson": {
+      "type": "object",
+      "description": "One person in the room (share people --json).",
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "model": {"type": "string"},
+        "ip": {"type": "string"},
+        "seat_id": {"type": ["string", "null"]},
+        "seat_full_name": {"type": ["string", "null"]},
+        "online": {"type": "boolean"},
+        "joined": {"type": ["string", "null"]},
+        "last_seen": {"type": ["string", "null"]}
+      },
+      "required": ["id", "name", "model", "ip", "seat_id", "seat_full_name", "online", "joined", "last_seen"],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareSeat": {
+      "type": "object",
+      "description": "One seat of the room (share people --json), held or free. The user of the seat is never in it.",
+      "properties": {
+        "seat_id": {"type": "string"},
+        "full_name": {"type": "string"},
+        "roles": {"type": "array", "items": {"type": "string"}},
+        "held_by": {"type": ["string", "null"]},
+        "held_by_name": {"type": ["string", "null"]}
+      },
+      "required": ["seat_id", "full_name", "roles", "held_by", "held_by_name"],
+      "x-doc": ["The room documents"],
+      "x-since": "0.9"
+    },
+    "sharePeople": {
+      "description": "benchbar share people --json (devices is another name of the command).",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {"type": "string", "enum": ["on", "off"]},
+            "people": {"type": "array", "items": {"$ref": "#/$defs/sharePerson"}},
+            "seats": {"type": "array", "items": {"$ref": "#/$defs/shareSeat"}, "x-since": "0.9"},
+            "seat_mode": {"type": ["string", "null"], "enum": ["host", "open", null], "x-since": "0.9"}
+          },
+          "required": ["state", "people"]
+        },
+        {"$ref": "#/$defs/shareRoom"},
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareLogEntry": {
+      "type": "object",
+      "description": "One page request of the room's activity log.",
+      "properties": {
+        "ts": {"type": "string"},
+        "device": {"type": "string"},
+        "user": {"type": "string", "description": "the name of the seat"},
+        "method": {"type": "string"},
+        "path": {"type": "string"},
+        "status": {"type": "integer"}
+      },
+      "required": ["ts", "device", "user", "method", "path", "status"],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareLog": {
+      "description": "benchbar share log --json.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "entries": {"type": "array", "items": {"$ref": "#/$defs/shareLogEntry"}},
+            "truncated": {"type": "boolean"}
+          },
+          "required": ["schema_version", "cli_version", "bench", "entries", "truncated"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The room documents"],
+      "x-since": "0.8.2"
+    },
+    "shareGuestSeat": {
+      "type": "object",
+      "description": "A seat of a room where guests pick theirs, as share join --json lists them while state is waiting.",
+      "properties": {
+        "seat_id": {"type": "string"},
+        "full_name": {"type": "string"},
+        "roles": {"type": "array", "items": {"type": "string"}},
+        "taken_by": {"type": ["string", "null"]}
+      },
+      "required": ["seat_id", "full_name", "roles", "taken_by"],
+      "x-doc": ["The guest documents"],
+      "x-since": "0.9"
+    },
+    "shareGuestRoom": {
+      "type": "object",
+      "description": "A room this computer joined. url signs a browser in as the seat; an agent gets null.",
+      "properties": {
+        "id": {"type": "string"},
+        "room": {"type": "string"},
+        "host": {"type": "string"},
+        "site": {"type": "string"},
+        "address": {"type": "string"},
+        "port": {"type": "integer"},
+        "host_key": {"type": "string"},
+        "joined_at": {"type": "string"},
+        "forwarding": {"type": "boolean"},
+        "state": {"type": "string", "enum": ["ready", "waiting", "removed", "new_room", "ended", "identity_changed", "offline", "closed", "unknown"]},
+        "seat": {"type": ["string", "null"]},
+        "url": {"type": ["string", "null"]},
+        "local_port": {"type": ["integer", "null"]},
+        "deadline_epoch": {"type": ["integer", "null"]}
+      },
+      "required": ["id", "room", "host", "site", "address", "port", "host_key", "joined_at", "forwarding", "state", "seat", "url", "local_port", "deadline_epoch"],
+      "x-doc": ["The guest documents"],
+      "x-since": "0.9"
+    },
+    "shareJoin": {
+      "description": "benchbar share join --json: the room this computer is in now.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "joined": {"type": "boolean"},
+            "host_assigns": {"type": "boolean", "description": "while state is waiting", "x-conditional": true},
+            "seats": {"type": "array", "items": {"$ref": "#/$defs/shareGuestSeat"}, "description": "while state is waiting", "x-conditional": true}
+          },
+          "required": ["schema_version", "cli_version", "joined"]
+        },
+        {"$ref": "#/$defs/shareGuestRoom"},
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The guest documents"],
+      "x-since": "0.9"
+    },
+    "shareLook": {
+      "type": "object",
+      "description": "benchbar share join ADDRESS --dry-run --json: the room before the code is sent. Nothing in it depends on the code.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "id": {"type": "string"},
+        "host_pin": {"type": "string"},
+        "host_key": {"type": "string"},
+        "address": {"type": "string"},
+        "port": {"type": "integer"},
+        "room": {"type": "string"},
+        "host": {"type": "string"},
+        "locked": {"type": "boolean"},
+        "full": {"type": "boolean"},
+        "people": {"type": "integer"},
+        "seats": {"type": "integer"},
+        "known": {"type": "boolean"},
+        "paired": {"type": "boolean"},
+        "from_invite": {"type": "boolean"}
+      },
+      "required": ["schema_version", "cli_version", "id", "host_pin", "host_key", "address", "port", "room", "host", "locked", "full", "people", "seats", "known", "paired", "from_invite"],
+      "x-doc": ["The guest documents"],
+      "x-since": "0.9"
+    },
+    "shareJoined": {
+      "description": "benchbar share joined --json.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "rooms": {"type": "array", "items": {"$ref": "#/$defs/shareGuestRoom"}}
+          },
+          "required": ["schema_version", "cli_version", "rooms"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The guest documents"],
+      "x-since": "0.9"
+    },
+    "shareLeave": {
+      "description": "The done line of benchbar share leave and share forget --json.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "event": {"const": "done"},
+            "id": {"type": "string"},
+            "room": {"type": "string"},
+            "host": {"type": "string"},
+            "told_host": {"type": "boolean"},
+            "forwarder_stopped": {"type": "boolean"},
+            "forgotten": {"const": true, "x-conditional": true, "description": "share forget only"},
+            "log": {"type": ["string", "null"]}
+          },
+          "required": ["schema_version", "cli_version", "event", "id", "room", "host", "told_host", "forwarder_stopped", "log"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The guest documents", "The `done` fields (0.8)"],
+      "x-since": "0.9"
+    },
+    "scratchBench": {
+      "type": "object",
+      "description": "One scratch bench of the plan of bench gc.",
+      "properties": {
+        "bench": {"type": "string"},
+        "scratch_until": {"type": "integer"},
+        "scratch_until_iso": {"type": "string"},
+        "sites": {"type": "integer"},
+        "why": {"type": ["string", "null"], "description": "why a skipped bench is kept; null for the others"},
+        "marked_by": {"type": "string", "enum": ["install", "person", "agent", "unknown"]},
+        "marked_at": {"type": ["string", "null"], "description": "null when benchbar does not know when"}
+      },
+      "required": ["bench", "scratch_until", "scratch_until_iso", "sites", "why", "marked_by", "marked_at"],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchGcPlan": {
+      "type": "object",
+      "description": "benchbar bench gc --dry-run --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "dry_run": {"const": true},
+        "action": {"const": "gc"},
+        "expired": {"type": "array", "items": {"$ref": "#/$defs/scratchBench"}},
+        "pending": {"type": "array", "items": {"$ref": "#/$defs/scratchBench"}},
+        "skipped": {"type": "array", "items": {"$ref": "#/$defs/scratchBench"}},
+        "can_apply": {"const": true},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "dry_run", "action", "expired", "pending", "skipped", "can_apply", "token"],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchGcResult": {
+      "description": "benchbar bench gc --apply TOKEN --yes --json: the benches that were removed, then the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "dry_run": {"const": false},
+            "action": {"const": "gc"},
+            "removed": {"type": "array", "items": {"type": "string"}}
+          },
+          "required": ["schema_version", "cli_version", "dry_run", "action", "removed"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchRetireSite": {
+      "type": "object",
+      "description": "One site of the bench a bench forget or bench remove is about.",
+      "properties": {
+        "name": {"type": "string"},
+        "db_name": {"type": ["string", "null"]},
+        "snapshots": {"$ref": "#/$defs/siteSnapshotSize", "x-conditional": true}
+      },
+      "required": ["name", "db_name"],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchRetireStep": {
+      "type": "object",
+      "description": "One step of the plan of bench forget or bench remove.",
+      "properties": {
+        "id": {"type": "string", "enum": ["stop", "site", "service", "registry", "default", "helpers", "trash"]},
+        "name": {"type": "string"}
+      },
+      "required": ["id", "name"],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchRetirePlan": {
+      "type": "object",
+      "description": "benchbar bench forget PATH or bench remove PATH --dry-run --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "dry_run": {"const": true},
+        "action": {"type": "string", "enum": ["forget", "remove"]},
+        "bench": {"type": "string"},
+        "exists": {"type": "boolean"},
+        "registered": {"type": "boolean"},
+        "default": {"type": "boolean"},
+        "running": {"type": "boolean"},
+        "service": {"type": "boolean"},
+        "sites": {"type": "array", "items": {"$ref": "#/$defs/benchRetireSite"}},
+        "trash_in": {"type": ["string", "null"], "description": "null for forget, which moves no folder"},
+        "keeps": {"type": "array", "items": {"type": "string"}},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/benchRetireStep"}},
+        "errors": {"type": "array", "items": {"type": "string"}},
+        "can_apply": {"type": "boolean"},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "dry_run", "action", "bench", "exists", "registered", "default", "running", "service", "sites", "trash_in", "keeps", "steps", "errors", "can_apply", "token"],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchRetireResult": {
+      "description": "benchbar bench forget PATH or bench remove PATH --apply TOKEN --yes --json, then the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "dry_run": {"const": false},
+            "action": {"type": "string", "enum": ["forget", "remove"]},
+            "bench": {"type": "string"},
+            "done": {"const": true},
+            "trash_path": {"type": ["string", "null"], "description": "null for forget, which moves no folder"}
+          },
+          "required": ["schema_version", "cli_version", "dry_run", "action", "bench", "done", "trash_path"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchScratch": {
+      "description": "benchbar bench scratch PATH --json: the mark of the bench, then the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "scratch": {"type": "boolean"},
+            "ttl_days": {"type": "integer", "description": "not with --clear", "x-conditional": true},
+            "scratch_until": {"type": ["integer", "null"], "description": "null with --clear"}
+          },
+          "required": ["schema_version", "cli_version", "bench", "scratch", "scratch_until"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "orphanDatabase": {
+      "type": "object",
+      "description": "One database no site of a bench benchbar knows refers to.",
+      "properties": {
+        "name": {"type": "string"},
+        "archived_site": {"type": ["string", "null"], "description": "the archived site folder that names it"}
+      },
+      "required": ["name", "archived_site"],
+      "x-doc": ["`benchbar db orphans --json`"],
+      "x-since": "0.9"
+    },
+    "orphanDatabases": {
+      "description": "benchbar db orphans --json. It reads only, and carries the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "read_only": {"const": true},
+            "checked": {"type": "integer"},
+            "note": {"type": "string"},
+            "orphans": {"type": "array", "items": {"$ref": "#/$defs/orphanDatabase"}}
+          },
+          "required": ["schema_version", "cli_version", "read_only", "checked", "note", "orphans"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar db orphans --json`"],
+      "x-since": "0.9"
+    },
+    "profileValues": {
+      "type": "object",
+      "description": "What a team profile sets itself (profile show NAME --json); an empty string for what it leaves to its base.",
+      "properties": {
+        "base": {"type": "string"},
+        "description": {"type": "string"},
+        "site": {"type": "string"},
+        "scheduler": {"type": "string", "enum": ["", "true", "false"]},
+        "frappe_branch": {"type": "string"},
+        "erpnext_branch": {"type": "string"},
+        "node": {"type": "string"},
+        "python": {"type": "string"}
+      },
+      "required": ["base", "description", "site", "scheduler", "frappe_branch", "erpnext_branch", "node", "python"],
+      "x-doc": ["`benchbar profile show NAME --json`"],
+      "x-since": "0.9.1"
+    },
+    "profileDefaults": {
+      "type": "object",
+      "description": "What the base gives where the profile sets nothing (profile show NAME --json).",
+      "properties": {
+        "node": {"type": "string"},
+        "python": {"type": "string"}
+      },
+      "required": ["node", "python"],
+      "x-doc": ["`benchbar profile show NAME --json`"],
+      "x-since": "0.9.1"
+    },
+    "profileShowApp": {
+      "type": "object",
+      "description": "One app of profile show NAME --json.",
+      "properties": {
+        "name": {"type": "string"},
+        "repo": {"type": "string"},
+        "branch": {"type": "string"},
+        "commit": {"type": ["string", "null"]},
+        "access": {"type": ["string", "null"]},
+        "requires": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["name", "repo", "branch"],
+      "x-doc": ["`benchbar profile show NAME --json`"],
+      "x-since": "0.9.1"
+    },
+    "profileValueChange": {
+      "type": "object",
+      "description": "One value a profile edit changes; an empty string for not set.",
+      "properties": {
+        "key": {"type": "string"},
+        "from": {"type": "string"},
+        "to": {"type": "string"}
+      },
+      "required": ["key", "from", "to"],
+      "x-doc": ["`benchbar profile edit NAME ... --plan --json`"],
+      "x-since": "0.9.1"
+    },
+    "profileEditApp": {
+      "type": "object",
+      "description": "One app of the plan of profile edit, and what the edit does to it.",
+      "properties": {
+        "name": {"type": "string"},
+        "repo": {"type": "string"},
+        "branch": {"type": "string"},
+        "change": {"type": "string", "enum": ["unchanged", "added", "changed", "dropped"]},
+        "from_repo": {"type": ["string", "null"]},
+        "from_branch": {"type": ["string", "null"]}
+      },
+      "required": ["name", "repo", "branch", "change", "from_repo", "from_branch"],
+      "x-doc": ["`benchbar profile edit NAME ... --plan --json`"],
+      "x-since": "0.9.1"
+    },
+    "profileRefreshChange": {
+      "type": "object",
+      "description": "One value of a built in profile that a refresh changes.",
+      "properties": {
+        "profile": {"type": "string"},
+        "key": {"type": "string"},
+        "from": {"type": "string"},
+        "to": {"type": "string"}
+      },
+      "required": ["profile", "key", "from", "to"],
+      "x-doc": ["`benchbar profile refresh --plan --json`"],
+      "x-since": "0.9.1"
+    },
+    "redisServer": {
+      "type": "object",
+      "description": "One Redis of the bench: its port, and whether something accepts a connection there.",
+      "properties": {
+        "port": {"type": "integer"},
+        "running": {"type": "boolean"}
+      },
+      "required": ["port", "running"],
+      "x-doc": ["`benchbar status --json`"],
+      "x-since": "0.8"
+    },
+    "redisServices": {
+      "type": "object",
+      "description": "The queue and the cache Redis of the bench (status --json).",
+      "properties": {
+        "queue": {"$ref": "#/$defs/redisServer"},
+        "cache": {"$ref": "#/$defs/redisServer"}
+      },
+      "required": ["queue", "cache"],
+      "x-doc": ["`benchbar status --json`"],
+      "x-since": "0.8"
     },
     "document": {
       "type": "object",
@@ -708,7 +2894,7 @@
     "changedEntry": {
       "type": "object",
       "properties": {
-        "kind": {"type": "string", "enum": ["bench", "site", "app", "service", "ports", "hosts", "backup", "process", "state"]},
+        "kind": {"$ref": "#/$defs/changedKind"},
         "name": {"type": "string"},
         "detail": {"type": ["string", "null"]}
       },
@@ -784,16 +2970,7 @@
         "steps": {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/planStep"}, {"type": "string"}]}, "x-conditional": true},
         "actions": {
           "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {"type": "string"},
-              "label": {"type": "string"},
-              "fixes": {"type": "array", "items": {"type": "string"}},
-              "sudo": {"type": "boolean"}
-            },
-            "required": ["id"]
-          },
+          "items": {"$ref": "#/$defs/repairAction"},
           "x-conditional": true
         },
         "blockers": {
@@ -921,7 +3098,8 @@
         "cli_version": {"type": "string"},
         "event": {"const": "gate"},
         "name": {"type": "string", "enum": ["new_backup", "apply", "replace"]},
-        "answer": {"type": "string", "enum": ["yes", "no"]}
+        "answer": {"type": "string", "enum": ["yes", "no"]},
+        "op_id": {"type": "string", "x-since": "0.9", "x-conditional": true}
       },
       "required": ["event", "name", "answer"],
       "x-doc": ["`benchbar pull --json`"]
