@@ -408,6 +408,12 @@ if [[ "${1:-}" == "--share-only" ]]; then
   check live shareSetupPlan "$LIVE/share-setup-plan.json"
   assert_eq "None" "$(jget "$LIVE/share-setup-plan.json" 'd["source_stamp"]')"
 
+  # the bash 3.2 container of CI has no openssl; the Linux and Mac jobs have it
+  if [[ ! -x /usr/bin/openssl ]]; then
+    printf 'test-json-schema (share): ok (the documents of a set up copy and of a room SKIPPED: no openssl)\n'
+    exit 0
+  fi
+
   # a copy that is set up, with an app that moved on since: the checks, and the status with them
   SHARE="$FL_STATE_DIR/share"; COPY="$BENCH/sites/share.localhost"
   mkdir -p "$SHARE" "$COPY"; chmod 700 "$SHARE"
