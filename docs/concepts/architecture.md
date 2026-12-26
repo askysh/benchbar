@@ -43,7 +43,8 @@ server never edit a bench, a site or a service file directly.
 
 - **CLI core (`benchbar`, `lib/frappe-local/`):** targets macOS
   `/bin/bash` 3.2 with no extra runtime dependencies beyond the tools an
-  install already needs.
+  install already needs. It is moving to Go in stages (see the
+  [Roadmap](../../ROADMAP.md)); its commands and JSON stay the same.
 - **Native clients (`macos/`, `windows/tray/`):** watch bench state,
   render logs and forms, and run `benchbar ... --json` or `--jsonl` for
   every action.

@@ -29,9 +29,7 @@
 BenchBar runs a [bench](docs/glossary.md#bench) natively, with Python, Node, MariaDB and Redis from
 Homebrew and no Docker or VM in between, so file watching, `bench build`
 and a debugger run directly on the host and the setup matches what
-most Frappe developers run on Linux (see the
-[Roadmap](ROADMAP.md) for the planned native-versus-container benchmark;
-this page makes no unmeasured speed claim). Each bench (the folder that holds
+most Frappe developers run on Linux. Each bench (the folder that holds
 a Frappe installation and its sites) runs as a launchd agent, the macOS
 way of running a program in the background: it keeps running after you close Terminal, comes back after a reboot when it
 was running, restarts after a crash and pauses with a notification when

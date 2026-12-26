@@ -88,12 +88,12 @@ this release. The package code is landing in parts and CI builds it, but
 nobody submits it. Until a signed route exists, Smart App Control users
 run the command line inside WSL.
 
-**Runtime boundary (Bash 3.2 vs Go).** The existing CLI core stays on
-Bash 3.2 through 1.0 for zero-dependency compatibility, with no new
-clever Bash 3.2 runtime workarounds. **Go** is the chosen target for
-new pure-logic helpers and any staged core migration (backed by the
-measured comparison against Rust, Swift, Bun, Node and Python in
-`maintainers/DECISIONS.md`, where the `mcp.py` split plan also lives).
+**From Bash to Go.** After 0.9.1 the CLI core starts to move from
+Bash 3.2 to Go, one command or library at a time. Commands, flags, exit
+codes and the JSON stay the same, and a part that has not moved keeps
+getting fixes. `maintainers/DECISIONS.md` has the measured comparison
+with Rust, Swift, Bun, Node and Python, what moves first, and the plan
+for `mcp.py`.
 
 **1.0.** A stable JSON API and runner format, an official Homebrew cask,
 full doctor coverage for v15 and v16. Vouch

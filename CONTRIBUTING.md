@@ -13,7 +13,8 @@ Security problems go through a private report, never a public issue: see
 Making a small bug fix or a docs edit? You do not need to read the whole
 checklist first:
 
-1. **Branch from `next-release`** (a typo or docs fix may target `main`).
+1. **Branch from `next-release`** (a docs fix that cannot wait for a
+   release may target `main`).
 2. **Run the checks for what you changed:**
    - CLI: `tests/affected.sh` (or `tests/run-tests.sh test-NAME`)
    - Docs: `tests/run-tests.sh test-docs` (and `cd site && bun install && bun run build && bun run linkcheck` if you changed layout or links)
