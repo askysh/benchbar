@@ -200,7 +200,6 @@ struct TidyPlanSheet: View {
     @ViewBuilder private func planView(_ plan: TidyPlan) -> some View {
         VStack(alignment: .leading, spacing: WindowMetrics.spacing) {
             ForEach(plan.errors, id: \.self) { SheetOutcome(symbol: "xmark.octagon.fill", tint: .red, title: $0) }
-            ForEach(plan.warnings, id: \.self) { SheetOutcome(symbol: "exclamationmark.triangle.fill", tint: .orange, title: $0) }
             if plan.rows.isEmpty, plan.errors.isEmpty {
                 SheetOutcome(symbol: "checkmark.circle.fill", tint: .green, title: String(localized: "Nothing to do"),
                              detail: action == .gc ? String(localized: "No scratch bench has expired.") : String(localized: "The CLI listed no step."))

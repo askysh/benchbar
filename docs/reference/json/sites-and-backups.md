@@ -1,6 +1,6 @@
 ---
 title: "JSON: sites, backups and snapshots"
-description: "The JSON of benchbar site add, users, service, site backups, snapshots, restore and move, and the MCP results of the site and service tools."
+description: "The JSON of benchbar site add, users, service, site backups, snapshots, restore and move, of bench forget, remove, scratch and gc, of db orphans, and the MCP results of the site and service tools."
 ---
 
 The documents of the commands that work on a site. The [rules for readers](../../json-schema.md#rules-for-readers) and the [done fields](../../json-schema.md#the-done-fields-08) apply to all of them.
@@ -396,3 +396,95 @@ The result of `--apply TOKEN --yes --json`, with the [done fields](../../json-sc
 | `address` | where the site answers now |
 | `steps` | `[{"id","name","status"}]`, as in the result of site restore |
 | `verify` | `null` until the `check` step passed, then `apps` (what `list-apps` answers in the other bench) and `answers` (the web ping there while that bench runs, else `null`) |
+
+## The end of a bench (0.9)
+
+`benchbar bench forget PATH --dry-run --json` and `bench remove PATH
+--dry-run --json` print the same plan. What the two do is in
+[`bench`](../cli/bench.md).
+
+```json
+{
+  "schema_version": 1, "cli_version": "0.9.0", "dry_run": true,
+  "action": "remove", "bench": "/Users/you/dev/scratch-qa",
+  "exists": true, "registered": true, "default": false, "running": false, "service": true,
+  "sites": [
+    { "name": "qa.localhost", "db_name": "_0a1b2c3d4e5f6a7b", "snapshots": { "count": 1, "size_bytes": 4 } }
+  ],
+  "trash_in": "/Users/you/dev/.benchbar-trash",
+  "keeps": ["the hosts lines", "the backups (they are in the moved folder, under archived/sites)"],
+  "steps": [
+    { "id": "site", "name": "Back up qa.localhost with its files, drop its database ..." }
+  ],
+  "errors": [], "can_apply": true, "token": "3c4d..."
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `action`, `bench` | `forget` or `remove`, and the folder of the bench |
+| `exists`, `registered`, `default`, `running`, `service` | what benchbar knows of it: a bench is there, `benchbar register` lists it, it is the default bench, it runs, it has service files |
+| `sites` | its sites with their databases; `snapshots` only for a site that has some |
+| `trash_in` | the folder a removed bench is moved into; `null` for `forget`, which moves nothing |
+| `keeps` | what stays, in words |
+| `steps` | in the order they run. Ids: `stop`, `site`, `service`, `registry`, `default`, `helpers`, `trash` |
+| `errors`, `can_apply` | why the plan cannot run (the default bench, a mount point, MariaDB that is down), and whether it can |
+| `token` | for `--apply TOKEN --yes`; a plan that changed is refused, nothing changed |
+
+The result has `dry_run` `false`, `action`, `bench`, `done` `true` and
+`trash_path` (where the folder is now, `null` for `forget`), then the
+[done fields](../../json-schema.md#the-done-fields-08).
+
+`benchbar bench gc --dry-run --json` lists the scratch benches:
+
+```json
+{
+  "schema_version": 1, "cli_version": "0.9.0", "dry_run": true, "action": "gc",
+  "expired": [
+    { "bench": "/Users/you/dev/scratch-qa", "scratch_until": 1795000000, "scratch_until_iso": "2026-11-18T11:06:40Z",
+      "sites": 2, "why": null, "marked_by": "person", "marked_at": "2026-11-11T11:06:40Z" }
+  ],
+  "pending": [], "skipped": [],
+  "can_apply": true, "token": "1a2b..."
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `expired`, `pending`, `skipped` | the benches an apply removes, the ones that still have time, and the ones it keeps |
+| `scratch_until`, `scratch_until_iso` | when the bench expires, in seconds since 1970 and as a UTC time |
+| `sites` | how many sites it has |
+| `why` | why a skipped bench is kept (it is the default bench); `null` in the other lists |
+| `marked_by`, `marked_at` | `install`, `person`, `agent` or `unknown`, and when (`null` when it is not known) |
+| `can_apply` | always `true`: with nothing expired an apply changes nothing |
+
+The result of `--apply TOKEN --yes` has `dry_run` `false`, `action` and
+`removed` (the paths of the benches that were removed), then the done fields.
+It exits 1 when one of them could not be removed.
+
+`benchbar bench scratch PATH --json` answers with `bench`, `scratch`
+(`false` after `--clear`), `ttl_days` (not with `--clear`) and
+`scratch_until` (seconds since 1970, `null` with `--clear`), then the done
+fields.
+
+## `benchbar db orphans --json`
+
+Added in 0.9. The databases of frappe's shape that no site of a bench
+benchbar knows refers to. It changes nothing, and still ends with the
+[done fields](../../json-schema.md#the-done-fields-08).
+
+```json
+{
+  "schema_version": 1, "cli_version": "0.9.0", "read_only": true,
+  "checked": 3,
+  "note": "A database listed here may belong to a bench or a program benchbar does not know ...",
+  "orphans": [
+    { "name": "_7f3a9c1e5b2d4a60", "archived_site": "/Users/you/frappe-bench/archived/sites/old.localhost" },
+    { "name": "_c2d4e6f8a0b1c3d5", "archived_site": null }
+  ]
+}
+```
+
+`checked` counts the databases of that shape. `archived_site` is the archived
+site folder whose `site_config.json` names the database, else `null`. `note`
+says what to check before you drop one: benchbar never does.

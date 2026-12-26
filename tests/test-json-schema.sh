@@ -24,12 +24,13 @@ check() {
   [[ -z "$out" ]] || printf '%s\n' "$out"
 }
 
-# seven more passes run beside this one, each in a shell of its own: the same live checks as the Linux CLI
+# eight more passes run beside this one, each in a shell of its own: the same live checks as the Linux CLI
 # of WSL (--live-only; the platform is chosen when the harness is sourced), the plans and results of
 # the site commands (--sites-only), the plans of the app commands, whose git is the real one (--apps-only),
 # the set up of a second bench (--setup-only: scan, adopt, ports, repair), what a person does: open as
-# a user (--person-only), the profiles a team shares (--profiles-only), and a shared site, the host's side and
-# a guest's (--share-only; the Linux CLI, because a share of the Mac needs more of the Mac than the mocks have)
+# a user (--person-only), the profiles a team shares (--profiles-only), a shared site, the host's side and
+# a guest's (--share-only; the Linux CLI, because a share of the Mac needs more of the Mac than the mocks have),
+# and the end of a bench's life (--retire-only)
 if [[ -z "${1:-}" ]]; then
   check fixtures
   check models
@@ -90,8 +91,10 @@ PY
   PROFILES_PID=$!
   BENCHBAR_TEST_PLATFORM=linux bash "${BASH_SOURCE[0]}" --share-only >"$TMP_DIR/share.out" 2>&1 &
   SHARE_PID=$!
+  bash "${BASH_SOURCE[0]}" --retire-only >"$TMP_DIR/retire.out" 2>&1 &
+  RETIRE_PID=$!
   # shellcheck disable=SC2016  # expanded when it runs
-  on_exit 'kill "$LINUX_PID" "$SITES_PID" "$APPS_PID" "$SETUP_PID" "$PERSON_PID" "$PROFILES_PID" "$SHARE_PID" 2>/dev/null || true'
+  on_exit 'kill "$LINUX_PID" "$SITES_PID" "$APPS_PID" "$SETUP_PID" "$PERSON_PID" "$PROFILES_PID" "$SHARE_PID" "$RETIRE_PID" 2>/dev/null || true'
 fi
 
 # ---- live: one fake bench, every command that prints a document
@@ -327,6 +330,59 @@ if [[ "${1:-}" == "--profiles-only" ]]; then
   live profileRemovePlan remove-plan-file.json profile remove shared --dry-run --json
   assert_eq "subscription file" "$(jget "$LIVE/remove-plan.json" 'd["kind"]') $(jget "$LIVE/remove-plan-file.json" 'd["kind"]')"
   printf 'test-json-schema (profiles): ok\n'
+  exit 0
+fi
+
+if [[ "${1:-}" == "--retire-only" ]]; then
+  # ---- the end of a bench's life: benches of their own, and a person's run (BENCHBAR_NONINTERACTIVE=0) for what deletes data
+  printf 'rootpw' >"$MOCK_STATE/mariadb_root_pw"
+  export MARIADB_ROOT_PASSWORD=rootpw
+  printf '3306 111 mariadbd 127.0.0.1\n' >"$MOCK_LISTEN"
+  for n in one two three; do
+    b="$HOME/dev/scratch-$n"
+    make_fake_bench "$b" "$n.localhost"
+    printf '{\n "db_name": "_00000000000000b%d"\n}\n' "${#n}" >"$b/sites/$n.localhost/site_config.json"
+    printf 'port 11000\n' >"$b/config/redis_queue.conf"; printf 'port 13000\n' >"$b/config/redis_cache.conf"
+    "$FM" register "$b" >/dev/null 2>&1 || fail "register $b"
+  done
+  ONE="$HOME/dev/scratch-one"; TWO="$HOME/dev/scratch-two"; THREE="$HOME/dev/scratch-three"
+  "$FM" service --yes --bench-dir "$BENCH" >"$LIVE/service.out" 2>&1 </dev/null || fail "service: $(cat "$LIVE/service.out")"
+  "$FM" service --yes --bench-dir "$ONE" >"$LIVE/service.out" 2>&1 </dev/null || fail "service: $(cat "$LIVE/service.out")"
+  token() { jget "$LIVE/$1" 'd["token"]'; }
+
+  # scratch: marked and cleared; gc: one that expired, one that waits and the default bench
+  export FL_NOW=1800000000
+  live benchScratch scratch.json bench scratch "$ONE" --ttl 2 --yes --json
+  live benchScratch scratch-two.json bench scratch "$TWO" --yes --json
+  live benchScratch scratch-default.json bench scratch "$BENCH" --ttl 1 --yes --json
+  live benchScratch scratch-three.json bench scratch "$THREE" --yes --json
+  live benchScratch scratch-clear.json bench scratch "$THREE" --clear --yes --json
+  assert_eq "2 False None" "$(jget "$LIVE/scratch.json" 'd["ttl_days"]') $(jget "$LIVE/scratch-clear.json" '"%s %s" % (d["scratch"], d["scratch_until"])')"
+  export FL_NOW=1800200000
+  live benchGcPlan gc-plan.json bench gc --dry-run --json
+  assert_eq "1 1 1" "$(jget "$LIVE/gc-plan.json" '"%d %d %d" % (len(d["expired"]), len(d["pending"]), len(d["skipped"]))')"
+  BENCHBAR_NONINTERACTIVE=0 live benchGcResult gc.json bench gc --apply "$(token gc-plan.json)" --yes --json
+  assert_eq "$ONE" "$(jget "$LIVE/gc.json" 'd["removed"][0]')"
+
+  # remove: a site with a snapshot, the default bench (refused), and the run; forget: the plan and the run
+  mkdir -p "$TWO/sites/two.localhost/snapshots/20260101_000000-seed"
+  printf 'dump' >"$TWO/sites/two.localhost/snapshots/20260101_000000-seed/20260101_000000-two_localhost-database.sql.gz"
+  live benchRetirePlan remove-plan.json bench remove "$TWO" --dry-run --json
+  assert_eq "1 True" "$(jget "$LIVE/remove-plan.json" '"%s %s" % (d["sites"][0]["snapshots"]["count"], d["can_apply"])')"
+  live benchRetirePlan remove-default.json bench remove "$BENCH" --dry-run --json
+  assert_eq "False" "$(jget "$LIVE/remove-default.json" 'd["can_apply"]')"
+  BENCHBAR_NONINTERACTIVE=0 live benchRetireResult remove.json bench remove "$TWO" --confirm-bench scratch-two --apply "$(token remove-plan.json)" --yes --json
+  live benchRetirePlan forget-plan.json bench forget "$THREE" --dry-run --json
+  live streamLine forget.jsonl bench forget "$THREE" --apply "$(token forget-plan.json)" --yes --jsonl
+  assert_eq "None" "$(jget "$LIVE/remove-default.json" 'd["sites"][0].get("snapshots")')"
+
+  # the databases no site names
+  printf '_00000000000000b5\n_00000000000000dd\n_00000000000000ee\nmysql\n' >"$MOCK_STATE/mariadb_dbs"
+  mkdir -p "$BENCH/archived/sites/old.localhost"
+  printf '{\n "db_name": "_00000000000000dd"\n}\n' >"$BENCH/archived/sites/old.localhost/site_config.json"
+  live orphanDatabases orphans.json db orphans --json
+  assert_eq "2 None" "$(jget "$LIVE/orphans.json" '"%d %s" % (len(d["orphans"]), d["orphans"][1]["archived_site"])')"
+  printf 'test-json-schema (retire): ok\n'
   exit 0
 fi
 
@@ -588,5 +644,7 @@ wait "$PROFILES_PID" || { cat "$TMP_DIR/profiles.out" >&2; fail "the live checks
 cat "$TMP_DIR/profiles.out"
 wait "$SHARE_PID" || { cat "$TMP_DIR/share.out" >&2; fail "the live checks of a shared site"; }
 cat "$TMP_DIR/share.out"
+wait "$RETIRE_PID" || { cat "$TMP_DIR/retire.out" >&2; fail "the live checks of the end of a bench"; }
+cat "$TMP_DIR/retire.out"
 
 printf 'test-json-schema: ok\n'

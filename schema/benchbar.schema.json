@@ -688,7 +688,7 @@
       "type": "object",
       "description": "benchbar report --json.",
       "properties": {"schema_version": {"const": 1}, "cli_version": {"type": "string"}, "zip": {"type": "string"}, "redactions": {"type": "integer"}},
-      "required": ["schema_version", "zip"],
+      "required": ["schema_version", "cli_version", "zip", "redactions"],
       "x-doc": ["`benchbar report --json`"]
     },
     "leaseInList": {
@@ -2681,6 +2681,180 @@
         {"$ref": "#/$defs/doneFields"}
       ],
       "x-doc": ["The guest documents", "The `done` fields (0.8)"],
+      "x-since": "0.9"
+    },
+    "scratchBench": {
+      "type": "object",
+      "description": "One scratch bench of the plan of bench gc.",
+      "properties": {
+        "bench": {"type": "string"},
+        "scratch_until": {"type": "integer"},
+        "scratch_until_iso": {"type": "string"},
+        "sites": {"type": "integer"},
+        "why": {"type": ["string", "null"], "description": "why a skipped bench is kept; null for the others"},
+        "marked_by": {"type": "string", "enum": ["install", "person", "agent", "unknown"]},
+        "marked_at": {"type": ["string", "null"], "description": "null when benchbar does not know when"}
+      },
+      "required": ["bench", "scratch_until", "scratch_until_iso", "sites", "why", "marked_by", "marked_at"],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchGcPlan": {
+      "type": "object",
+      "description": "benchbar bench gc --dry-run --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "dry_run": {"const": true},
+        "action": {"const": "gc"},
+        "expired": {"type": "array", "items": {"$ref": "#/$defs/scratchBench"}},
+        "pending": {"type": "array", "items": {"$ref": "#/$defs/scratchBench"}},
+        "skipped": {"type": "array", "items": {"$ref": "#/$defs/scratchBench"}},
+        "can_apply": {"const": true},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "dry_run", "action", "expired", "pending", "skipped", "can_apply", "token"],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchGcResult": {
+      "description": "benchbar bench gc --apply TOKEN --yes --json: the benches that were removed, then the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "dry_run": {"const": false},
+            "action": {"const": "gc"},
+            "removed": {"type": "array", "items": {"type": "string"}}
+          },
+          "required": ["schema_version", "cli_version", "dry_run", "action", "removed"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchRetireSite": {
+      "type": "object",
+      "description": "One site of the bench a bench forget or bench remove is about.",
+      "properties": {
+        "name": {"type": "string"},
+        "db_name": {"type": ["string", "null"]},
+        "snapshots": {"$ref": "#/$defs/siteSnapshotSize", "x-conditional": true}
+      },
+      "required": ["name", "db_name"],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchRetireStep": {
+      "type": "object",
+      "description": "One step of the plan of bench forget or bench remove.",
+      "properties": {
+        "id": {"type": "string", "enum": ["stop", "site", "service", "registry", "default", "helpers", "trash"]},
+        "name": {"type": "string"}
+      },
+      "required": ["id", "name"],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchRetirePlan": {
+      "type": "object",
+      "description": "benchbar bench forget PATH or bench remove PATH --dry-run --json.",
+      "properties": {
+        "schema_version": {"const": 1},
+        "cli_version": {"type": "string"},
+        "dry_run": {"const": true},
+        "action": {"type": "string", "enum": ["forget", "remove"]},
+        "bench": {"type": "string"},
+        "exists": {"type": "boolean"},
+        "registered": {"type": "boolean"},
+        "default": {"type": "boolean"},
+        "running": {"type": "boolean"},
+        "service": {"type": "boolean"},
+        "sites": {"type": "array", "items": {"$ref": "#/$defs/benchRetireSite"}},
+        "trash_in": {"type": ["string", "null"], "description": "null for forget, which moves no folder"},
+        "keeps": {"type": "array", "items": {"type": "string"}},
+        "steps": {"type": "array", "items": {"$ref": "#/$defs/benchRetireStep"}},
+        "errors": {"type": "array", "items": {"type": "string"}},
+        "can_apply": {"type": "boolean"},
+        "token": {"type": "string"}
+      },
+      "required": ["schema_version", "cli_version", "dry_run", "action", "bench", "exists", "registered", "default", "running", "service", "sites", "trash_in", "keeps", "steps", "errors", "can_apply", "token"],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchRetireResult": {
+      "description": "benchbar bench forget PATH or bench remove PATH --apply TOKEN --yes --json, then the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "dry_run": {"const": false},
+            "action": {"type": "string", "enum": ["forget", "remove"]},
+            "bench": {"type": "string"},
+            "done": {"const": true},
+            "trash_path": {"type": ["string", "null"], "description": "null for forget, which moves no folder"}
+          },
+          "required": ["schema_version", "cli_version", "dry_run", "action", "bench", "done", "trash_path"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "benchScratch": {
+      "description": "benchbar bench scratch PATH --json: the mark of the bench, then the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "bench": {"type": "string"},
+            "scratch": {"type": "boolean"},
+            "ttl_days": {"type": "integer", "description": "not with --clear", "x-conditional": true},
+            "scratch_until": {"type": ["integer", "null"], "description": "null with --clear"}
+          },
+          "required": ["schema_version", "cli_version", "bench", "scratch", "scratch_until"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["The end of a bench (0.9)"],
+      "x-since": "0.9"
+    },
+    "orphanDatabase": {
+      "type": "object",
+      "description": "One database no site of a bench benchbar knows refers to.",
+      "properties": {
+        "name": {"type": "string"},
+        "archived_site": {"type": ["string", "null"], "description": "the archived site folder that names it"}
+      },
+      "required": ["name", "archived_site"],
+      "x-doc": ["`benchbar db orphans --json`"],
+      "x-since": "0.9"
+    },
+    "orphanDatabases": {
+      "description": "benchbar db orphans --json. It reads only, and carries the done fields.",
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema_version": {"const": 1},
+            "cli_version": {"type": "string"},
+            "read_only": {"const": true},
+            "checked": {"type": "integer"},
+            "note": {"type": "string"},
+            "orphans": {"type": "array", "items": {"$ref": "#/$defs/orphanDatabase"}}
+          },
+          "required": ["schema_version", "cli_version", "read_only", "checked", "note", "orphans"]
+        },
+        {"$ref": "#/$defs/doneFields"}
+      ],
+      "x-doc": ["`benchbar db orphans --json`"],
       "x-since": "0.9"
     },
     "document": {

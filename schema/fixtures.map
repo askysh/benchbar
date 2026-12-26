@@ -82,8 +82,11 @@ macos/BenchBarTests/Fixtures/snapshot-drop.json   siteSnapshotDrop
 macos/BenchBarTests/Fixtures/snapshot-rollback-plan*.json  siteRestorePlan
 macos/BenchBarTests/Fixtures/snapshot-rollback.json        siteRestoreResult
 macos/BenchBarTests/Fixtures/pull-*.jsonl         pullLine
-macos/BenchBarTests/Fixtures/bench-gc-apply.jsonl       document   # one document, not a stream
-macos/BenchBarTests/Fixtures/bench-retire-result.jsonl  document
+macos/BenchBarTests/Fixtures/bench-gc-plan*.json benchGcPlan
+macos/BenchBarTests/Fixtures/bench-forget-plan.json benchRetirePlan
+macos/BenchBarTests/Fixtures/bench-remove-*.json benchRetirePlan
+macos/BenchBarTests/Fixtures/bench-scratch.json benchScratch
+macos/BenchBarTests/Fixtures/db-orphans.json orphanDatabases
 macos/BenchBarTests/Fixtures/*.jsonl              streamLine
 macos/BenchBarTests/Fixtures/*.json               document
 
@@ -148,8 +151,11 @@ windows/tray/fixtures/cli/snapshot-rollback-plan*.json  siteRestorePlan
 windows/tray/fixtures/cli/snapshot-rollback.json  siteRestoreResult
 windows/tray/fixtures/cli/pull-*.jsonl            pullLine
 windows/tray/fixtures/cli/envelope-pull-done.jsonl  pullLine
-windows/tray/fixtures/cli/bench-gc-apply.jsonl       document   # one document, not a stream
-windows/tray/fixtures/cli/bench-retire-result.jsonl  document
+windows/tray/fixtures/cli/bench-gc-plan*.json benchGcPlan
+windows/tray/fixtures/cli/bench-forget-plan.json benchRetirePlan
+windows/tray/fixtures/cli/bench-remove-*.json benchRetirePlan
+windows/tray/fixtures/cli/bench-scratch.json benchScratch
+windows/tray/fixtures/cli/db-orphans.json orphanDatabases
 windows/tray/fixtures/cli/share-status-*.json     shareStatus
 windows/tray/fixtures/cli/share-people-waiting.json sharePeople
 windows/tray/fixtures/cli/share-users.json        shareUsers

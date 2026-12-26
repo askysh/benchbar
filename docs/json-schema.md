@@ -45,6 +45,7 @@ Raycast extensions and the like can rely on it too.
 | `benchbar up\|down\|restart\|service\|site add\|site default --json` | JSON lines ending in one `done` (0.8), see [the done fields](#the-done-fields-08) |
 | `benchbar site drop NAME --json` | the plan (with `--dry-run`) or the result of dropping a site (0.5.8) |
 | `benchbar site move NAME --to-bench PATH --json` | the plan and result of moving a site to another bench (0.9), see [site move](reference/json/sites-and-backups.md#benchbar-site-move---json) |
+| `benchbar bench forget\|remove\|scratch\|gc --json`, `db orphans --json` | the end of a bench's life and what it leaves (0.9), see [the end of a bench](reference/json/sites-and-backups.md#the-end-of-a-bench-09) |
 | `benchbar op status [OP_ID]\|list\|wait OP_ID --json` | the long runs: one record or the recent ones (0.9), see [operation handles](reference/json/operations.md#operation-handles-09) |
 | `<state folder>/ops/<op_id>.json` | the record a run keeps of itself, rewritten at each step (0.9) |
 | `benchbar history [--bench PATH] [--since TIME] [--limit N] --json` | the runs that changed things on this machine, newest first (0.9), see [action history](reference/json/operations.md#action-history-09) |
@@ -76,6 +77,9 @@ that an app or the MCP server reads:
 | `siteMovePlan`, `siteMoveResult` | the plan and the result of `site move` |
 | `siteSnapshots`, `siteSnapshotResult`, `siteSnapshotDrop` | `site snapshots`, `site snapshot` and `site snapshot drop` |
 | `pullPlan`, `pullDone`, `pullLine` | the `plan` and `done` lines of `pull`, and any line of it |
+| `benchRetirePlan`, `benchRetireResult` | the plan and the result of `bench forget` and `bench remove` |
+| `benchGcPlan`, `benchGcResult`, `benchScratch` | the plan and the result of `bench gc`, and `bench scratch PATH --json` |
+| `orphanDatabases` | `db orphans --json` |
 | `userList` | `users --json` |
 | `openResult`, `openAsResult`, `siteOpenAs` | `open --json`, `open --as USER --json` and `site open-as ... --json` |
 | `profileList`, `profileShow` | `profile list --json` and `profile show NAME --json` |

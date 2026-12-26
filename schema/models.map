@@ -97,6 +97,13 @@ swift macos/BenchBar/CLI/RunModels.swift RunOutcome runResult
 swift macos/BenchBar/CLI/RunModels.swift OpRecord opRecord
 swift macos/BenchBar/CLI/RunModels.swift OpRecord.Named opStep opProgress
 swift macos/BenchBar/CLI/RunModels.swift OpList opList
+swift macos/BenchBar/CLI/Models.swift BugReportFile report
+swift macos/BenchBar/CLI/TidyModels.swift ScratchBench scratchBench
+swift macos/BenchBar/CLI/TidyModels.swift GcPlan benchGcPlan
+swift macos/BenchBar/CLI/TidyModels.swift OrphanDatabase orphanDatabase
+swift macos/BenchBar/CLI/TidyModels.swift OrphanList orphanDatabases
+swift macos/BenchBar/CLI/TidyModels.swift TidyPlan.Document benchRetirePlan
+swift macos/BenchBar/CLI/TidyModels.swift TidyPlan.Document.Step benchRetireStep
 swift macos/BenchBar/CLI/SiteModels.swift SiteDropPlan siteDropPlan
 swift macos/BenchBar/CLI/SiteModels.swift SiteDropPlan.Step siteDropStep
 swift macos/BenchBar/CLI/SiteModels.swift SiteDropResult siteDropResult
@@ -164,6 +171,7 @@ csread windows/tray/Tray.Core/Cli/ResultEnvelope.cs doneFields doneLine
 csread windows/tray/Tray.Core/Approvals/ApprovalModels.cs approvalsList approval
 csread windows/tray/Tray.Core/Cli/CommandCatalogue.cs commands
 csread windows/tray/Tray.Core/Activity/ActivityModels.cs leaseList history opList stats runPlan runResult
+csread windows/tray/Tray.Core/Tidy/TidyModels.cs benchGcPlan benchRetirePlan orphanDatabases
 csread windows/tray/Tray.Core/Sites/SiteModels.cs siteBackups siteBackup siteDropPlan siteDropResult
 csread windows/tray/Tray.Core/Sites/SiteMoveModels.cs siteMovePlan
 csread windows/tray/Tray.Core/Sites/OpenAsModels.cs openAsResult userList
@@ -203,10 +211,9 @@ skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan.App an inline ob
 skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileRefresh.Change an inline object of profileRefresh: changes[]
 skip macos/BenchBar/CLI/Models.swift Skipped not a document: moves a list reader past a bad entry
 skip macos/BenchBar/CLI/Models.swift SchemaProbe reads schema_version only
-skip macos/BenchBar/CLI/Models.swift BugReportFile no definition yet: bug report file list
 skipfile windows/tray/Tray.Core/Cli/CliClient.cs runs the commands; its few keys are the envelope of the CliModels.cs row
 skipfile windows/tray/Tray.Core/CustomRunner.cs the tray's own settings, not CLI output
-skipfile windows/tray/Tray.Core/Report/BugReport.cs no definition yet: report parts
+skipfile windows/tray/Tray.Core/Report/BugReport.cs the Windows shim's report-windows document, not the CLI
 skipfile windows/tray/Tray.Core/Setup/InstallModels.cs the Windows shim's setup stream, not the CLI
 skipfile windows/tray/Tray.Core/Setup/SetupModels.cs the Windows shim's setup documents
 skipfile windows/tray/Tray.Core/Setup/SetupService.cs the Windows shim's setup documents
@@ -216,5 +223,3 @@ skipfile windows/tray/Tray.Core/Update/SelfUpdate.cs the shim's self-update docu
 skip macos/BenchBar/CLI/CommandCatalog.swift CommandCatalog.Command built from Entry, which is mapped above: it decodes nothing itself
 skip macos/BenchBar/CLI/Models.swift RedisServices status.redis is inline in the status definition, with no definition of its own
 skip macos/BenchBar/CLI/Models.swift RedisServices.Server status.redis is inline in the status definition, with no definition of its own
-skipfile macos/BenchBar/CLI/TidyModels.swift no definition yet: bench gc, orphan databases and tidy plan
-skipfile windows/tray/Tray.Core/Tidy/TidyModels.cs no definition yet: bench gc, orphan databases and tidy plan
