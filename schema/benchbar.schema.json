@@ -100,15 +100,7 @@
         "sites": {"type": "array", "items": {"$ref": "#/$defs/siteInStatus"}, "x-since": "0.4"},
         "scheduler": {"type": "boolean", "x-since": "0.4"},
         "listen": {"type": "string", "enum": ["local", "all"], "x-since": "0.9"},
-        "redis": {
-          "type": "object",
-          "properties": {
-            "queue": {"type": "object", "properties": {"port": {"type": "integer"}, "running": {"type": "boolean"}}, "required": ["port", "running"]},
-            "cache": {"type": "object", "properties": {"port": {"type": "integer"}, "running": {"type": "boolean"}}, "required": ["port", "running"]}
-          },
-          "required": ["queue", "cache"],
-          "x-since": "0.8"
-        },
+        "redis": {"$ref": "#/$defs/redisServices", "x-since": "0.8"},
         "bench_bin": {"type": ["string", "null"], "x-since": "0.8"},
         "state_file": {"type": "string"},
         "log": {"type": "string"},
@@ -482,44 +474,10 @@
         "unsupported_reason": {"type": ["string", "null"]},
         "editable": {"type": "boolean"},
         "edit_blocked_reason": {"type": ["string", "null"], "enum": ["imported", "subscribed", "path", "built_in", null]},
-        "values": {
-          "type": "object",
-          "properties": {
-            "base": {"type": "string"},
-            "description": {"type": "string"},
-            "site": {"type": "string"},
-            "scheduler": {"type": "string", "enum": ["", "true", "false"]},
-            "frappe_branch": {"type": "string"},
-            "erpnext_branch": {"type": "string"},
-            "node": {"type": "string"},
-            "python": {"type": "string"}
-          },
-          "required": ["base", "description", "site", "scheduler", "frappe_branch", "erpnext_branch", "node", "python"]
-        },
-        "defaults": {
-          "type": "object",
-          "properties": {
-            "node": {"type": "string"},
-            "python": {"type": "string"}
-          },
-          "required": ["node", "python"]
-        },
+        "values": {"$ref": "#/$defs/profileValues"},
+        "defaults": {"$ref": "#/$defs/profileDefaults"},
         "bundle": {"type": ["string", "null"]},
-        "apps": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {"type": "string"},
-              "repo": {"type": "string"},
-              "branch": {"type": "string"},
-              "commit": {"type": ["string", "null"]},
-              "access": {"type": ["string", "null"]},
-              "requires": {"type": "array", "items": {"type": "string"}}
-            },
-            "required": ["name", "repo", "branch"]
-          }
-        }
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/profileShowApp"}}
       },
       "required": ["schema_version", "name", "kind", "editable", "edit_blocked_reason", "values", "defaults", "apps"],
       "x-doc": ["`benchbar profile show NAME --json`"],
@@ -536,33 +494,8 @@
         "file": {"type": "string"},
         "creates": {"type": "boolean"},
         "base": {"type": "string"},
-        "changes": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {"type": "string"},
-              "from": {"type": "string"},
-              "to": {"type": "string"}
-            },
-            "required": ["key", "from", "to"]
-          }
-        },
-        "apps": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {"type": "string"},
-              "repo": {"type": "string"},
-              "branch": {"type": "string"},
-              "change": {"type": "string", "enum": ["unchanged", "added", "changed", "dropped"]},
-              "from_repo": {"type": ["string", "null"]},
-              "from_branch": {"type": ["string", "null"]}
-            },
-            "required": ["name", "repo", "branch", "change", "from_repo", "from_branch"]
-          }
-        },
+        "changes": {"type": "array", "items": {"$ref": "#/$defs/profileValueChange"}},
+        "apps": {"type": "array", "items": {"$ref": "#/$defs/profileEditApp"}},
         "runs_code_from": {"type": "array", "items": {"type": "string"}},
         "new_owners": {"type": "array", "items": {"type": "string"}},
         "comments_dropped": {"type": "boolean"},
@@ -584,19 +517,7 @@
         "status": {"type": "string", "enum": ["current", "available", "updated", "offline", "invalid"]},
         "data_source": {"type": "string", "enum": ["bundled", "refreshed"]},
         "data_date": {"type": ["string", "null"]},
-        "changes": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "profile": {"type": "string"},
-              "key": {"type": "string"},
-              "from": {"type": "string"},
-              "to": {"type": "string"}
-            },
-            "required": ["profile", "key", "from", "to"]
-          }
-        },
+        "changes": {"type": "array", "items": {"$ref": "#/$defs/profileRefreshChange"}},
         "digest": {"type": ["string", "null"]},
         "warnings": {"type": "array", "items": {"type": "string"}},
         "error": {"type": ["string", "null"]}
@@ -2856,6 +2777,111 @@
       ],
       "x-doc": ["`benchbar db orphans --json`"],
       "x-since": "0.9"
+    },
+    "profileValues": {
+      "type": "object",
+      "description": "What a team profile sets itself (profile show NAME --json); an empty string for what it leaves to its base.",
+      "properties": {
+        "base": {"type": "string"},
+        "description": {"type": "string"},
+        "site": {"type": "string"},
+        "scheduler": {"type": "string", "enum": ["", "true", "false"]},
+        "frappe_branch": {"type": "string"},
+        "erpnext_branch": {"type": "string"},
+        "node": {"type": "string"},
+        "python": {"type": "string"}
+      },
+      "required": ["base", "description", "site", "scheduler", "frappe_branch", "erpnext_branch", "node", "python"],
+      "x-doc": ["`benchbar profile show NAME --json`"],
+      "x-since": "0.9.1"
+    },
+    "profileDefaults": {
+      "type": "object",
+      "description": "What the base gives where the profile sets nothing (profile show NAME --json).",
+      "properties": {
+        "node": {"type": "string"},
+        "python": {"type": "string"}
+      },
+      "required": ["node", "python"],
+      "x-doc": ["`benchbar profile show NAME --json`"],
+      "x-since": "0.9.1"
+    },
+    "profileShowApp": {
+      "type": "object",
+      "description": "One app of profile show NAME --json.",
+      "properties": {
+        "name": {"type": "string"},
+        "repo": {"type": "string"},
+        "branch": {"type": "string"},
+        "commit": {"type": ["string", "null"]},
+        "access": {"type": ["string", "null"]},
+        "requires": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["name", "repo", "branch"],
+      "x-doc": ["`benchbar profile show NAME --json`"],
+      "x-since": "0.9.1"
+    },
+    "profileValueChange": {
+      "type": "object",
+      "description": "One value a profile edit changes; an empty string for not set.",
+      "properties": {
+        "key": {"type": "string"},
+        "from": {"type": "string"},
+        "to": {"type": "string"}
+      },
+      "required": ["key", "from", "to"],
+      "x-doc": ["`benchbar profile edit NAME ... --plan --json`"],
+      "x-since": "0.9.1"
+    },
+    "profileEditApp": {
+      "type": "object",
+      "description": "One app of the plan of profile edit, and what the edit does to it.",
+      "properties": {
+        "name": {"type": "string"},
+        "repo": {"type": "string"},
+        "branch": {"type": "string"},
+        "change": {"type": "string", "enum": ["unchanged", "added", "changed", "dropped"]},
+        "from_repo": {"type": ["string", "null"]},
+        "from_branch": {"type": ["string", "null"]}
+      },
+      "required": ["name", "repo", "branch", "change", "from_repo", "from_branch"],
+      "x-doc": ["`benchbar profile edit NAME ... --plan --json`"],
+      "x-since": "0.9.1"
+    },
+    "profileRefreshChange": {
+      "type": "object",
+      "description": "One value of a built in profile that a refresh changes.",
+      "properties": {
+        "profile": {"type": "string"},
+        "key": {"type": "string"},
+        "from": {"type": "string"},
+        "to": {"type": "string"}
+      },
+      "required": ["profile", "key", "from", "to"],
+      "x-doc": ["`benchbar profile refresh --plan --json`"],
+      "x-since": "0.9.1"
+    },
+    "redisServer": {
+      "type": "object",
+      "description": "One Redis of the bench: its port, and whether something accepts a connection there.",
+      "properties": {
+        "port": {"type": "integer"},
+        "running": {"type": "boolean"}
+      },
+      "required": ["port", "running"],
+      "x-doc": ["`benchbar status --json`"],
+      "x-since": "0.8"
+    },
+    "redisServices": {
+      "type": "object",
+      "description": "The queue and the cache Redis of the bench (status --json).",
+      "properties": {
+        "queue": {"$ref": "#/$defs/redisServer"},
+        "cache": {"$ref": "#/$defs/redisServer"}
+      },
+      "required": ["queue", "cache"],
+      "x-doc": ["`benchbar status --json`"],
+      "x-since": "0.8"
     },
     "document": {
       "type": "object",

@@ -20,6 +20,8 @@ swift macos/BenchBar/CLI/OpenAs.swift SiteUser siteUser
 swift macos/BenchBar/CLI/OpenAs.swift UserList userList
 swift macos/BenchBar/CLI/Models.swift BenchList list
 swift macos/BenchBar/CLI/Models.swift BenchStatus status stateFile
+swift macos/BenchBar/CLI/Models.swift RedisServices redisServices
+swift macos/BenchBar/CLI/Models.swift RedisServices.Server redisServer
 swift macos/BenchBar/CLI/Models.swift DoctorCheck doctorCheck
 swift macos/BenchBar/CLI/Models.swift DoctorSummary summary
 swift macos/BenchBar/CLI/Models.swift DoctorReport doctor
@@ -33,6 +35,12 @@ swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileDetail profileShow
 swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan profileEdit
 swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditResult profileEdit
 swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileRefresh profileRefresh
+swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileValues profileValues
+swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileDefaults profileDefaults
+swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileDetail.App profileShowApp
+swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan.ValueChange profileValueChange
+swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan.App profileEditApp
+swift macos/BenchBar/CLI/ProfileEditModels.swift ProfileRefresh.Change profileRefreshChange
 swift macos/BenchBar/CLI/ProfileModels.swift ProfileSubscription profileSubscription
 swift macos/BenchBar/CLI/ProfileModels.swift ProfileExportPlan profileExportPlan
 swift macos/BenchBar/CLI/ProfileModels.swift ProfileExportPlan.App profileExportApp
@@ -171,6 +179,8 @@ csread windows/tray/Tray.Core/Cli/ResultEnvelope.cs doneFields doneLine
 csread windows/tray/Tray.Core/Approvals/ApprovalModels.cs approvalsList approval
 csread windows/tray/Tray.Core/Cli/CommandCatalogue.cs commands
 csread windows/tray/Tray.Core/Activity/ActivityModels.cs leaseList history opList stats runPlan runResult
+csread windows/tray/Tray.Core/Setup/InstallModels.cs planLine stepLine progressLine doneLine
+csread windows/tray/Tray.Core/Cli/CliClient.cs doneLine
 csread windows/tray/Tray.Core/Tidy/TidyModels.cs benchGcPlan benchRetirePlan orphanDatabases
 csread windows/tray/Tray.Core/Sites/SiteModels.cs siteBackups siteBackup siteDropPlan siteDropResult
 csread windows/tray/Tray.Core/Sites/SiteMoveModels.cs siteMovePlan
@@ -200,26 +210,16 @@ swiftread macos/BenchBar/CLI/CLIClient+Share.swift stepLine repairStepLine progr
 # cache around where.state_dir; shrink: the wrapper's output key around logs; tool_call: the tool arguments; run_tool: the result it passes through as structuredContent; the two default refusals: the tool arguments and default_site of site list)
 mcpreaders lib/frappe-local/mcp.py stream_plan stream_done keep_generated_password known_bench_paths labs_enabled service_missing progress_relay relay add_argv remember_plan | state_dir shrink recall_plan tool_call dispatch run_tool site_drop_default_refusal pull_default_refusal
 
-# Models that read the CLI's JSON and are not checked yet, and why. A new model is mapped above or lands here with a reason.
+# Models that are not checked, and why: they read no document of the CLI, or have no field of their own. A new model is mapped above or lands here with such a reason.
 #   skip FILE STRUCT reason       one Codable struct of a mapped Swift file
 #   skipfile FILE reason          every model of a file
-skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileValues an inline object of profileShow: values
-skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileDefaults an inline object of profileShow: defaults
-skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileDetail.App an inline object of profileShow: apps[]
-skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan.ValueChange an inline object of profileEdit: changes[]
-skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileEditPlan.App an inline object of profileEdit: apps[]
-skip macos/BenchBar/CLI/ProfileEditModels.swift ProfileRefresh.Change an inline object of profileRefresh: changes[]
 skip macos/BenchBar/CLI/Models.swift Skipped not a document: moves a list reader past a bad entry
 skip macos/BenchBar/CLI/Models.swift SchemaProbe reads schema_version only
-skipfile windows/tray/Tray.Core/Cli/CliClient.cs runs the commands; its few keys are the envelope of the CliModels.cs row
 skipfile windows/tray/Tray.Core/CustomRunner.cs the tray's own settings, not CLI output
 skipfile windows/tray/Tray.Core/Report/BugReport.cs the Windows shim's report-windows document, not the CLI
-skipfile windows/tray/Tray.Core/Setup/InstallModels.cs the Windows shim's setup stream, not the CLI
 skipfile windows/tray/Tray.Core/Setup/SetupModels.cs the Windows shim's setup documents
-skipfile windows/tray/Tray.Core/Setup/SetupService.cs the Windows shim's setup documents
-skipfile windows/tray/Tray.Core/Setup/StepText.cs the Windows shim's step ids
+skipfile windows/tray/Tray.Core/Setup/SetupService.cs the Windows shim's adopt-distro document; the CLI's streams it starts are read by InstallModels.cs, mapped above
+skipfile windows/tray/Tray.Core/Setup/StepText.cs the words of a setup step of the Windows shim, out of its detail text
 skipfile windows/tray/Tray.Core/TrayConfig.cs the tray's own settings, not CLI output
 skipfile windows/tray/Tray.Core/Update/SelfUpdate.cs the shim's self-update document
 skip macos/BenchBar/CLI/CommandCatalog.swift CommandCatalog.Command built from Entry, which is mapped above: it decodes nothing itself
-skip macos/BenchBar/CLI/Models.swift RedisServices status.redis is inline in the status definition, with no definition of its own
-skip macos/BenchBar/CLI/Models.swift RedisServices.Server status.redis is inline in the status definition, with no definition of its own

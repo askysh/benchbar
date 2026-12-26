@@ -18,14 +18,14 @@ nonisolated extension ProfileInfo {
 
 /// The keys of a profile an edit can set, as text; "" for a key the file does not set.
 nonisolated struct ProfileValues: Codable, Sendable, Equatable {
-    var base = ""
-    var description = ""
-    var site = ""
-    var scheduler = ""
-    var frappeBranch = ""
-    var erpnextBranch = ""
-    var node = ""
-    var python = ""
+    var base: String = ""
+    var description: String = ""
+    var site: String = ""
+    var scheduler: String = ""
+    var frappeBranch: String = ""
+    var erpnextBranch: String = ""
+    var node: String = ""
+    var python: String = ""
 
     enum CodingKeys: String, CodingKey {
         case base, description, site, scheduler, node, python
