@@ -28,7 +28,7 @@
 
 BenchBar runs a [bench](docs/glossary.md#bench) natively, with Python, Node, MariaDB and Redis from
 Homebrew and no Docker or VM in between, so file watching, `bench build`
-and a debugger run at the Mac's full speed and the setup matches what
+and a debugger run directly on the host and the setup matches what
 most Frappe developers run on Linux. Each bench (the folder that holds
 a Frappe installation and its sites) runs as a launchd agent, the macOS
 way of running a program in the background: it keeps running after you close Terminal, comes back after a reboot when it
@@ -165,6 +165,8 @@ at hand: it lists every check with what it looks at and how it is fixed.
 [Teams](https://benchbar.akashmishra.com/guides/teams/) covers team
 profiles, the lockfile and pulling a copy of production. Every command
 has a reference page, and the JSON the app reads is a documented API.
+For how the CLI, native apps, Go shim and MCP server fit together, read
+[How BenchBar works](https://benchbar.akashmishra.com/concepts/architecture/).
 The same pages are plain markdown in [docs/](docs/), so they read fine on
 GitHub too, and `benchbar docs` opens them from the terminal.
 

@@ -88,6 +88,13 @@ this release. The package code is landing in parts and CI builds it, but
 nobody submits it. Until a signed route exists, Smart App Control users
 run the command line inside WSL.
 
+**From Bash to Go.** After 0.9.1 the CLI core starts to move from
+Bash 3.2 to Go, one command or library at a time. Commands, flags, exit
+codes and the JSON stay the same, and a part that has not moved keeps
+getting fixes. `maintainers/DECISIONS.md` has the measured comparison
+with Rust, Swift, Bun, Node and Python, what moves first, and the plan
+for `mcp.py`.
+
 **1.0.** A stable JSON API and runner format, an official Homebrew cask,
 full doctor coverage for v15 and v16. Vouch
 ([github.com/mitchellh/vouch](https://github.com/mitchellh/vouch)) when
@@ -116,9 +123,10 @@ Not scheduled, kept because they came up more than once.
 
 - **Docker or VMs.** A bench runs natively: Python, Node, MariaDB and
   Redis from Homebrew, the processes under launchd. File watching,
-  `bench build` and debugging are faster than through a VM, there is no
-  Docker Desktop license or memory overhead, and the setup matches what
-  most Frappe developers run on Linux.
+  `bench build` and debugging run directly on the host without a VM
+  layer, there is no Docker Desktop license or VM overhead, and the setup
+  matches what most Frappe developers run on Linux. (No speed claim is
+  made until the native-versus-container benchmark listed above runs.)
 - **The Mac App Store.** App Store apps run in the App Sandbox, and a
   sandboxed app cannot run the CLI, start launchd agents or read a bench
   in your home folder. BenchBar ships as a signed, notarized download and

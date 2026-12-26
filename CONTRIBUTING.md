@@ -8,6 +8,25 @@ By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 Security problems go through a private report, never a public issue: see
 [SECURITY.md](SECURITY.md).
 
+## Quick fix in 3 steps
+
+Making a small bug fix or a docs edit? You do not need to read the whole
+checklist first:
+
+1. **Branch from `next-release`** (a docs fix that cannot wait for a
+   release may target `main`).
+2. **Run the checks for what you changed:**
+   - CLI: `tests/affected.sh` (or `tests/run-tests.sh test-NAME`)
+   - Docs: `tests/run-tests.sh test-docs` (and `cd site && bun install && bun run build && bun run linkcheck` if you changed layout or links)
+   - App or shim: `scripts/macos-build.sh --test`, or `(cd windows/shim && go test ./...)`
+3. **Open a pull request** with a plain imperative title (no em or en
+   dashes, no tool `Co-Authored-By` trailers) and a one line AI
+   disclosure. A maintainer will help with any missing checklist item
+   (fragments, generated tables, or `DECISIONS.md` notes) during review.
+
+The rest of this page is the full reference for larger changes and for
+what CI checks.
+
 ## Before you start
 
 - **A bug on macOS or Linux:** open an issue with the bug form and attach
