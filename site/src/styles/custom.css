@@ -1,71 +1,70 @@
-/* BenchBar docs theme, after akashmishra.com (personal-site app/globals.css):
-   warm cream and near black, one brown accent, the system font stack with
-   a serif for section headings, hairlines instead of boxes. Starlight's own
-   variables carry the palette, so every component (search, asides, code)
-   follows it. */
+/* BenchBar docs theme, the same as the front page (src/pages/index.astro):
+   the app's own look, the system font, macOS greys and the blue of the app
+   icon as the one accent. Starlight's own variables carry the palette, so
+   every component (search, asides, code) follows it. Light unless the reader
+   chose dark (src/components/ThemeProvider.astro). */
 
 :root {
-  --sl-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --sl-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --sl-font-mono: ui-monospace, 'SF Mono', Menlo, Monaco, 'Cascadia Mono', Consolas, monospace;
-  --bb-font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Times New Roman', serif;
-  --sl-text-h1: 1.75rem;
-  --sl-text-h2: 1.625rem;
-  --sl-text-h3: 1.25rem;
+  --bb-font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --sl-text-h1: 2rem;
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.1875rem;
   --sl-text-h4: 1.0625rem;
   --sl-text-body: 1rem;
-  --sl-line-height: 1.7;
+  --sl-line-height: 1.65;
   --sl-line-height-headings: 1.25;
-  --sl-content-width: 42rem;
-  --bb-radius: 6px;
+  --sl-content-width: 44rem;
+  --bb-radius: 8px;
 
-  /* dark: the personal site's near black and parchment */
-  --bb-bg: #0d0c0a;
-  --bb-fg: #ece7db;
-  --bb-muted: #a7a095;
-  --bb-border: rgba(236, 231, 219, 0.1);
-  --bb-accent: #d4b483;
-  --bb-code-bg: rgba(236, 231, 219, 0.06);
+  /* dark */
+  --bb-bg: #0b0b0c;
+  --bb-fg: #f5f5f7;
+  --bb-muted: #a1a1a6;
+  --bb-border: rgba(255, 255, 255, 0.1);
+  --bb-accent: #4aa3ff;
+  --bb-code-bg: rgba(255, 255, 255, 0.07);
 
-  --sl-color-accent-low: #3b2f1d;
+  --sl-color-accent-low: #0f2a4d;
   --sl-color-accent: var(--bb-accent);
-  --sl-color-accent-high: #ecdcbf;
+  --sl-color-accent-high: #b9dcff;
   --sl-color-white: var(--bb-fg);
-  --sl-color-gray-1: #ddd7ca;
-  --sl-color-gray-2: #c4bdb0;
+  --sl-color-gray-1: #e8e8ed;
+  --sl-color-gray-2: #c7c7cc;
   --sl-color-gray-3: var(--bb-muted);
-  --sl-color-gray-4: #6f695f;
-  --sl-color-gray-5: #34312b;
-  --sl-color-gray-6: #1b1916;
+  --sl-color-gray-4: #6e6e73;
+  --sl-color-gray-5: #2c2c2e;
+  --sl-color-gray-6: #1c1c1e;
   --sl-color-black: var(--bb-bg);
   --sl-color-text: var(--bb-fg);
   --sl-color-text-accent: var(--bb-accent);
-  --sl-color-bg-nav: color-mix(in srgb, var(--bb-bg) 80%, transparent);
+  --sl-color-bg-nav: color-mix(in srgb, var(--bb-bg) 82%, transparent);
   --sl-color-bg-sidebar: var(--bb-bg);
   --sl-color-bg-inline-code: var(--bb-code-bg);
   --sl-color-hairline-light: var(--bb-border);
   --sl-color-hairline: var(--bb-border);
   --sl-color-hairline-shade: var(--bb-border);
-  --sl-color-backdrop-overlay: rgba(13, 12, 10, 0.6);
+  --sl-color-backdrop-overlay: rgba(0, 0, 0, 0.6);
 }
 
 :root[data-theme='light'] {
-  /* light: warm cream, as on akashmishra.com */
-  --bb-bg: #fbf7ee;
-  --bb-fg: #1c1a16;
-  --bb-muted: #6e665a;
-  --bb-border: rgba(28, 26, 22, 0.12);
-  --bb-accent: #8a5a24;
-  --bb-code-bg: rgba(28, 26, 22, 0.05);
+  --bb-bg: #ffffff;
+  --bb-fg: #1d1d1f;
+  --bb-muted: #515154;
+  --bb-border: rgba(0, 0, 0, 0.1);
+  --bb-accent: #0a6ad6;
+  --bb-code-bg: rgba(0, 0, 0, 0.05);
 
-  --sl-color-accent-low: #f1e4cd;
-  --sl-color-accent-high: #6b4419;
-  --sl-color-gray-1: #2a2721;
-  --sl-color-gray-2: #3f3a32;
-  --sl-color-gray-4: #9b9384;
-  --sl-color-gray-5: #ddd6c8;
-  --sl-color-gray-6: #f1ece2;
-  --sl-color-gray-7: #f4efe5;
-  --sl-color-backdrop-overlay: rgba(28, 26, 22, 0.25);
+  --sl-color-accent-low: #e3efff;
+  --sl-color-accent-high: #0a4d9e;
+  --sl-color-gray-1: #1d1d1f;
+  --sl-color-gray-2: #3a3a3c;
+  --sl-color-gray-4: #86868b;
+  --sl-color-gray-5: #d2d2d7;
+  --sl-color-gray-6: #f5f5f7;
+  --sl-color-gray-7: #fbfbfd;
+  --sl-color-backdrop-overlay: rgba(0, 0, 0, 0.25);
 }
 
 @media (min-width: 40rem) {
@@ -225,17 +224,15 @@ mobile-starlight-toc .dropdown {
   border-top-color: var(--bb-border);
 }
 
-/* ---- sidebar: spaced small caps labels (the "NOW" of the personal site),
-   muted links, the current page in the text colour, no boxes or rules */
+/* ---- sidebar: small bold group labels as in a macOS sidebar, muted
+   links, the current page in the text colour, no boxes or rules */
 .sidebar-pane {
   border-inline-end: 0;
 }
 .sidebar-content .group-label .large,
 .sidebar-content summary .large {
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--sl-color-gray-3);
 }
 .sidebar-content summary .caret {
@@ -265,10 +262,8 @@ mobile-starlight-toc .dropdown {
   border-inline-start: 0;
 }
 .right-sidebar-panel h2 {
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--sl-color-gray-3);
   margin-bottom: 0.75rem;
 }
@@ -285,19 +280,20 @@ starlight-toc a[aria-current='true'] {
   padding-top: 0.5rem;
 }
 .content-panel h1#_top {
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-family: var(--bb-font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
   line-height: 1.2;
 }
 
-/* ---- headings: section headings in the serif of the personal site's notes */
+/* ---- headings: the system's display face, bold and tight, as on the front page */
 .sl-markdown-content {
   line-height: 1.75;
 }
 .sl-markdown-content :is(h2, h3) {
-  font-family: var(--bb-font-serif);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-family: var(--bb-font-display);
+  font-weight: 650;
+  letter-spacing: -0.02em;
   line-height: 1.3;
 }
 .sl-markdown-content h2 {
@@ -318,7 +314,6 @@ starlight-toc a[aria-current='true'] {
   border-inline-start: 2px solid var(--sl-color-accent);
   padding-inline-start: 1.25rem;
   color: var(--sl-color-gray-3);
-  font-style: italic;
 }
 .sl-markdown-content hr {
   height: 1px;
@@ -385,7 +380,7 @@ starlight-toc a[aria-current='true'] {
   text-align: start;
 }
 
-/* ---- asides: a thin rule and a small label, like the personal site's
+/* ---- asides: a thin rule and a small label, like the old personal site's
    blockquote, tinted by kind instead of filled */
 .starlight-aside {
   border-inline-start-width: 2px;
@@ -395,10 +390,8 @@ starlight-toc a[aria-current='true'] {
   color: var(--sl-color-text);
 }
 .starlight-aside__title {
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .starlight-aside__icon {
   font-size: 1.15rem;
@@ -408,37 +401,35 @@ starlight-toc a[aria-current='true'] {
   --sl-color-asides-text-accent: var(--sl-color-accent);
 }
 .starlight-aside--tip {
-  --sl-color-asides-border: #9cb588;
-  --sl-color-asides-text-accent: #9cb588;
+  --sl-color-asides-border: #30d158;
+  --sl-color-asides-text-accent: #30d158;
 }
 .starlight-aside--caution {
-  --sl-color-asides-border: #e0b060;
-  --sl-color-asides-text-accent: #e0b060;
+  --sl-color-asides-border: #ff9f0a;
+  --sl-color-asides-text-accent: #ff9f0a;
 }
 .starlight-aside--danger {
-  --sl-color-asides-border: #e08a76;
-  --sl-color-asides-text-accent: #e08a76;
+  --sl-color-asides-border: #ff6961;
+  --sl-color-asides-text-accent: #ff6961;
 }
 :root[data-theme='light'] .starlight-aside--tip {
-  --sl-color-asides-border: #5f7a4a;
-  --sl-color-asides-text-accent: #5f7a4a;
+  --sl-color-asides-border: #248a3d;
+  --sl-color-asides-text-accent: #248a3d;
 }
 :root[data-theme='light'] .starlight-aside--caution {
-  --sl-color-asides-border: #a26a12;
-  --sl-color-asides-text-accent: #a26a12;
+  --sl-color-asides-border: #b25000;
+  --sl-color-asides-text-accent: #b25000;
 }
 :root[data-theme='light'] .starlight-aside--danger {
-  --sl-color-asides-border: #a3402f;
-  --sl-color-asides-text-accent: #a3402f;
+  --sl-color-asides-border: #d70015;
+  --sl-color-asides-text-accent: #d70015;
 }
 
-/* ---- badges: the outlined small caps tag of the personal site's projects */
+/* ---- badges: a small outlined pill */
 .sl-badge {
   border-radius: 999px;
   background: transparent;
   font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 /* ---- tabs: a hairline under the list, the current tab in the text colour */
@@ -489,89 +480,3 @@ starlight-tabs [role='tab'][aria-selected='true'] {
   transition: color 0.15s ease;
 }
 
-/* ---- the home page: one calm column like akashmishra.com, the app icon
-   small above the title, sections opened by a spaced label after a
-   gradient divider */
-:root[data-has-hero] {
-  --sl-content-width: 38rem;
-}
-.hero {
-  grid-template-columns: 100%;
-  gap: 1.5rem;
-  padding-block: clamp(2rem, 6vw, 3.5rem) 0.5rem;
-}
-.hero > img {
-  order: 0;
-  width: 3.5rem;
-  margin-inline: 0;
-  border-radius: 0.8rem;
-}
-.hero .stack {
-  text-align: start;
-  gap: 1.75rem;
-}
-.hero .copy {
-  align-items: flex-start;
-  gap: 1.25rem;
-}
-.hero .copy > * {
-  max-width: none;
-}
-.hero h1 {
-  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.25rem);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-}
-.hero .tagline {
-  font-size: var(--sl-text-body);
-  line-height: 1.7;
-  color: var(--sl-color-gray-3);
-}
-.hero .actions {
-  justify-content: flex-start;
-  align-items: center;
-  gap: 0.75rem 1.75rem;
-}
-.hero .sl-link-button {
-  border: 0;
-  border-radius: var(--bb-radius);
-  padding: 0;
-  background: transparent;
-  color: var(--sl-color-gray-3);
-  font-size: var(--sl-text-sm);
-  font-weight: 400;
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-.hero .sl-link-button:hover {
-  color: var(--sl-color-accent);
-}
-.hero .sl-link-button.primary {
-  padding: 0.55rem 1rem;
-  background: var(--sl-color-white);
-  color: var(--sl-color-black);
-  font-weight: 500;
-}
-.hero .sl-link-button.primary:hover {
-  background: color-mix(in srgb, var(--sl-color-white) 85%, var(--sl-color-black));
-  color: var(--sl-color-black);
-}
-[data-has-hero] .sl-markdown-content h2 {
-  margin-top: 3rem;
-  padding-top: 2.5rem;
-  background: linear-gradient(
-      90deg,
-      transparent 20%,
-      color-mix(in srgb, var(--sl-color-accent) 15%, transparent) 50%,
-      transparent 80%
-    ),
-    linear-gradient(90deg, transparent, var(--bb-border) 30%, var(--bb-border) 70%, transparent);
-  background-size: 100% 1px;
-  background-repeat: no-repeat;
-  font-family: var(--sl-font);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--sl-color-gray-3);
-}

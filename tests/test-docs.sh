@@ -107,6 +107,7 @@ while IFS= read -r f; do
   rel="${f#"$ROOT"/docs/}"
   [[ "$rel" == "README.md" ]] && continue
   slug="$(printf '%s' "${rel%.md}" | tr '[:upper:]' '[:lower:]')"
+  [[ "$slug" == "index" ]] && slug="introduction" # docs/index.md is /introduction/ (site/src/content.config.ts)
   grep -q "slug: '${slug}'" "$CONFIG" || fail "docs/${rel} is not in the sidebar: add slug '${slug}' to site/astro.config.mjs"
 done < <(find "$ROOT/docs" -name '*.md')
 

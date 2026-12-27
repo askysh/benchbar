@@ -15,7 +15,12 @@
 # the check pending forever (maintainers/DECISIONS.md, "0.5.5: docs site").
 #
 # A push to main that changed the docs builds again and deploys to GitHub
-# Pages. This is the official Astro Pages workflow with its steps spelled
+# Pages. Publishing a release builds main again and deploys it too: the front
+# page's download buttons name the files of the latest published release
+# (site/src/release.mjs), and a release is a draft, with files that answer
+# 404, until it is published. A pre-release does not deploy. The deploy of a
+# release runs on its tag, so the github-pages environment must allow the
+# tags v* next to main. This is the official Astro Pages workflow with its steps spelled
 # out, so the install can be "bun install --frozen-lockfile" and the link
 # check can run before anything is uploaded.
 #
@@ -29,6 +34,8 @@ on:
     branches: [next-release, main]
   push:
     branches: [main]
+  release:
+    types: [published]
   schedule:
     # Mondays, off the hour
     - cron: "23 4 * * 1"
@@ -51,13 +58,15 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      docs: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.docs == 'true' }}
+      docs: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'release' && !github.event.release.prerelease) || steps.filter.outputs.docs == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
+        # a release has no change set to filter: it always builds (a pre-release never does)
+        if: github.event_name != 'release'
         with:
           filters: |
             docs:
@@ -86,8 +95,11 @@ jobs:
         working-directory: site
     steps:
       # the whole history: "Last updated" on each page comes from git log
+      # a release builds main, not its tag: a docs fix merged to main after
+      # the tag stays on the site
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event_name == 'release' && 'main' || '' }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -104,16 +116,20 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
 
+      # GITHUB_TOKEN only lifts the API's rate limit for the release lookup;
+      # BENCHBAR_RELEASE_TAG pins the release that was just published
       - name: Build
         env:
           ASTRO_TELEMETRY_DISABLED: '1'
+          GITHUB_TOKEN: ${{ github.token }}
+          BENCHBAR_RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: bun run build
 
       - name: Link check
         run: bun run linkcheck
 
       - name: Upload the site
-        if: github.event_name != 'pull_request' && github.event_name != 'schedule' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.event_name != 'schedule' && (github.ref == 'refs/heads/main' || github.event_name == 'release')
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site/dist
@@ -121,7 +137,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
-    if: github.event_name != 'pull_request' && github.event_name != 'schedule' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.event_name != 'schedule' && (github.ref == 'refs/heads/main' || github.event_name == 'release')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -68,12 +68,16 @@ def pages(root):
             full = os.path.join(base, name)
             rel = os.path.relpath(full, docs).replace(os.sep, "/")[:-3].lower()
             if rel == "index":
-                url = "/"
+                url = "/introduction/"  # "/" is the product page, site/src/pages/index.astro
             elif rel.endswith("/index"):
                 url = "/" + rel[: -len("index")]
             else:
                 url = "/" + rel + "/"
             out[url] = full
+            if rel == "index":
+                # the front page forwards an anchor it has not got to /introduction/, so an
+                # old address like /#requirements still lands on its heading
+                out["/"] = full
     for name, url in (("ROADMAP.md", "/roadmap/"), ("CONTRIBUTING.md", "/contributing/")):
         if os.path.exists(os.path.join(root, name)):
             out[url] = os.path.join(root, name)

@@ -6,6 +6,8 @@ import { docsSchema } from '@astrojs/starlight/schema';
 // contributors edit them, plus ROADMAP.md and CONTRIBUTING.md, which
 // scripts/prepare.mjs copies from the repo root into .generated/.
 // docs/README.md explains how to run this site and is not a page.
+// docs/index.md is the Introduction at /introduction/: the front page at /
+// is src/pages/index.astro, the product page with the downloads.
 export const collections = {
   docs: defineCollection({
     loader: glob({
@@ -16,7 +18,8 @@ export const collections = {
           .replace(/^docs\//, '')
           .replace(/^site\/\.generated\//, '')
           .replace(/\.md$/, '')
-          .toLowerCase(),
+          .toLowerCase()
+          .replace(/^index$/, 'introduction'),
     }),
     schema: docsSchema(),
   }),
