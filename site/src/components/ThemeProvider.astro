@@ -1,0 +1,14 @@
+---
+// Replaces Starlight's ThemeProvider: the docs are light unless the reader
+// chose dark with the toggle (stored under Starlight's own key), the same
+// rule as the front page (src/pages/index.astro). Inline, so the theme is
+// set before the first paint.
+---
+
+<script is:inline>
+  (() => {
+    let theme = '';
+    try { theme = localStorage.getItem('starlight-theme') || ''; } catch {}
+    document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+  })();
+</script>

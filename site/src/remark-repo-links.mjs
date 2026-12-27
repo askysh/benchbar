@@ -3,6 +3,7 @@
 // site links at build time, so the same markdown works in both places.
 //
 //   install.md, ../install.md#flags   -> /install/, /install/#flags
+//   index.md#requirements             -> /introduction/#requirements
 //   ../ROADMAP.md, ../CONTRIBUTING.md -> /roadmap/, /contributing/
 //   any other repo file or folder     -> its page on GitHub (main)
 import { existsSync, statSync } from 'node:fs';
@@ -22,7 +23,7 @@ function visit(node, fn) {
 
 function slugFor(docPath) {
   const id = relative(docs, docPath).split(sep).join('/').replace(/\.md$/, '').toLowerCase();
-  if (id === 'index') return '/';
+  if (id === 'index') return '/introduction/'; // the front page is the product page
   return `/${id.replace(/\/index$/, '')}/`;
 }
 

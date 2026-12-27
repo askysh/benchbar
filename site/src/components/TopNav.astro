@@ -1,12 +1,14 @@
 ---
-// The top bar's links: the changelog (GitHub releases), then the social
-// icons Starlight renders by default (GitHub). Plain muted text, as in the
+// The top bar's links: the changelog (GitHub releases), the social icons
+// Starlight renders by default (GitHub), then Download, which opens the
+// downloads on the front page. Plain muted text, as in the
 // top nav of akashmishra.com.
 import Default from '@astrojs/starlight/components/SocialIcons.astro';
 ---
 
 <a class="top-link" href="https://github.com/askysh/benchbar/releases">Changelog</a>
 <Default />
+<a class="top-download" href="/#download">Download</a>
 
 <style>
   .top-link {
@@ -18,5 +20,25 @@ import Default from '@astrojs/starlight/components/SocialIcons.astro';
   }
   .top-link:hover {
     color: var(--sl-color-white);
+  }
+  /* the way back to the downloads on the front page, the blue pill of the front page */
+  .top-download {
+    display: inline-flex;
+    align-items: center;
+    height: 2rem;
+    padding: 0 0.9rem;
+    border-radius: 999px;
+    background: var(--sl-color-accent);
+    color: #fff;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  :global(:root[data-theme='dark']) .top-download {
+    background: #1a7cf0;
+  }
+  .top-download:hover {
+    filter: brightness(0.94);
   }
 </style>

@@ -39,6 +39,7 @@ export default defineConfig({
       components: {
         SocialIcons: './src/components/TopNav.astro',
         ThemeSelect: './src/components/ThemeToggle.astro',
+        ThemeProvider: './src/components/ThemeProvider.astro',
         Footer: './src/components/Footer.astro',
       },
       // code blocks take the page's surface colours (src/styles/custom.css);
@@ -80,7 +81,7 @@ export default defineConfig({
         {
           label: 'Start',
           items: [
-            { label: 'Introduction', slug: 'index' },
+            { label: 'Introduction', slug: 'introduction' },
             { label: "What's new", slug: 'whats-new' },
             { label: 'Features', slug: 'features' },
             { label: 'Install', slug: 'install' },
