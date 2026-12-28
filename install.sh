@@ -650,7 +650,7 @@ verify_provenance() {
     info "$byhand"
     return 0
   fi
-  if before_attestations "$tag" && printf '%s' "$out" | grep -qiE 'no attestations? found|HTTP 404|not found'; then
+  if before_attestations "$tag" && grep -qiE 'no attestations? found|HTTP 404|not found' <<<"$out"; then
     info "${tag} is older than 0.9.0, the first release with build provenance: only the checksum was checked, not where the file was built"
     return 0
   fi

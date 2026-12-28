@@ -117,7 +117,7 @@ done
 [[ "${#missing[@]}" == "0" ]] || die "missing settings: ${missing[*]}" "see maintainers/releasing.md, Secrets"
 [[ -z "${NOTARY_KEY_PATH:-}" || -f "$NOTARY_KEY_PATH" ]] || die "no API key at $NOTARY_KEY_PATH"
 [[ -z "${SPARKLE_ED_KEY_PATH:-}" || -f "$SPARKLE_ED_KEY_PATH" ]] || die "no Sparkle key at $SPARKLE_ED_KEY_PATH"
-security find-identity -v -p codesigning | grep -qF "$BENCHBAR_SIGN_IDENTITY" \
+grep -qF "$BENCHBAR_SIGN_IDENTITY" <<<"$(security find-identity -v -p codesigning)" \
   || die "signing identity not in the keychain: $BENCHBAR_SIGN_IDENTITY" "import the Developer ID .p12 (maintainers/releasing.md)"
 ok "settings and signing identity present"
 

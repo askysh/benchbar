@@ -214,7 +214,7 @@ prepare_macos() {
     printf 'the image has the formula %s: removing it\n' "$p"
     brew uninstall --ignore-dependencies "$p"
   done
-  ! brew list --formula -1 2>/dev/null | grep -qE '^node(@[0-9]+)?$' || die "a Homebrew node is still installed"
+  ! grep -qE '^node(@[0-9]+)?$' <<<"$(brew list --formula -1 2>/dev/null)" || die "a Homebrew node is still installed"
   ok "no Homebrew node, as on a new Mac"
   sw_vers
   brew --version | head -n 1
