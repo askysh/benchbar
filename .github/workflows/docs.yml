@@ -2,29 +2,35 @@
 # site/, built from the markdown in docs/ (plus ROADMAP.md and
 # CONTRIBUTING.md at the root) with Bun.
 #
-# The site describes the last release, so it is built and deployed from main
-# only (maintainers/DECISIONS.md, "Docs process"). Work lands on next-release, and
-# a feature's pages go live with the release that has the feature.
+# The site is built and deployed from next-release, so a docs or site change
+# is live once it is merged, without a release (maintainers/DECISIONS.md,
+# "Front page"). main still moves only at a release. The front page's
+# download buttons name the files of the latest published release
+# (site/src/release.mjs), never of next-release, and its "Coming next"
+# section lists the changelog fragments that wait for the next release
+# (site/src/upcoming.mjs).
 #
 # Every pull request to next-release (or main) gets a "Docs build" check: the
 # docs test (the generated reference tables against the code), the build and a
 # link check over the built site, so a broken page or link shows in the pull
-# request and not after the release. A small "changes" job skips the build
+# request and not after the merge. A small "changes" job skips the build
 # when nothing that feeds the docs changed: a skipped job counts as a pass
 # for a required check, where a workflow filtered out by "paths" would leave
 # the check pending forever (maintainers/DECISIONS.md, "0.5.5: docs site").
 #
-# A push to main that changed the docs builds again and deploys to GitHub
-# Pages. Publishing a release builds main again and deploys it too: the front
-# page's download buttons name the files of the latest published release
-# (site/src/release.mjs), and a release is a draft, with files that answer
-# 404, until it is published. A pre-release does not deploy. The deploy of a
-# release runs on its tag, so the github-pages environment must allow the
-# tags v* next to main. This is the official Astro Pages workflow with its steps spelled
-# out, so the install can be "bun install --frozen-lockfile" and the link
-# check can run before anything is uploaded.
+# A push to next-release that changed the docs builds again and deploys to
+# GitHub Pages. Publishing a release builds next-release again and deploys
+# it too: a release is a draft, with files that answer 404, until it is
+# published, so the buttons move to it only then, and its fragments are
+# folded by then, so "Coming next" empties. A pre-release does not deploy.
+# The github-pages environment must allow the branch next-release, and the
+# tags v* for the deploy of a release, which runs on its tag. This is the
+# official Astro Pages workflow with its steps spelled out, so the install
+# can be "bun install --frozen-lockfile" and the link check can run before
+# anything is uploaded.
 #
-# Once a week (a schedule runs on main) the "External links" job checks every
+# Once a week (a schedule runs on the default branch, main, and checks
+# out next-release) the "External links" job checks every
 # http(s) link of the built site, which the pull request check skips so that
 # somebody else's outage never blocks a pull request.
 name: Docs
@@ -33,7 +39,7 @@ on:
   pull_request:
     branches: [next-release, main]
   push:
-    branches: [main]
+    branches: [next-release]
   release:
     types: [published]
   schedule:
@@ -75,6 +81,9 @@ jobs:
               - 'site/**'
               - 'ROADMAP.md'
               - 'CONTRIBUTING.md'
+              # the front page's "Coming next"
+              - 'CHANGELOG.md'
+              - 'changelog.d/**'
               - '.github/workflows/docs.yml'
               # the sources of the generated reference tables
               - 'lib/frappe-local/commands.sh'
@@ -95,11 +104,11 @@ jobs:
         working-directory: site
     steps:
       # the whole history: "Last updated" on each page comes from git log
-      # a release builds main, not its tag: a docs fix merged to main after
+      # a release builds next-release, not its tag: a docs fix merged after
       # the tag stays on the site
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'release' && 'main' || '' }}
+          ref: ${{ github.event_name == 'release' && 'next-release' || '' }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -131,7 +140,7 @@ jobs:
         run: bun run linkcheck
 
       - name: Upload the site
-        if: github.event_name != 'pull_request' && github.event_name != 'schedule' && (github.ref == 'refs/heads/main' || github.event_name == 'release')
+        if: github.event_name != 'pull_request' && github.event_name != 'schedule' && (github.ref == 'refs/heads/next-release' || github.event_name == 'release')
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site/dist
@@ -139,7 +148,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
-    if: github.event_name != 'pull_request' && github.event_name != 'schedule' && (github.ref == 'refs/heads/main' || github.event_name == 'release')
+    if: github.event_name != 'pull_request' && github.event_name != 'schedule' && (github.ref == 'refs/heads/next-release' || github.event_name == 'release')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -156,14 +165,15 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
-  # Weekly, on main: the external links. A failure here is a notice to fix a
-  # link, never a block on a pull request.
+  # Weekly: the external links of next-release, the branch the site is
+  # built from. A failure here is a notice to fix a link, never a block on a
+  # pull request.
   external-links:
     name: External links
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # its own group: a slow weekly check must not hold up a deploy of main
+    # its own group: a slow weekly check must not hold up a deploy
     concurrency:
       group: docs-external-links
       cancel-in-progress: true
@@ -173,7 +183,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: next-release
           fetch-depth: 0
           persist-credentials: false
 

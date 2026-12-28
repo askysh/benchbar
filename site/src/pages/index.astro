@@ -7,8 +7,12 @@
 // The download links name the files of the latest published release, read
 // at build time (src/release.mjs). The docs workflow builds again when a
 // release is published, so the links follow every release.
+//
+// The site is built from next-release, and "Coming next" lists what the
+// next release brings, from the changelog fragments (src/upcoming.mjs).
 import { Image } from 'astro:assets';
 import { latestRelease } from '../release.mjs';
+import { upcoming } from '../upcoming.mjs';
 import icon from '../../../docs/images/app-icon.png';
 import windowOverview from '../../../docs/images/window-overview.png';
 import windowHealth from '../../../docs/images/window-health.png';
@@ -20,6 +24,9 @@ import windowsWindow from '../../../docs/images/windows-window.png';
 const site = 'https://benchbar.akashmishra.com';
 const repo = 'https://github.com/askysh/benchbar';
 const release = await latestRelease();
+const next = upcoming();
+const NEXT_SHOWN = 4;
+const pending = `${repo}/tree/next-release/changelog.d`;
 const link = (key) => release.files[key]?.url ?? release.page;
 const dl = {
   mac: link('dmg'),
@@ -351,6 +358,38 @@ const docs = [
           <Image src={windowsWindow} widths={[500, 986]} sizes="(max-width: 900px) 92vw, 520px" alt="The BenchBar window on Windows: a running bench with its address, sites, folder and log" loading="lazy" />
         </div>
       </section>
+
+      {
+        next.length > 0 && (
+          <section class="next wrap" id="next" aria-labelledby="next-title">
+            <p class="kicker">Not released yet</p>
+            <h2 id="next-title" class="section-title">Coming next</h2>
+            <p class="next-lede">
+              Merged and waiting for the release after {release.version ?? 'the latest one'}. The downloads above are the
+              released version.
+            </p>
+            <div class="next-grid">
+              {
+                next.map((s) => (
+                  <div class="next-group">
+                    <h3>{s.name}</h3>
+                    <ul>
+                      {s.items.slice(0, NEXT_SHOWN).map((html) => (
+                        <li set:html={html} />
+                      ))}
+                    </ul>
+                    {s.items.length > NEXT_SHOWN && (
+                      <a class="more" href={pending}>
+                        {s.items.length - NEXT_SHOWN} more →
+                      </a>
+                    )}
+                  </div>
+                ))
+              }
+            </div>
+          </section>
+        )
+      }
 
       <section class="docs wrap" aria-labelledby="docs-title">
         <h2 id="docs-title" class="section-title">Read the docs</h2>
@@ -723,6 +762,14 @@ const docs = [
   .windows-shot img { border-radius: 10px; box-shadow: var(--shadow); }
 
   /* docs */
+  .next { padding: 72px 0; border-top: 1px solid var(--line); }
+  .next-lede { color: var(--text); margin: 0 0 32px; max-width: 640px; }
+  .next-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px 48px; }
+  .next-group h3 { font-family: var(--display); font-size: 17px; font-weight: 600; margin: 0 0 10px; color: var(--fg); }
+  .next-group ul { margin: 0; padding-left: 18px; color: var(--text); font-size: 15px; line-height: 1.5; }
+  .next-group li + li { margin-top: 8px; }
+  .next-group a { color: var(--accent); text-decoration: none; }
+  .next-group .more { display: inline-block; margin-top: 10px; font-size: 15px; }
   .docs { padding: 72px 0; border-top: 1px solid var(--line); }
   .docs-lede { color: var(--text); margin: 0 0 32px; }
   .docs-lede a { color: var(--accent); text-decoration: none; }

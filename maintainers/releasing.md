@@ -26,7 +26,8 @@ and that job has no access to the secrets (see "Who can reach the keys").
 
 Work lands on `next-release`: every pull request targets it. `main` moves
 only when a release is cut, so it always holds the last release, and so do
-the one line installers and the docs site, which read from `main`. A push
+the one line installers, which read from `main`. The docs site is built from
+`next-release` (see [The docs site](#the-docs-site)). A push
 to `main` with a new version tags it and starts the release builds
 (`auto-tag.yml`).
 
@@ -38,11 +39,10 @@ then holds the very commits that were reviewed and run by CI on
 `main` and `next-release` are the same commit afterwards, so nothing has to
 be merged back. A fast forward needs `main` to be an ancestor of
 `next-release`. The one exception to "only a release moves `main`" is a
-docs only pull request, which may target `main` so that it goes live on the
-site at once (see [The docs site](#the-docs-site)), or one that changes only
-the table of built in profiles (see [Fixing a profile without a
-release](#fixing-a-profile-without-a-release)): the next release first
-brings those commits into `next-release` with one merge commit (step 6 of
+pull request that changes only the table of built in profiles (see [Fixing
+a profile without a release](#fixing-a-profile-without-a-release)): the
+next release first brings those commits into `next-release` with one merge
+commit (step 6 of
 [Cutting a release](#cutting-a-release)). A commit on `main` that changes
 anything else makes the release refuse.
 
@@ -64,23 +64,27 @@ today, and the release relies on them:
 ## The docs site
 
 The site (<https://benchbar.akashmishra.com>) is built and deployed from
-`main` only (`docs.yml`), so it describes the last release and never a
-feature that has not shipped. A feature's pages are written on
-`next-release`, in the pull request of the feature, and go live with the
-release. Every pull request to `next-release` runs the docs test, the site
-build and the internal link check; the external links are checked once a
-week on `main` and a failure there means a link to fix, not a blocked
-pull request. A page's "Edit page" link opens the file on `next-release`.
+`next-release` (`docs.yml`), so a docs or site change is live as soon as its
+pull request is merged, without a release, and `main` keeps moving only at a
+release. A feature's pages are written in the pull request of the feature, so
+the site can describe a feature that is merged but not released. Two things
+keep that clear for a reader:
 
-A docs only fix does not have to wait for a release (a wrong command, a
-typo): a pull request that changes only docs (`docs/`, `site/`, `*.md`: the
-rule of `scripts/docs-only.sh`) may target `main`, and the site shows it as
-soon as it is merged. Everything else, and every pull request that also
-touches code, targets `next-release`. The squash commit on `main` is a commit
-`next-release` does not have, so the next release brings it in first, with one
-merge commit of `main` into `next-release` (step 6). That merge changes only
-docs, so CI runs no tests on it and the release gate walks back to the last
-commit that did.
+- the download buttons name the files of the latest published release
+  (`site/src/release.mjs`), never a draft, a pre-release or `next-release`;
+- the front page's "Coming next" lists what waits for the next release, read
+  from the fragments in `changelog.d/` at build time (`site/src/upcoming.mjs`,
+  without "For contributors"). The release folds them into `CHANGELOG.md`,
+  so the list is empty right after a release.
+
+Publishing a release builds `next-release` again and deploys it, so the
+buttons move to the new version only once its files are public. The
+`github-pages` environment allows the branch `next-release` and the tags `v*`
+(the deploy of a release runs on its tag). Every pull request to
+`next-release` runs the docs test, the site build and the internal link
+check; the external links are checked once a week and a failure there means a
+link to fix, not a blocked pull request. A page's "Edit page" link opens the
+file on `next-release`.
 
 ## Fixing a profile without a release
 
@@ -203,10 +207,11 @@ On `next-release`, then into `main`:
    Then it asks, and pushes with `git push origin <sha>:refs/heads/main`
    (`--yes` skips the question).
 
-   **When `main` is ahead (docs and profile data fixes).** A docs only pull
-   request may target `main` (see [The docs site](#the-docs-site)), and so may
-   one that changes only the table of built in profiles ([Fixing a profile
-   without a release](#fixing-a-profile-without-a-release)), so `main` can have
+   **When `main` is ahead (docs and profile data fixes).** A pull request
+   that changes only the table of built in profiles may target `main`
+   ([Fixing a profile without a release](#fixing-a-profile-without-a-release)),
+   and docs only fixes went to `main` before the site moved to `next-release`,
+   so `main` can have
    commits that `next-release` has not, and then it is not an ancestor. The
    script lists them. When every one changes only docs or that table
    (`scripts/docs-only.sh --or-profile-data`), it offers a sync: it makes one real merge
