@@ -188,7 +188,7 @@ assert [a["name"] for a in s["apps"]] == ["frappe", "erpnext"] and s["apps_match
     assert_eq "" "$OUT" "(no plan, no token, without ${part})"
     run_json site snapshots acme.localhost --json --bench-dir "$BENCH"
     assert_eq "False" "$(printf '%s' "$OUT" | jget - 'any(x["id"] == "20260930_000002-cut" and x["complete"] for x in d["snapshots"])')" "(listed incomplete without ${part})"
-    rm -f "$d"/*; rmdir "$d"
+    rm -f "${d:?}"/*; rmdir "$d"
   done
   # the cut short run of the review: the dump and the public files, nothing else
   d="$SNAPS/20260930_000003-half"; mkdir -p "$d"
@@ -502,7 +502,7 @@ assert d["verify"]["default_site"] == "macdev", d["verify"]
   run_fm site snapshots acme.localhost --bench-dir "$BENCH"
   assert_contains "$OUT" ".incomplete-20260930_010101-killed"; assert_contains "$OUT" "private/backups"
   assert_eq "$m" "$(snap_count)" "(a leftover is no snapshot)"
-  rm -f "$LEFT"/*
+  rm -f "${LEFT:?}"/*
   rmdir "$LEFT"
   run_json site snapshots acme.localhost --json --bench-dir "$BENCH"
   assert_eq "0" "$(printf '%s' "$OUT" | jget - 'len(d["leftovers"])')" "(none left)"
