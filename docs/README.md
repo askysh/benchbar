@@ -25,12 +25,14 @@ linkcheck:external` runs the same check by hand).
 
 ## What the site shows
 
-The site is built and deployed from `main` only, so it describes the last
-release and never a feature that has not shipped. You write docs on
-`next-release`, in the pull request of the feature, and they go live with
-the release. Every pull request to `next-release` runs the docs test, the
-build and the link check. A page's "Edit page" link opens the file on
-`next-release`.
+The site is built and deployed from `next-release`, so a page goes live as
+soon as its pull request is merged. You write docs in the pull request of the
+feature. A page can therefore describe a feature that is merged but not yet
+released: the front page lists those under "Coming next", read from the
+changelog fragments in `changelog.d/`, and its downloads always offer the
+latest published release. Every pull request to `next-release` runs the docs
+test, the build and the link check. A page's "Edit page" link opens the file
+on `next-release`.
 
 ## Generated tables
 

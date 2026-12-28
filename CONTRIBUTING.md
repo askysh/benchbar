@@ -265,10 +265,9 @@ without a row counts as 10 seconds, so a new test needs no row to run.
   (`scripts/check-pr-text.sh`); the reviewer checks the rest of the
   title before merging.
 
-The pull request template asks for all of this as checkboxes. A docs only
-fix (a typo, a wrong sentence) may go to `main` instead of `next-release`
-when it cannot wait for a release; say so in the pull request. The site
-is built from `main` only, so it shows the last release
+The pull request template asks for all of this as checkboxes. A docs
+fix goes to `next-release` like everything else: the site is built from
+`next-release`, so it is live once it is merged
 ([maintainers/releasing.md](maintainers/releasing.md#the-docs-site)).
 
 ## Issues

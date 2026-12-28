@@ -1,0 +1,829 @@
+---
+// The front page: what BenchBar is, the download for the visitor's own
+// system, the app, and the way into the docs. Its own layout, not
+// Starlight's, in the docs' palette (src/styles/custom.css). The docs
+// Introduction (docs/index.md) is at /introduction/.
+//
+// The download links name the files of the latest published release, read
+// at build time (src/release.mjs). The docs workflow builds again when a
+// release is published, so the links follow every release.
+//
+// The site is built from next-release, and "Coming next" lists what the
+// next release brings, from the changelog fragments (src/upcoming.mjs).
+import { Image } from 'astro:assets';
+import { latestRelease } from '../release.mjs';
+import { upcoming } from '../upcoming.mjs';
+import icon from '../../../docs/images/app-icon.png';
+import windowOverview from '../../../docs/images/window-overview.png';
+import windowHealth from '../../../docs/images/window-health.png';
+import popoverLight from '../../../docs/images/popover-light.png';
+import popoverDark from '../../../docs/images/popover-dark.png';
+import wizardReview from '../../../docs/images/wizard-review.png';
+import windowsWindow from '../../../docs/images/windows-window.png';
+
+const site = 'https://benchbar.akashmishra.com';
+const repo = 'https://github.com/askysh/benchbar';
+const release = await latestRelease();
+const next = upcoming();
+const NEXT_SHOWN = 4;
+const pending = `${repo}/tree/next-release/changelog.d`;
+const link = (key) => release.files[key]?.url ?? release.page;
+const dl = {
+  mac: link('dmg'),
+  windows: link('windowsAmd64'),
+  windowsArm: link('windowsArm64'),
+  hasWindowsArm: Boolean(release.files.windowsArm64),
+};
+const versionLine = release.version
+  ? `Version ${release.version}${release.date ? `, ${new Date(`${release.date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''}`
+  : 'The latest release';
+
+const brew = 'brew install askysh/tap/benchbar askysh/tap/benchbar-app';
+const curl = "curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/askysh/benchbar/main/install.sh | bash";
+const irm = 'irm https://raw.githubusercontent.com/askysh/benchbar/main/install.ps1 | iex';
+
+const title = 'BenchBar: Frappe and ERPNext benches that run in the background';
+const description =
+  'BenchBar installs a local Frappe or ERPNext bench, keeps it running in the background and names the fix when it breaks. A menu bar app on the Mac, a tray on Windows, one CLI on macOS, Linux and WSL. Free and open source.';
+
+const docs = [
+  { href: '/quick-start/', title: 'Quick start', text: 'Install a new bench or adopt the one you have, then start it.' },
+  { href: '/install/', title: 'Install', text: 'Homebrew, the one line installer, the DMG, and how to update or uninstall.' },
+  { href: '/app/', title: 'The menu bar app', text: 'The popover, the window, the wizard and every button.' },
+  { href: '/guides/doctor-and-repair/', title: 'Doctor and repair', text: 'Every check, what it means and the fix it names.' },
+  { href: '/guides/agents/', title: 'Coding agents and MCP', text: 'Let Claude Code, Codex or Cursor run your bench, with plans you approve.' },
+  { href: '/reference/cli/install/', title: 'CLI reference', text: 'Every command and flag of benchbar.' },
+];
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={`${site}/`} />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={`${site}/`} />
+    <meta property="og:image" content={`${site}/og.png`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="BenchBar: local Frappe benches on macOS, Linux and Windows" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`${site}/og.png`} />
+    <!-- the same theme choice as the docs (Starlight keeps it in localStorage) -->
+    <script is:inline>
+      (() => {
+        let t = '';
+        try { t = localStorage.getItem('starlight-theme') || ''; } catch {}
+        if (t !== 'light' && t !== 'dark') t = 'light'; // the page is light unless the docs were set to dark
+        document.documentElement.dataset.theme = t;
+        document.documentElement.classList.add('js');
+      })();
+    </script>
+    <!-- Umami, as on the docs pages (site/astro.config.mjs, docs/privacy.md) -->
+    <script
+      is:inline
+      defer
+      src="https://analytics.akashmishra.com/script.js"
+      data-website-id="44b22d77-3180-41e4-adff-bf868420c142"
+      data-domains="benchbar.akashmishra.com"
+      data-do-not-track="true"
+      data-exclude-search="true"></script>
+    <script is:inline defer src="/analytics-events.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#download">Skip to the download</a>
+
+    <header class="top">
+      <div class="wrap top-row">
+        <a class="brand" href="/" aria-label="BenchBar, front page">
+          <Image src={icon} alt="" width={28} height={28} />
+          <span>BenchBar</span>
+        </a>
+        <nav class="top-nav" aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="/introduction/">Docs</a>
+          <a href={`${repo}/releases`}>Changelog</a>
+          <a href={repo} class="gh" aria-label="BenchBar on GitHub">
+            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+            <span>GitHub</span>
+          </a>
+          <button type="button" class="theme" aria-label="Switch between light and dark" hidden>
+            <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+            <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"></circle><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></g></svg>
+          </button>
+          <a class="btn btn-small" href="#download">Download</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero wrap" id="download" aria-labelledby="hero-title">
+        <div class="hero-text">
+          <h1 id="hero-title">
+            Your Frappe benches,<br /><em>running in the background.</em>
+          </h1>
+          <p class="lede">
+            BenchBar installs a Frappe or ERPNext bench, keeps it running after you close Terminal or restart,
+            and names the exact fix when something breaks. A menu bar app on the Mac, a tray on Windows, one
+            command line tool everywhere. Free and open source.
+          </p>
+
+          <div class="get" data-os-current="mac">
+            <div class="os-tabs" role="tablist" aria-label="Your system">
+              <button type="button" role="tab" data-tab="mac" aria-selected="true">macOS</button>
+              <button type="button" role="tab" data-tab="windows" aria-selected="false">Windows <small>beta</small></button>
+              <button type="button" role="tab" data-tab="linux" aria-selected="false">Linux</button>
+            </div>
+
+            <div class="os-panel" data-panel="mac" role="tabpanel" aria-label="macOS">
+              <div class="buttons">
+                <a class="btn btn-main" href={dl.mac} data-download="mac">
+                  <svg viewBox="0 0 17 20" width="16" height="19" aria-hidden="true"><path fill="currentColor" d="M14.06 10.62c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM11.8 3.87c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"></path></svg>
+                  Download for Mac
+                </a>
+                <span class="file">{release.files.dmg ? release.files.dmg.name : 'from the release page'}</span>
+              </div>
+              <p class="meta">{versionLine}. Apple Silicon, macOS 14 or later, about 5 GB free.</p>
+              <div class="cmd">
+                <span class="cmd-label">Or with Homebrew, the app and the <code>benchbar</code> command:</span>
+                <div class="cmd-row"><code class="cmd-text">{brew}</code><button type="button" class="copy" hidden>Copy</button></div>
+              </div>
+              <details class="after">
+                <summary>What happens after the download</summary>
+                <ol>
+                  <li>Open the DMG and drag BenchBar to Applications. It is signed and notarized by Apple, so it opens like any other app.</li>
+                  <li>On first open, a short wizard checks your Mac. It needs Homebrew and the Xcode Command Line Tools, and shows how to get them when they are missing.</li>
+                  <li>It shows the plan, then installs Python, Node, MariaDB, Redis, a bench and a site. macOS asks for your password in its own dialog for two steps (the PDF tool and a line in <code>/etc/hosts</code>). BenchBar never sees it.</li>
+                  <li>Your site opens at <code>http://macdev:8000</code>, and the bench keeps running in the background.</li>
+                </ol>
+                <p>The DMG gives you the app. For the <code>benchbar</code> command in Terminal too, use the Homebrew line. <a href="/install/">All the ways to install</a></p>
+              </details>
+            </div>
+
+            <div class="os-panel" data-panel="windows" role="tabpanel" aria-label="Windows">
+              <div class="buttons">
+                <a class="btn btn-main" href={dl.windows} data-download="windows" data-arm={dl.hasWindowsArm ? dl.windowsArm : undefined}>
+                  <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M0 2.2 6.5 1.3v6.3H0zm7.3-1L16 0v7.6H7.3zM0 8.4h6.5v6.3L0 13.8zm7.3 0H16V16l-8.7-1.2z"></path></svg>
+                  <span class="label">Download for Windows</span>
+                </a>
+                <span class="file">
+                  {release.files.windowsAmd64 ? <span class="win-file">{release.files.windowsAmd64.name}</span> : 'from the release page'}
+                  {dl.hasWindowsArm && <> · <a href={dl.windowsArm} class="win-other">ARM PC</a></>}
+                </span>
+              </div>
+              <p class="meta">{versionLine}. Beta. Windows 11, or Windows 10 22H2. Benches run in WSL 2. Not code signed yet.</p>
+              <div class="cmd">
+                <span class="cmd-label">Or the quiet route, in PowerShell (no warning dialogs on our test PC):</span>
+                <div class="cmd-row"><code class="cmd-text">{irm}</code><button type="button" class="copy" hidden>Copy</button></div>
+              </div>
+              <details class="after">
+                <summary>What happens after the download</summary>
+                <ol>
+                  <li>Extract the zip and run <code>powershell -ExecutionPolicy Bypass -File .\install.ps1</code>. It checks every file and installs <code>benchbar.exe</code> and the tray. It offers the .NET 10 Desktop Runtime when that is missing.</li>
+                  <li>The tray's first run wizard sets up WSL 2, Ubuntu 24.04 and <code>benchbar</code> inside it. Only <code>wsl --install</code> asks for administrator rights.</li>
+                  <li>Your site opens at <code>http://linuxdev.localhost:8000</code> in your Windows browser.</li>
+                </ol>
+                <p>The programs are not signed, so Windows may ask once before it runs them, and Smart App Control must be off. <a href="/windows/">BenchBar on Windows</a></p>
+              </details>
+            </div>
+
+            <div class="os-panel" data-panel="linux" role="tabpanel" aria-label="Linux">
+              <div class="cmd cmd-hero">
+                <span class="cmd-label">Run this in a terminal:</span>
+                <div class="cmd-row"><code class="cmd-text">{curl}</code><button type="button" class="copy" hidden>Copy</button></div>
+              </div>
+              <p class="meta">Ubuntu 24.04 on x86_64 or arm64, with systemd. The command line tool, no app. It never runs <code>sudo</code> itself.</p>
+              <details class="after">
+                <summary>What happens after the install</summary>
+                <ol>
+                  <li>The installer puts <code>benchbar</code> in <code>~/.local/bin</code> and asks nothing. Open a new terminal.</li>
+                  <li>Run <code>benchbar install</code>. It asks for <code>sudo</code> once, up front, for apt and MariaDB, then sets up a bench, a site and a <code>systemd --user</code> service.</li>
+                  <li>Your site is at <code>http://linuxdev.localhost:8000</code>. Run <code>source ~/.bashrc</code> once for the <code>benchup</code> helpers.</li>
+                </ol>
+                <p><a href="/install/#linux">Install on Linux</a></p>
+              </details>
+            </div>
+
+            <p class="all-files">
+              <a href={release.page}>All files of {release.version ? `BenchBar ${release.version}` : 'the latest release'}</a>
+              <span aria-hidden="true">·</span>
+              <a href="/install/#verify-a-download-by-hand">Verify a download</a>
+            </p>
+          </div>
+        </div>
+
+        <figure class="stage stage-mac" aria-label="The BenchBar app on a Mac">
+          <div class="menubar" aria-hidden="true">
+            <span class="mb-left"><b>BenchBar</b></span>
+            <span class="mb-right">
+              <canvas class="runner" width="48" height="36" title="A running bench"></canvas>
+              <span class="mb-clock">Mon 09:41</span>
+            </span>
+          </div>
+          <div class="stage-body">
+            <div class="shot shot-window">
+              <Image
+                src={windowOverview}
+                widths={[640, 1000, 1400]}
+                sizes="(max-width: 900px) 92vw, 760px"
+                alt="The BenchBar window: two benches with their sites in the sidebar, and the Overview of a running bench with Start, Stop, Restart, Open in VS Code, its CPU and memory, and its ports"
+                loading="eager"
+              />
+            </div>
+            <div class="shot shot-popover">
+              <Image class="only-light" src={popoverLight} widths={[370, 740]} sizes="300px" alt="The menu bar popover: a running bench, its site and a health summary with the fix for each problem" loading="eager" />
+              <Image class="only-dark" src={popoverDark} widths={[370, 740]} sizes="300px" alt="The menu bar popover: a running bench, its site and a health summary with the fix for each problem" loading="eager" />
+            </div>
+          </div>
+        </figure>
+        <figure class="stage stage-win" aria-label="The BenchBar tray's window on Windows">
+          <div class="stage-body stage-body-win">
+            <Image
+              src={windowsWindow}
+              widths={[500, 986]}
+              sizes="(max-width: 900px) 92vw, 620px"
+              alt="The BenchBar window on Windows: a running bench with its address, sites, folder and log"
+              loading="lazy"
+            />
+          </div>
+          <div class="taskbar" aria-hidden="true">
+            <span class="mb-clock">09:41</span>
+          </div>
+        </figure>
+      </section>
+
+      <section class="strip">
+        <div class="wrap strip-row">
+          <p><strong>Never deletes a bench.</strong> Broken folders are moved aside.</p>
+          <p><strong>A backup before every change</strong>, and a plan before every command that changes things.</p>
+          <p><strong>Your sites, apps and databases</strong> are left alone by install, adopt and repair.</p>
+        </div>
+      </section>
+
+      <section class="features wrap" id="features" aria-labelledby="features-title">
+        <h2 id="features-title" class="section-title">What it does for you</h2>
+
+        <article class="row">
+          <div class="row-text">
+            <p class="kicker">Install</p>
+            <h3>A working bench without the setup guide</h3>
+            <p>
+              Python, Node, MariaDB, Redis, the patched PDF tool, a bench and a site, in one go. You see the plan
+              before anything changes, and the MariaDB root password goes to your Keychain. Running it again
+              changes only what changed.
+            </p>
+            <p>Already have a bench? <code>benchbar adopt</code> registers it without touching its apps, sites or databases.</p>
+            <a class="more" href="/quick-start/">Quick start →</a>
+          </div>
+          <div class="row-shot crop-wizard">
+            <Image src={wizardReview} widths={[600, 1000, 1520]} sizes="(max-width: 900px) 92vw, 560px" alt="The wizard's Review page: the folder, the site, the profile and the steps, with the two that ask for your password marked" loading="lazy" />
+          </div>
+        </article>
+
+        <article class="row row-flip">
+          <div class="row-text">
+            <p class="kicker">Run</p>
+            <h3>It keeps running when you stop thinking about it</h3>
+            <p>
+              Each bench runs as a launchd agent on the Mac, or a <code>systemd --user</code> unit on Linux and WSL.
+              It survives closing Terminal, comes back after a reboot if it was running, and restarts after a crash.
+              After three crashes in ten minutes it pauses and tells you.
+            </p>
+            <p>The runner in the menu bar shows the state at a glance. Start, stop, logs and your sites are one click away.</p>
+            <a class="more" href="/app/">The menu bar app →</a>
+          </div>
+          <div class="row-shot row-shot-popover">
+            <Image class="only-light" src={popoverLight} widths={[370, 740]} sizes="340px" alt="The menu bar popover of a running bench" loading="lazy" />
+            <Image class="only-dark" src={popoverDark} widths={[370, 740]} sizes="340px" alt="The menu bar popover of a running bench" loading="lazy" />
+          </div>
+        </article>
+
+        <article class="row">
+          <div class="row-text">
+            <p class="kicker">Repair</p>
+            <h3>When it breaks, it tells you the fix</h3>
+            <p>
+              <code>benchbar doctor</code> is read only and names the exact fix for each problem: missing built assets,
+              a port another program took, a cleanup tool that deleted <code>env/</code>.
+              <code>benchbar repair</code> applies only the flagged fixes, in order, with a backup before each one.
+            </p>
+            <a class="more" href="/guides/doctor-and-repair/">Doctor and repair →</a>
+          </div>
+          <div class="row-shot crop-health">
+            <Image src={windowHealth} widths={[640, 1000, 1400]} sizes="(max-width: 900px) 92vw, 560px" alt="The Health tab: one failure and one warning, each with its fix, and the Run Doctor and Repair buttons" loading="lazy" />
+          </div>
+        </article>
+
+        <div class="grid">
+          <div class="card">
+            <h3>Many benches, no port clashes</h3>
+            <p>v15 and v16 side by side. Each bench gets its own block of ports, and BenchBar never takes a port another program holds.</p>
+            <a href="/guides/benches-and-sites/">Benches and sites</a>
+          </div>
+          <div class="card">
+            <h3>Sites you can throw away</h3>
+            <p>Add a test site, back one up, restore a copy for QA, or snapshot before a risky change and roll back.</p>
+            <a href="/reference/cli/site/">The site commands</a>
+          </div>
+          <div class="card">
+            <h3>The same bench on every laptop</h3>
+            <p>A team profile and a <code>benchbar.toml</code> lockfile pin the apps and their versions, so a new laptop matches the rest.</p>
+            <a href="/guides/teams/">Teams</a>
+          </div>
+          <div class="card">
+            <h3>Made for coding agents</h3>
+            <p>Claude Code, Codex and other MCP clients get tools for status, logs, doctor, sites and apps. Every change goes through a plan you approve.</p>
+            <a href="/guides/agents/">Coding agents and MCP</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="windows wrap" aria-labelledby="windows-title">
+        <div class="windows-text">
+          <p class="kicker">Windows, in beta</p>
+          <h2 id="windows-title" class="section-title">On Windows, it runs in WSL</h2>
+          <p>
+            Benches run inside WSL 2, never on Windows itself. The BenchBar tray sets up WSL and Ubuntu for you, shows
+            your benches in the notification area, and <code>benchbar.exe</code> runs every command from PowerShell.
+          </p>
+          <a class="more" href="/windows/">BenchBar on Windows →</a>
+        </div>
+        <div class="windows-shot">
+          <Image src={windowsWindow} widths={[500, 986]} sizes="(max-width: 900px) 92vw, 520px" alt="The BenchBar window on Windows: a running bench with its address, sites, folder and log" loading="lazy" />
+        </div>
+      </section>
+
+      {
+        next.length > 0 && (
+          <section class="next wrap" id="next" aria-labelledby="next-title">
+            <p class="kicker">Not released yet</p>
+            <h2 id="next-title" class="section-title">Coming next</h2>
+            <p class="next-lede">
+              Merged and waiting for the release after {release.version ?? 'the latest one'}. The downloads above are the
+              released version.
+            </p>
+            <div class="next-grid">
+              {
+                next.map((s) => (
+                  <div class="next-group">
+                    <h3>{s.name}</h3>
+                    <ul>
+                      {s.items.slice(0, NEXT_SHOWN).map((html) => (
+                        <li set:html={html} />
+                      ))}
+                    </ul>
+                    {s.items.length > NEXT_SHOWN && (
+                      <a class="more" href={pending}>
+                        {s.items.length - NEXT_SHOWN} more →
+                      </a>
+                    )}
+                  </div>
+                ))
+              }
+            </div>
+          </section>
+        )
+      }
+
+      <section class="docs wrap" aria-labelledby="docs-title">
+        <h2 id="docs-title" class="section-title">Read the docs</h2>
+        <p class="docs-lede">Everything BenchBar does, from the first install to the last flag. <a href="/introduction/">Start with the introduction →</a></p>
+        <ul class="doc-list">
+          {
+            docs.map((d) => (
+              <li>
+                <a href={d.href}>
+                  <span class="doc-title">{d.title}</span>
+                  <span class="doc-text">{d.text}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="end wrap">
+        <Image src={icon} alt="" width={72} height={72} />
+        <h2 class="section-title">Get BenchBar</h2>
+        <p>{versionLine}. Free and open source, MIT License.</p>
+        <div class="end-buttons">
+          <a class="btn btn-main" href="#download" data-end>Download</a>
+          <a class="btn" href={repo}>Source on GitHub</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-row">
+        <span>BenchBar · MIT License</span>
+        <nav aria-label="Footer">
+          <a href="/introduction/">Docs</a>
+          <a href={`${repo}/releases`}>Changelog</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/troubleshooting/">Troubleshooting</a>
+          <a href={`${repo}/issues/new/choose`}>Report a bug</a>
+          <a href={repo}>GitHub</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      import { drawRunner, FRAMES } from '../runner.js';
+
+      // An old address like /#requirements: the Introduction was the front
+      // page, so an anchor this page has not got goes there (scripts/docs-links.py)
+      const hash = decodeURIComponent(location.hash.slice(1));
+      if (hash && !document.getElementById(hash)) location.replace(`/introduction/#${encodeURIComponent(hash)}`);
+
+      // The visitor's own system comes first. Without this script all three
+      // panels show, the Mac first.
+      const get = document.querySelector<HTMLElement>('.get')!;
+      const tabs = [...get.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+      const show = (os: string) => {
+        get.dataset.osCurrent = os;
+        document.documentElement.dataset.os = os;
+        for (const t of tabs) t.setAttribute('aria-selected', String(t.dataset.tab === os));
+      };
+      for (const t of tabs) t.addEventListener('click', () => show(t.dataset.tab!));
+      const ua = navigator.userAgent;
+      const os = /Windows/.test(ua) ? 'windows' : /Linux|X11|CrOS/.test(ua) && !/Android/.test(ua) ? 'linux' : 'mac';
+      show(os);
+
+      // the last button downloads for this system too (Linux has a command, so it goes back up)
+      const end = document.querySelector<HTMLAnchorElement>('[data-end]');
+      const direct = document.querySelector<HTMLAnchorElement>(`[data-download="${os}"]`);
+      if (end && direct) {
+        end.href = direct.href;
+        end.textContent = os === 'windows' ? 'Download for Windows' : 'Download for Mac';
+      }
+
+      // an ARM Windows PC gets the arm64 zip (Chromium says so, other browsers keep amd64)
+      const winButton = document.querySelector<HTMLAnchorElement>('[data-download="windows"]');
+      const uad = (navigator as any).userAgentData;
+      if (os === 'windows' && winButton?.dataset.arm && uad?.getHighEntropyValues) {
+        uad.getHighEntropyValues(['architecture']).then((v: { architecture?: string }) => {
+          if (v.architecture !== 'arm') return;
+          const amd = winButton.href;
+          winButton.href = winButton.dataset.arm!;
+          winButton.querySelector('.label')!.textContent = 'Download for Windows on ARM';
+          const other = document.querySelector<HTMLAnchorElement>('.win-other');
+          const file = document.querySelector('.win-file');
+          if (other) { other.href = amd; other.textContent = 'x64 PC'; }
+          if (file) file.textContent = winButton.href.split('/').pop()!;
+        }).catch(() => {});
+      }
+
+      // light and dark, kept where the docs keep it, so both follow the same choice
+      const themeButton = document.querySelector<HTMLButtonElement>('.theme');
+      if (themeButton) {
+        themeButton.hidden = false;
+        themeButton.addEventListener('click', () => {
+          const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = next;
+          try { localStorage.setItem('starlight-theme', next); } catch {}
+        });
+      }
+
+      // copy buttons for the commands
+      if (navigator.clipboard) {
+        for (const button of document.querySelectorAll<HTMLButtonElement>('.copy')) {
+          button.hidden = false;
+          button.addEventListener('click', async () => {
+            const text = button.parentElement!.querySelector('.cmd-text')!.textContent!.trim();
+            await navigator.clipboard.writeText(text);
+            (window as any).umami?.track('command-copy', { command: text.slice(0, 80), from: location.pathname });
+            button.textContent = 'Copied';
+            setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+          });
+        }
+      }
+
+      // the runner in the menu bar of the picture
+      const canvas = document.querySelector<HTMLCanvasElement>('canvas.runner');
+      if (canvas) {
+        const ratio = Math.max(2, Math.ceil(devicePixelRatio || 1));
+        canvas.width = 24 * ratio;
+        canvas.height = 18 * ratio;
+        const color = () => getComputedStyle(canvas).color;
+        let frame = 0;
+        drawRunner(canvas, 0, color());
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          setInterval(() => {
+            frame = (frame + 1) % FRAMES;
+            drawRunner(canvas, frame, color());
+          }, 110);
+        }
+      }
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  /* The app's own look: macOS greys and the system font, with the blue of
+     the app icon (#198EF4 to #0C48A1) as the one accent. */
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --mono: ui-monospace, 'SF Mono', Menlo, Monaco, 'Cascadia Mono', Consolas, monospace;
+    --bg: #ffffff;
+    --bg-2: #f5f5f7;
+    --fg: #1d1d1f;
+    --text: #333336;
+    --title-2: #6e6e73;
+    --muted: #515154;
+    --faint: #86868b;
+    --line: rgba(0, 0, 0, 0.1);
+    --accent: #0a6ad6;
+    --code: rgba(0, 0, 0, 0.05);
+    --btn-bg: #0a6ad6;
+    --btn-bg-hover: #0b5cc0;
+    --btn-fg: #ffffff;
+    --wall-a: #cfe3ff;
+    --wall-b: #7fb2f7;
+    --wall-c: #2f74d6;
+    --menubar: rgba(255, 255, 255, 0.55);
+    --menubar-fg: #1d1d1f;
+    --shadow: 0 24px 60px -18px rgba(12, 40, 90, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.06);
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    --bg: #0b0b0c;
+    --bg-2: #161618;
+    --fg: #f5f5f7;
+    --text: #d2d2d7;
+    --title-2: #8e8e93;
+    --muted: #a1a1a6;
+    --faint: #6e6e73;
+    --line: rgba(255, 255, 255, 0.1);
+    --accent: #4aa3ff;
+    --code: rgba(255, 255, 255, 0.07);
+    --btn-bg: #1a7cf0;
+    --btn-bg-hover: #2b88f5;
+    --btn-fg: #ffffff;
+    --wall-a: #1c3f7a;
+    --wall-b: #12305f;
+    --wall-c: #0a1a38;
+    --menubar: rgba(20, 22, 28, 0.5);
+    --menubar-fg: #f5f5f7;
+    --shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  /* the picture of the app runs out to the window's edge */
+  html, body { overflow-x: clip; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 16px/1.6 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.88em;
+    background: var(--code);
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+  }
+  img { max-width: 100%; height: auto; display: block; }
+  .wrap { width: min(1180px, 100% - 48px); margin-inline: auto; }
+  .skip { position: absolute; left: -999px; }
+  .skip:focus { left: 16px; top: 16px; z-index: 10; background: var(--bg); padding: 8px 12px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+  :root[data-theme='light'] .only-dark,
+  :root[data-theme='dark'] .only-light { display: none; }
+
+  /* top bar */
+  .top {
+    position: sticky; top: 0; z-index: 5;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .top-row { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; font-size: 17px; }
+  .brand img { border-radius: 7px; }
+  .top-nav { display: flex; align-items: center; gap: 26px; font-size: 15px; }
+  .top-nav a:not(.btn) { color: var(--text); text-decoration: none; transition: color 0.15s; }
+  .top-nav a:not(.btn):hover { color: var(--fg); }
+  .gh { display: inline-flex; align-items: center; gap: 6px; }
+  .theme { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
+  .theme:hover { color: var(--fg); background: var(--code); }
+  .theme[hidden] { display: none; }
+  :root[data-theme='light'] .i-sun, :root[data-theme='dark'] .i-moon { display: none; }
+
+  /* buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    height: 48px; padding: 0 22px; border-radius: 999px;
+    font-weight: 600; font-size: 16px; text-decoration: none; white-space: nowrap;
+    border: 1px solid var(--line); background: transparent; color: var(--fg);
+    transition: transform 0.12s ease, background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { border-color: color-mix(in srgb, var(--fg) 30%, transparent); }
+  .btn:active { transform: translateY(1px); }
+  .btn-main { background: var(--btn-bg); color: var(--btn-fg); border-color: var(--btn-bg); }
+  .btn-main:hover { background: var(--btn-bg-hover); border-color: var(--btn-bg-hover); }
+  .btn-small { height: 34px; padding: 0 14px; font-size: 14px; border-radius: 999px; background: var(--btn-bg); color: var(--btn-fg); border-color: var(--btn-bg); }
+
+  /* hero */
+  .hero { padding: 64px 0 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 5px 12px 5px 6px; border: 1px solid var(--line); border-radius: 999px;
+    font-size: 13.5px; color: var(--muted); text-decoration: none; margin-bottom: 26px;
+  }
+  .pill:hover { color: var(--fg); }
+  .pill-version { font-family: var(--mono); font-size: 12.5px; color: var(--accent); background: var(--code); padding: 2px 8px; border-radius: 999px; }
+  h1 {
+    font-family: var(--display); font-weight: 700;
+    font-size: clamp(40px, 6vw, 72px); line-height: 1.04; letter-spacing: -0.035em;
+    margin: 0 0 24px;
+  }
+  h1 em { font-style: normal; color: var(--title-2); }
+  .lede { font-size: 19px; line-height: 1.6; color: var(--text); max-width: 40em; margin: 0 0 32px; }
+
+  .get { max-width: 760px; }
+  .os-tabs { display: none; gap: 2px; margin-bottom: 18px; padding: 3px; background: var(--code); border-radius: 9px; width: max-content; }
+  .js .os-tabs { display: flex; }
+  .os-tabs button {
+    font: inherit; font-size: 14px; color: var(--muted); background: transparent; border: 0;
+    padding: 6px 14px; border-radius: 7px; cursor: pointer;
+  }
+  .os-tabs button small { font-size: 11px; color: var(--faint); margin-left: 2px; }
+  .os-tabs button[aria-selected='true'] { background: var(--bg); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 0 0 0.5px var(--line); }
+  .os-panel + .os-panel { margin-top: 40px; }
+  .js .os-panel { display: none; margin-top: 0; }
+  .js .get[data-os-current='mac'] [data-panel='mac'],
+  .js .get[data-os-current='windows'] [data-panel='windows'],
+  .js .get[data-os-current='linux'] [data-panel='linux'] { display: block; }
+
+  .buttons { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .buttons .btn-main { height: 54px; padding: 0 26px; font-size: 17px; }
+  .file { font-family: var(--mono); font-size: 13.5px; color: var(--muted); }
+  .file a { color: var(--muted); }
+  .meta { color: var(--muted); font-size: 15px; margin: 12px 0 18px; }
+  .cmd { margin: 0 0 14px; }
+  .cmd-label { display: block; font-size: 14.5px; color: var(--muted); margin-bottom: 6px; }
+  .cmd-row {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 6px 6px 14px;
+  }
+  .cmd-text { background: none; padding: 0; flex: 1; font-size: 13.5px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .cmd-text::before { content: '$ '; color: var(--faint); }
+  .cmd-hero .cmd-row { padding: 10px 10px 10px 16px; }
+  .cmd-hero .cmd-text { font-size: 14.5px; }
+  .copy {
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    background: var(--code); color: var(--fg); border: 1px solid var(--line); border-radius: 7px; padding: 6px 12px;
+  }
+  .copy:hover { border-color: color-mix(in srgb, var(--fg) 30%, transparent); }
+  .after { margin-top: 6px; font-size: 14.5px; color: var(--text); }
+  .after summary { cursor: pointer; color: var(--fg); font-weight: 500; width: max-content; }
+  .after summary::marker { color: var(--accent); }
+  .after ol { margin: 12px 0 8px; padding-left: 22px; }
+  .after li { margin-bottom: 6px; }
+  .after a, .all-files a { color: var(--accent); }
+  .all-files { margin-top: 22px; font-size: 14.5px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* the picture of the app */
+  .stage {
+    margin: 0; border-radius: 18px; overflow: hidden; position: relative;
+    background: radial-gradient(120% 120% at 15% 0%, var(--wall-a), var(--wall-b) 55%, var(--wall-c));
+    box-shadow: var(--shadow);
+  }
+  .menubar {
+    display: flex; justify-content: space-between; align-items: center;
+    height: 30px; padding: 0 16px; font-size: 13px;
+    background: var(--menubar); color: var(--menubar-fg); backdrop-filter: blur(10px);
+  }
+  .mb-right { display: flex; align-items: center; gap: 14px; }
+  .runner { width: 24px; height: 18px; color: var(--menubar-fg); }
+  .stage-body { position: relative; padding: 40px 48px 0; min-height: 300px; }
+  .shot-window { width: min(78%, 900px); }
+  .shot-window img { border-radius: 12px 12px 0 0; box-shadow: var(--shadow); }
+  .shot-popover {
+    position: absolute; top: 10px; right: 34px; width: min(30%, 300px);
+  }
+  .shot-popover img { border-radius: 14px; box-shadow: var(--shadow); }
+
+  /* on Windows the picture is the tray's window */
+  .stage-win { display: none; }
+  :root[data-os='windows'] .stage-mac { display: none; }
+  :root[data-os='windows'] .stage-win { display: block; }
+  .stage-body-win { padding: 40px 40px 32px; display: flex; justify-content: center; }
+  .stage-body-win img { border-radius: 8px; box-shadow: var(--shadow); width: min(620px, 100%); }
+  .taskbar { height: 34px; display: flex; justify-content: flex-end; align-items: center; padding: 0 16px; font-size: 12.5px; background: var(--menubar); color: var(--menubar-fg); backdrop-filter: blur(10px); }
+
+  /* reassurance strip */
+  .strip { border-block: 1px solid var(--line); margin-top: 72px; }
+  .strip-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; padding: 26px 0; }
+  .strip p { margin: 0; color: var(--text); font-size: 15.5px; }
+  .strip strong { color: var(--fg); font-weight: 600; }
+
+  /* features */
+  .section-title { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 18px; }
+  .features { padding: 96px 0 40px; }
+  .features > .section-title { margin-bottom: 56px; }
+  .row { display: grid; grid-template-columns: 1fr 1.15fr; gap: 64px; align-items: center; padding: 40px 0; }
+  .row-flip .row-text { order: 2; }
+  .kicker { font-size: 15px; color: var(--accent); margin: 0 0 8px; font-weight: 600; }
+  .row h3 { font-family: var(--display); font-size: 28px; line-height: 1.2; margin: 0 0 16px; font-weight: 700; letter-spacing: -0.02em; }
+  .row p { color: var(--text); margin: 0 0 14px; }
+  .more { color: var(--accent); text-decoration: none; font-weight: 500; }
+  .more:hover { text-decoration: underline; }
+  .row-shot img { border-radius: 12px; box-shadow: var(--shadow); }
+  /* both pictures end in empty space: show the part with something in it */
+  .crop-wizard img { aspect-ratio: 1520 / 740; object-fit: cover; object-position: top; }
+  .crop-health img { aspect-ratio: 2000 / 900; object-fit: cover; object-position: top left; }
+  .row-shot-popover { display: flex; justify-content: center; padding: 28px; border-radius: 16px; background: radial-gradient(120% 120% at 15% 0%, var(--wall-a), var(--wall-b) 55%, var(--wall-c)); }
+  .row-shot-popover img { width: min(340px, 100%); }
+
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-top: 56px; }
+  .card { background: var(--bg); padding: 26px 24px; display: flex; flex-direction: column; }
+  .card h3 { font-size: 17px; margin: 0 0 10px; font-weight: 600; }
+  .card p { color: var(--text); font-size: 15px; margin: 0 0 16px; flex: 1; }
+  .card a { color: var(--accent); font-size: 14px; text-decoration: none; }
+  .card a:hover { text-decoration: underline; }
+
+  /* windows */
+  .windows { display: grid; grid-template-columns: 1fr 1.1fr; gap: 64px; align-items: center; padding: 72px 0; border-top: 1px solid var(--line); }
+  .windows p { color: var(--text); }
+  .windows-shot img { border-radius: 10px; box-shadow: var(--shadow); }
+
+  /* docs */
+  .next { padding: 72px 0; border-top: 1px solid var(--line); }
+  .next-lede { color: var(--text); margin: 0 0 32px; max-width: 640px; }
+  .next-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px 48px; }
+  .next-group h3 { font-family: var(--display); font-size: 17px; font-weight: 600; margin: 0 0 10px; color: var(--fg); }
+  .next-group ul { margin: 0; padding-left: 18px; color: var(--text); font-size: 15px; line-height: 1.5; }
+  .next-group li + li { margin-top: 8px; }
+  .next-group a { color: var(--accent); text-decoration: none; }
+  .next-group .more { display: inline-block; margin-top: 10px; font-size: 15px; }
+  .docs { padding: 72px 0; border-top: 1px solid var(--line); }
+  .docs-lede { color: var(--text); margin: 0 0 32px; }
+  .docs-lede a { color: var(--accent); text-decoration: none; }
+  .doc-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .doc-list a {
+    display: block; height: 100%; padding: 20px 22px; border: 1px solid var(--line); border-radius: 12px;
+    text-decoration: none; transition: border-color 0.15s, background 0.15s;
+  }
+  .doc-list a:hover { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: var(--bg-2); }
+  .doc-title { display: block; font-weight: 600; margin-bottom: 4px; }
+  .doc-text { display: block; color: var(--text); font-size: 15px; }
+
+  /* end */
+  .end { text-align: center; padding: 80px 0 96px; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; }
+  .end img { border-radius: 16px; margin-bottom: 22px; }
+  .end p { color: var(--text); margin: 0 0 26px; }
+  .end-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+  .foot { border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .foot-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 26px 0; flex-wrap: wrap; }
+  .foot nav { display: flex; gap: 20px; flex-wrap: wrap; }
+  .foot a { color: var(--muted); text-decoration: none; }
+  .foot a:hover { color: var(--fg); }
+
+  /* wide screens: the text on the left, the app on the right, out to the edge of the window */
+  @media (min-width: 1200px) {
+    .hero { grid-template-columns: 580px minmax(0, 1fr); gap: 48px; align-items: start; padding-top: 56px; }
+    h1 { font-size: 56px; }
+    .lede { font-size: 19px; }
+    .stage {
+      position: sticky; top: 84px; margin-top: 8px;
+      margin-right: calc(-1 * max(24px, (100vw - 1180px) / 2));
+      border-radius: 18px 0 0 18px;
+    }
+    .stage-mac .stage-body { padding: 36px 0 0 40px; min-height: 560px; }
+    .stage-body-win { padding: 48px 40px 40px; justify-content: flex-start; }
+    .shot-window { width: 760px; }
+    .shot-popover { top: 6px; right: 28px; width: 270px; }
+  }
+  @media (max-width: 900px) {
+    .top-nav a:not(.btn):not(.gh) { display: none; }
+    .top-nav .gh span { display: none; }
+    .hero { padding-top: 40px; gap: 40px; }
+    .stage-body { padding: 24px 20px 0; min-height: 0; }
+    .shot-window { width: 100%; }
+    .shot-popover { position: relative; top: auto; right: auto; width: 62%; margin: -38% 0 0 auto; padding-bottom: 20px; }
+    .strip-row, .grid, .doc-list { grid-template-columns: 1fr; }
+    .strip-row { gap: 12px; }
+    .row, .windows { grid-template-columns: 1fr; gap: 28px; padding: 32px 0; }
+    .row-flip .row-text { order: 0; }
+    .features { padding-top: 64px; }
+  }
+  @media (min-width: 901px) and (max-width: 1100px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .doc-list { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>

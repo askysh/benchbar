@@ -1,24 +1,6 @@
 ---
-title: "BenchBar"
+title: "Introduction"
 description: "Local Frappe and ERPNext development benches on macOS, Linux and Windows (WSL): a CLI that installs, runs and repairs them in the background, a menu bar app and a Windows tray."
-template: splash
-hero:
-  title: "Frappe benches on your computer, in the background"
-  tagline: "One command installs a bench. launchd or systemd keeps it running, doctor and repair keep it healthy, and a menu bar app or a Windows tray shows it all at a glance."
-  image:
-    file: ./images/app-icon.png
-    alt: "The BenchBar app icon"
-  actions:
-    - text: Install
-      link: /install/
-      icon: right-arrow
-    - text: Quick start
-      link: /quick-start/
-      variant: minimal
-    - text: GitHub
-      link: https://github.com/askysh/benchbar
-      icon: external
-      variant: minimal
 ---
 
 BenchBar runs local Frappe and ERPNext development benches on macOS,

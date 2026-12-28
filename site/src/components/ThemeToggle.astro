@@ -2,7 +2,8 @@
 // Replaces Starlight's theme select with the icon button of akashmishra.com:
 // a moon in light mode, a sun in dark mode. The choice is stored under
 // Starlight's own key, so its inline script in <head> still sets the theme
-// before the first paint. With nothing stored the page follows the system.
+// before the first paint. With nothing stored the page is light
+// (src/components/ThemeProvider.astro).
 ---
 
 <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme">
@@ -17,7 +18,6 @@
 
 <script>
   const storageKey = 'starlight-theme';
-  const system = matchMedia('(prefers-color-scheme: light)');
   const root = document.documentElement;
 
   function label() {
@@ -42,9 +42,6 @@
 
   document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
     button.addEventListener('click', () => apply(root.dataset.theme === 'dark' ? 'light' : 'dark', true));
-  });
-  system.addEventListener('change', () => {
-    if (!localStorage.getItem(storageKey)) apply(system.matches ? 'light' : 'dark', false);
   });
   label();
 </script>
