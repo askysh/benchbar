@@ -104,6 +104,7 @@ assert_contains "$OUT" "not supported on Linux yet"
 assert_contains "$OUT" "MariaDB 12.0"
 assert_contains "$OUT" "10.11"
 assert_contains "$OUT" "11.4 to 12.0" "(the profile's range, so the reason is checkable)"
+assert_contains "$OUT" "benchbar install --profile v15-lts" "(the advice names a profile this system takes)"
 assert_calls_not_contain '^(sudo|apt-get|uv|fnm|curl .*(wkhtmltox|astral\.sh/uv|fnm\.vercel))'
 FL_CONFIG_DIR="$TMP_DIR/config-future" run_fm install --profile v17-future --dry-run
 assert_eq "1" "$CODE" "$OUT"
@@ -144,6 +145,37 @@ run_fm install --profile v16-lts --dry-run --yes --bench-dir "$HOME/frappe-bench
 assert_eq "0" "$CODE" "$OUT"
 assert_contains "$OUT" "System dependencies (00-linux-system-deps.sh)"
 assert_calls_not_contain '^(sudo|apt-get|uv|fnm)'
+
+# ---- Ubuntu 26.04: apt gives MariaDB 11.8, so v16-lts installs with it and
+# v15-lts (up to 10.11) is refused before anything runs, naming v16-lts
+cp "$FL_OS_RELEASE" "$TMP_DIR/os-release-24.04"
+printf 'NAME="Ubuntu"\nID=ubuntu\nID_LIKE=debian\nVERSION_ID="26.04"\n' >"$FL_OS_RELEASE"
+fresh_machine
+run00 --profile v16-lts --dry-run
+assert_eq "0" "$CODE" "$OUT"
+assert_contains "$OUT" "Ubuntu 26.04 detected"
+assert_contains "$OUT" "MariaDB: mariadb-server 11.8 from apt"
+assert_contains "$OUT" "uv python install 3.14"
+run00 --profile v15-lts --yes
+assert_eq "1" "$CODE" "$OUT"
+assert_contains "$OUT" "it needs MariaDB 10.11, apt on this release gives 11.8, and the profile accepts 10.6 to 10.11 only"
+assert_contains "$OUT" "benchbar install --profile v16-lts"
+run_fm install --dry-run --yes --bench-dir "$HOME/frappe-bench"
+assert_eq "1" "$CODE" "$OUT"
+assert_contains "$OUT" "benchbar install --profile v16-lts" "(the default profile is v15-lts)"
+assert_calls_not_contain '^(sudo|apt-get|uv|fnm|curl .*(wkhtmltox|astral\.sh/uv|fnm\.vercel))'
+run_fm profile list --json
+assert_eq "v15-lts=False v16-lts=True" "$(printf '%s' "$OUT" | jget - '" ".join("%s=%s" % (p["name"], p["linux_supported"]) for p in d["profiles"] if p["name"] in ("v15-lts", "v16-lts"))')"
+# the whole phase, with apt's 11.8 client: the version check after apt passes
+cp "$XBIN/mariadb" "$TMP_DIR/mariadb-10.11"
+sed_inplace 's/10\.11\.[0-9]*-MariaDB/11.8.6-MariaDB/g' "$XBIN/mariadb"; chmod +x "$XBIN/mariadb"
+run00 --yes --profile v16-lts
+assert_eq "0" "$CODE" "$OUT"
+assert_contains "$OUT" "mariadb - 11.8.6 at"
+assert_calls_contain '^uv python install 3.14$'
+cp "$TMP_DIR/mariadb-10.11" "$XBIN/mariadb"
+cp "$TMP_DIR/os-release-24.04" "$FL_OS_RELEASE"
+fresh_machine
 
 # ---- dry run on a fresh machine: the plan, no sudo, no apt-get, no installer
 run00 --profile v15-lts --dry-run

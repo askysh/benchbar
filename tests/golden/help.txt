@@ -189,8 +189,8 @@ Options
   --allow-windows-fs  install, adopt (WSL): accept a bench on the Windows file system
                       (/mnt/c, drvfs, 9p), which is slow and breaks file watching
   --allow-unsupported-distro
-                      install (Linux): try a system other than Ubuntu 24.04, which is the one
-                      the install is tested on and supports (at your own risk)
+                      install (Linux): try a system other than Ubuntu 24.04 and 26.04,
+                      the ones the install is tested on and supports (at your own risk)
   --with-schedule     service: add the scheduler to Procfile.lean (per bench, kept by repair)
   --without-schedule  service: remove it again (the default)
   --port-offset N     install, adopt, service: use port block N (web 8000+N, socketio 9000+N,
@@ -420,8 +420,8 @@ Options
   --allow-windows-fs  install, adopt (WSL): accept a bench on the Windows file system
                       (/mnt/c, drvfs, 9p), which is slow and breaks file watching
   --allow-unsupported-distro
-                      install (Linux): try a system other than Ubuntu 24.04, which is the one
-                      the install is tested on and supports (at your own risk)
+                      install (Linux): try a system other than Ubuntu 24.04 and 26.04,
+                      the ones the install is tested on and supports (at your own risk)
   --with-schedule     service: add the scheduler to Procfile.lean (per bench, kept by repair)
   --without-schedule  service: remove it again (the default)
   --port-offset N     install, adopt, service: use port block N (web 8000+N, socketio 9000+N,
@@ -651,8 +651,8 @@ Options
   --allow-windows-fs  install, adopt (WSL): accept a bench on the Windows file system
                       (/mnt/c, drvfs, 9p), which is slow and breaks file watching
   --allow-unsupported-distro
-                      install (Linux): try a system other than Ubuntu 24.04, which is the one
-                      the install is tested on and supports (at your own risk)
+                      install (Linux): try a system other than Ubuntu 24.04 and 26.04,
+                      the ones the install is tested on and supports (at your own risk)
   --with-schedule     service: add the scheduler to Procfile.lean (per bench, kept by repair)
   --without-schedule  service: remove it again (the default)
   --port-offset N     install, adopt, service: use port block N (web 8000+N, socketio 9000+N,
@@ -882,8 +882,8 @@ Options
   --allow-windows-fs  install, adopt (WSL): accept a bench on the Windows file system
                       (/mnt/c, drvfs, 9p), which is slow and breaks file watching
   --allow-unsupported-distro
-                      install (Linux): try a system other than Ubuntu 24.04, which is the one
-                      the install is tested on and supports (at your own risk)
+                      install (Linux): try a system other than Ubuntu 24.04 and 26.04,
+                      the ones the install is tested on and supports (at your own risk)
   --with-schedule     service: add the scheduler to Procfile.lean (per bench, kept by repair)
   --without-schedule  service: remove it again (the default)
   --port-offset N     install, adopt, service: use port block N (web 8000+N, socketio 9000+N,
@@ -947,9 +947,9 @@ Options:
                          changes it later). Without it a Mac or Linux machine with 8 GB of RAM or
                          less gets off, a larger one on; a terminal is asked. A bench that exists
                          keeps its setting unless this is given.
-  --allow-unsupported-distro Linux only: try a system other than Ubuntu 24.04, the one the install
-                         is tested on and supports. Without it the install stops before it installs
-                         any package.
+  --allow-unsupported-distro Linux only: try a system other than Ubuntu 24.04 and 26.04, the ones
+                         the install is tested on and supports. Without it the install stops before
+                         it installs any package.
   --offline              Skip the remote branch checks and the refresh of the built in profiles.
   --frappe-commit SHA    Pin the frappe clone to this commit (or FRAPPE_COMMIT, or frappe_commit in
                          a team profile). A commit the clone does not reach stops the install before
@@ -3056,8 +3056,8 @@ Options
   --allow-windows-fs  install, adopt (WSL): accept a bench on the Windows file system
                       (/mnt/c, drvfs, 9p), which is slow and breaks file watching
   --allow-unsupported-distro
-                      install (Linux): try a system other than Ubuntu 24.04, which is the one
-                      the install is tested on and supports (at your own risk)
+                      install (Linux): try a system other than Ubuntu 24.04 and 26.04,
+                      the ones the install is tested on and supports (at your own risk)
   --with-schedule     service: add the scheduler to Procfile.lean (per bench, kept by repair)
   --without-schedule  service: remove it again (the default)
   --port-offset N     install, adopt, service: use port block N (web 8000+N, socketio 9000+N,
@@ -3315,8 +3315,8 @@ Options
   --allow-windows-fs  install, adopt (WSL): accept a bench on the Windows file system
                       (/mnt/c, drvfs, 9p), which is slow and breaks file watching
   --allow-unsupported-distro
-                      install (Linux): try a system other than Ubuntu 24.04, which is the one
-                      the install is tested on and supports (at your own risk)
+                      install (Linux): try a system other than Ubuntu 24.04 and 26.04,
+                      the ones the install is tested on and supports (at your own risk)
   --with-schedule     service: add the scheduler to Procfile.lean (per bench, kept by repair)
   --without-schedule  service: remove it again (the default)
   --port-offset N     install, adopt, service: use port block N (web 8000+N, socketio 9000+N,
@@ -3574,8 +3574,8 @@ Options
   --allow-windows-fs  install, adopt (WSL): accept a bench on the Windows file system
                       (/mnt/c, drvfs, 9p), which is slow and breaks file watching
   --allow-unsupported-distro
-                      install (Linux): try a system other than Ubuntu 24.04, which is the one
-                      the install is tested on and supports (at your own risk)
+                      install (Linux): try a system other than Ubuntu 24.04 and 26.04,
+                      the ones the install is tested on and supports (at your own risk)
   --with-schedule     service: add the scheduler to Procfile.lean (per bench, kept by repair)
   --without-schedule  service: remove it again (the default)
   --port-offset N     install, adopt, service: use port block N (web 8000+N, socketio 9000+N,
@@ -3833,8 +3833,8 @@ Options
   --allow-windows-fs  install, adopt (WSL): accept a bench on the Windows file system
                       (/mnt/c, drvfs, 9p), which is slow and breaks file watching
   --allow-unsupported-distro
-                      install (Linux): try a system other than Ubuntu 24.04, which is the one
-                      the install is tested on and supports (at your own risk)
+                      install (Linux): try a system other than Ubuntu 24.04 and 26.04,
+                      the ones the install is tested on and supports (at your own risk)
   --with-schedule     service: add the scheduler to Procfile.lean (per bench, kept by repair)
   --without-schedule  service: remove it again (the default)
   --port-offset N     install, adopt, service: use port block N (web 8000+N, socketio 9000+N,

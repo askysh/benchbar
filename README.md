@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/askysh/benchbar/releases/latest"><img src="https://img.shields.io/github/v/release/askysh/benchbar" alt="Latest release"></a>
   <a href="https://github.com/askysh/benchbar/actions/workflows/ci.yml"><img src="https://github.com/askysh/benchbar/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows%20(WSL)-lightgrey" alt="Runs on macOS 14 or later (Apple Silicon), Ubuntu 24.04 and Windows with WSL">
+  <img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows%20(WSL)-lightgrey" alt="Runs on macOS 14 or later (Apple Silicon), Ubuntu 24.04 and 26.04, and Windows with WSL">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/askysh/benchbar" alt="License: MIT"></a>
   <a href="https://benchbar.akashmishra.com"><img src="https://img.shields.io/badge/docs-benchbar.akashmishra.com-blue" alt="Documentation"></a>
 </p>
@@ -68,7 +68,7 @@ in Terminal, add the CLI with Homebrew or the one line installer. Or
 build from source: `git clone`
 this repository and run `./benchbar install`; the app needs Xcode 26.
 
-**Linux.** From 0.8 the same CLI runs on Linux (Ubuntu 24.04; `install`
+**Linux.** From 0.8 the same CLI runs on Linux (Ubuntu 24.04 and 26.04; `install`
 stops on another system), with each bench under
 `systemd --user`. Run the one line installer, open a new terminal and run
 `benchbar install`. See
@@ -144,7 +144,7 @@ The full list by platform, with the version of each feature, is on the [Features
 - **Doctor and repair:** read only checks that name the fix, then only the flagged fixes, with a backup before each change.
 - **A menu bar app:** a runner that shows the state, start and stop, logs, doctor, and a window for each bench's sites, apps and health.
 - **A new bench without Terminal:** a first run wizard in the app checks the Mac, installs a bench from a profile and adopts the ones you have.
-- **Linux and Windows:** the same CLI on Ubuntu 24.04 with `systemd --user`, and on Windows through WSL with `benchbar.exe` and a tray app (a beta).
+- **Linux and Windows:** the same CLI on Ubuntu 24.04 and 26.04 with `systemd --user`, and on Windows through WSL with `benchbar.exe` and a tray app (a beta).
 - **Several benches side by side:** a v15 and a v16 bench, each with its own ports, sites and scheduler, on one MariaDB.
 - **Apps from anywhere:** the app registry or any GitHub repository, private ones too, with a changelog before every update.
 - **Made for teams:** team profiles, the `benchbar.toml` lockfile, and `benchbar pull` for a local copy of production.

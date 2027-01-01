@@ -107,7 +107,7 @@ works when piped from `curl`.
 
 ### The installer on Linux
 
-The same line works on Ubuntu 24.04 and in WSL. It installs the command
+The same line works on Ubuntu 24.04, 26.04 and in WSL. It installs the command
 line tool only, since there is no app on Linux:
 
 ```bash
@@ -249,8 +249,10 @@ app or adopt a bench you have.
 
 ## Linux
 
-From 0.8 the same CLI runs on Linux: Ubuntu 24.04 (the only system it is tested on and supports), Windows through WSL
-first. `install` takes the v15-lts and v16-lts profiles and team profiles (a team profile follows its base). On another system, for
+From 0.8 the same CLI runs on Linux: Ubuntu 24.04 and 26.04 (the systems it is tested on and supports), Windows through WSL
+first. `install` takes the v15-lts and v16-lts profiles and team profiles (a team profile follows its base);
+on 26.04 only v16-lts and team profiles based on it, see [Profiles on Linux](#profiles-on-linux). On another
+system, for
 example Ubuntu 22.04 (MariaDB 10.6) or Debian, `doctor` warns about it and `install` stops before sudo and before it installs any
 package; with `--allow-unsupported-distro` you can try anyway, at your own risk. There is no menu bar app on Linux; on Windows a tray
 app shows the benches of the distro: see [Windows](windows.md).
@@ -275,7 +277,8 @@ once up front and not at all on a second run. Each bench runs as its own
 bench back after a reboot. The default site is `linuxdev.localhost`, and
 benchbar never edits `/etc/hosts` there. The `bench*` helpers go to
 `~/.bashrc`. `benchbar doctor --prerequisites` on Linux checks, without a bench and
-without sudo: the distro (Ubuntu 24.04 is tested: `--prerequisites` warns about another system, and `install` stops before it changes anything unless you pass `--allow-unsupported-distro`), the CPU
+without sudo: the distro (Ubuntu 24.04 and 26.04 are tested: `--prerequisites` warns about another system, and
+`install` stops before it changes anything unless you pass `--allow-unsupported-distro`), the CPU
 (x86_64 or arm64 is needed for the PDF package), that you are not root, sudo (your
 user is in the sudo group), apt, systemd, linger, the user bus (`systemctl --user` answers), memory, free disk, the
 bench folder, the default ports and the MariaDB root password state. Each
@@ -327,10 +330,15 @@ of the installer. The prefix is usually `/home/linuxbrew/.linuxbrew`.
 
 Python comes from uv and Node from fnm, so each profile gets its own:
 `v15-lts` runs Python 3.11 and Node 24, `v16-lts` runs Python 3.14 and
-Node 24. MariaDB is the one apt gives, 10.11 on Ubuntu 24.04. That is
-inside the range both profiles accept (v15: 10.6 to 10.11, v16: 10.6 to
-11.8), so `v16-lts` does not install the 11.8 its Mac formula names. A
-MariaDB that is already running and inside the range is used as it is.
+Node 24. MariaDB is the one apt gives, 10.11 on Ubuntu 24.04 and 11.8 on 26.04.
+`v15-lts` accepts 10.6 to 10.11 and `v16-lts` 10.6 to 11.8, so 24.04
+takes both profiles and 26.04 takes `v16-lts` only:
+
+```bash
+benchbar install --profile v16-lts      # on Ubuntu 26.04
+```
+
+A MariaDB that is already running and inside the range is used as it is.
 A profile whose range does not include what apt gives is refused before
 anything is installed, and the message names the numbers.
 
@@ -406,6 +414,7 @@ its window starts the [first run wizard](app.md#a-new-bench-from-the-app).
 | macOS 14 or later, Intel | written for it, **not verified** | not built (Apple Silicon only) |
 | macOS 13 or older | not supported | does not open |
 | Ubuntu 24.04, WSL 2 included | supported | none, the tray on Windows |
+| Ubuntu 26.04 | supported with `v16-lts` | none; the Windows tray sets up 24.04 |
 
 - **Intel Macs.** The CLI is written to run there: Homebrew's prefix is
   `/usr/local`, and the patched wkhtmltopdf package is an Intel binary, so

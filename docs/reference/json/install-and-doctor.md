@@ -277,7 +277,7 @@ Every object has the fields of a doctor check (`id`, `label`, `level`,
 none ("BenchBar needs an Apple Silicon Mac", "update macOS in System
 Settings, Software Update", "free space on the volume of ...").
 
-On Linux (Ubuntu 24.04, WSL too) the list is its own, in this order:
+On Linux (Ubuntu 24.04 and 26.04, WSL too) the list is its own, in this order:
 `linux_distro`, `architecture`, `regular_user`, `sudo` (installed, and
 the user is in the `sudo` or `admin` group; the check never runs sudo),
 `apt` (a mirror answers; unreachable is a `warn`), `systemd` (PID 1;

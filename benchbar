@@ -264,7 +264,7 @@ FL_MAKE_DEFAULT=0
 OPT_REPAIR_BENCH=0
 # install, adopt: --allow-windows-fs lets a bench live on the Windows file system under WSL
 FL_ALLOW_WINDOWS_FS=0
-# install (Linux): --allow-unsupported-distro tries a system other than Ubuntu 24.04
+# install (Linux): --allow-unsupported-distro tries a system other than Ubuntu 24.04 and 26.04
 FL_ALLOW_UNSUPPORTED_DISTRO=0
 FL_PORT_PLAN_APPROVED=0
 # --offline, OFFLINE=1 or BENCHBAR_OFFLINE=1: install skips its remote

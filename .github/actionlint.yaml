@@ -1,5 +1,10 @@
 # actionlint's settings (ci.yml, job "workflows"). Every entry here is a
 # finding the repository accepts, with the reason; the rest fails the job.
+# GitHub's hosted Ubuntu 26.04 runner (ci.yml, cli-linux-real): actionlint 1.7.12
+# does not know the label yet. Remove this once the pinned version does.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
 paths:
   .github/workflows/release.yml:
     ignore:

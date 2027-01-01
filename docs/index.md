@@ -59,7 +59,7 @@ are the main ones.
   same; `benchbar pull` copies a production site into a local one, email
   muted and scheduler paused. See
   [Teams: profiles, lockfile and pull](guides/teams.md).
-- **Linux and Windows.** The same CLI runs on Ubuntu 24.04 (tested) and other apt based systems (doctor warns about them), with each
+- **Linux and Windows.** The same CLI runs on Ubuntu 24.04 and 26.04 (tested) and other apt based systems (doctor warns about them), with each
   bench under `systemd --user`. On Windows (a beta) the benches run in
   WSL, `benchbar.exe` runs the CLI from PowerShell and a tray app shows
   them. The Windows programs are not signed and 0.9.0 has no Store
@@ -83,7 +83,7 @@ are the main ones.
 
 - macOS 14 or later on Apple Silicon. On Intel Macs the CLI is written to
   work and the app is skipped; an Intel Mac has not been checked on real
-  hardware yet (see [supported platforms](install.md#supported-platforms)). On Linux, Ubuntu 24.04 (tested) and other apt based systems (doctor warns about them); on Windows, WSL 2 with such a
+  hardware yet (see [supported platforms](install.md#supported-platforms)). On Linux, Ubuntu 24.04 or 26.04 (tested) and other apt based systems (doctor warns about them); on Windows, WSL 2 with such a
   distro.
 - On a Mac, Homebrew and the Xcode Command Line Tools. Install them first for the Homebrew command. The one line installer offers both.
 - About 5 GB of free disk under your home folder, and internet access.

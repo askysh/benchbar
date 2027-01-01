@@ -17,7 +17,7 @@ and the address of your site.
   Other ways are on the [Install](install.md) page.
 - The default site is `macdev`. Open `http://macdev:8000`.
 
-**Linux (Ubuntu 24.04).**
+**Linux (Ubuntu 24.04 or 26.04).**
 
 - You need an x86_64 or arm64 PC with systemd, a user that can run `sudo`
   (not root) and about 5 GB of free disk. Run
@@ -31,6 +31,8 @@ and the address of your site.
   curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/askysh/benchbar/main/install.sh | bash
   ```
 
+- On Ubuntu 26.04 add `--profile v16-lts` to `benchbar install`: its
+  MariaDB is newer than the v15 profile accepts.
 - The default site is `linuxdev.localhost`. Open
   `http://linuxdev.localhost:8000`. The helpers (`benchup`) are in
   `~/.bashrc`: run `source ~/.bashrc` once.

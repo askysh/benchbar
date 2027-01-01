@@ -274,7 +274,7 @@ MARIADB_DISTRIB="$(printf '%s\n' "$MARIADB_VERSION_LINE" | fl_parse_mariadb_vers
 [[ -n "$MARIADB_DISTRIB" ]] || fl_die "Could not parse MariaDB version from: ${MARIADB_VERSION_LINE}"
 case "$MARIADB_DISTRIB" in
   ${FL_MARIADB_MAJOR_MINOR}.*) fl_ok "mariadb - ${MARIADB_DISTRIB} at ${MARIADB_BIN}" ;;
-  *) fl_die "Expected MariaDB ${FL_MARIADB_MAJOR_MINOR}.x but got ${MARIADB_DISTRIB}." "apt on this release ships another MariaDB; the Linux install supports ${FL_MARIADB_MAJOR_MINOR} (Ubuntu 24.04) so far." ;;
+  *) fl_die "Expected MariaDB ${FL_MARIADB_MAJOR_MINOR}.x but got ${MARIADB_DISTRIB}." "apt on this release ships another MariaDB; the Linux install supports Ubuntu 24.04 (10.11) and 26.04 (11.8)." ;;
 esac
 fl_ensure_service_started mariadb "mariadbd"
 

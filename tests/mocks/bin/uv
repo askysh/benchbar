@@ -31,7 +31,7 @@ if [[ "${1:-} ${2:-}" == "python install" && -n "${3:-}" ]]; then
   exit 0
 fi
 if [[ "${1:-} ${2:-}" == "python find" ]]; then
-  ver="${3:-3}"
+  ver="3"; for a in "${@:3}"; do case "$a" in --*) ;; *) ver="$a" ;; esac; done
   for d in "$pydir"/cpython-"${ver}"*-linux-*; do [[ -x "$d/bin/python${ver}" ]] && found="$d/bin/python${ver}"; done
   [[ -n "${found:-}" ]] && { printf '%s\n' "$found"; exit 0; }
   echo "error: No interpreter found for Python ${ver}" >&2; exit 2
