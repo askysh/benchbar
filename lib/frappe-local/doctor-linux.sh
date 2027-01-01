@@ -445,7 +445,7 @@ fl_report_host_names() {
 
 # ------------------------------------------------------------- doctor --prerequisites
 
-# What Ubuntu 24.04 (WSL or not) needs before "benchbar install": no bench,
+# What Ubuntu (WSL or not) needs before "benchbar install": no bench,
 # read only, no sudo. The same ids and levels as the Mac list, plus the Linux
 # ones; the first group is fl_prereq_platform_first, the MariaDB one the
 # "extra" slot after the bench folder (doctor.sh).
@@ -457,15 +457,6 @@ FL_PREREQ_MEM_OK_MB="${FL_PREREQ_MEM_OK_MB:-3500}"
 FL_PREREQ_MEM_WARN_MB="${FL_PREREQ_MEM_WARN_MB:-1800}"
 
 fl__prereq_user() { printf '%s' "${FL_OS_USER:-${USER:-$(id -un 2>/dev/null || true)}}"; }
-
-# the os-release field NAME without quotes
-fl__os_release_field() {
-  local line
-  [[ -r "$FL_OS_RELEASE" ]] || return 0
-  while IFS= read -r line; do
-    case "$line" in "$1="*) line="${line#*=}"; line="${line//\"/}"; printf '%s' "$line"; return 0 ;; esac
-  done <"$FL_OS_RELEASE"
-}
 
 # the first archive URL apt is set up with: Ubuntu 24.04's deb822 file, then
 # the classic sources.list, else the Ubuntu archive
@@ -495,16 +486,15 @@ fl__url_reachable() {
 }
 
 fl_prereq_platform_first() {
-  local id ver arch uid user groups mem_kb mb level apt_url linger_now fix ok_mb watches
+  local arch uid user groups mem_kb mb level apt_url linger_now fix ok_mb watches
   # Windows' listening ports, for the default ports check that follows (WSL)
   fl_wsl_windows_load
 
-  # the distribution: Ubuntu 24.04 is what is tested
-  id="$(fl__os_release_field ID)"; ver="$(fl__os_release_field VERSION_ID)"
-  if [[ "$id" == "ubuntu" && "$ver" == "24.04" ]]; then
+  # the distribution: the releases that are tested (platform-linux.sh)
+  if fl_linux_distro_supported; then
     fl_prereq_add linux_distro ok "$(fl_linux_os_summary)"
   else
-    fl_prereq_add linux_distro warn "$(fl_linux_os_summary); BenchBar is tested on Ubuntu 24.04" "use Ubuntu 24.04 (in WSL: wsl --install -d Ubuntu-24.04)"
+    fl_prereq_add linux_distro warn "$(fl_linux_os_summary); BenchBar is tested on Ubuntu 24.04 and 26.04" "use Ubuntu 24.04 or 26.04 (in WSL: wsl --install -d Ubuntu-24.04)"
   fi
 
   # the patched wkhtmltopdf package is built for x86_64 and arm64 only

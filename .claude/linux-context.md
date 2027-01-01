@@ -1,8 +1,11 @@
 # BenchBar Linux session notes
 
-You are in a local Claude Code session on Linux, most likely Ubuntu 24.04 inside WSL on
-Akash's Windows laptop. AGENTS.md still applies. This distro is disposable: benches and MariaDB
-here are test material, not anyone's real work.
+You are in a local Claude Code session on Linux. AGENTS.md still applies. Find out which machine
+this is before you change anything outside the repository (`grep -i microsoft /proc/version`):
+- WSL (it prints a line): a disposable Ubuntu 24.04 distro on Akash's Windows laptop. Benches and
+  MariaDB there are test material, not anyone's real work.
+- No WSL (it prints nothing): a real computer that someone works on, not disposable. Ask before
+  sudo, a package install, a restart of a service or a real `benchbar install`.
 
 ## What runs here
 - Only the CLI tests a change touches: `bash tests/affected.sh` (the full suite before a final report).
@@ -13,7 +16,7 @@ here are test material, not anyone's real work.
 - The real CLI on Linux: `./benchbar install`, `up`, `down`, `doctor --json`, `status --json`,
   against real MariaDB, Redis, uv Python and fnm Node, with each bench under `systemd --user`
   (`systemctl --user status 'benchbar-*'`, `journalctl --user -u <unit>`).
-- Opening a URL in Windows: `wslview URL`. A site at `http://<name>.localhost:8000` answers from
+- WSL only, opening a URL in Windows: `wslview URL`. A site at `http://<name>.localhost:8000` answers from
   Chrome on Windows because WSL forwards localhost.
 - GitHub: `gh` for runs, PRs, logs and artifacts (`gh run view --log-failed`).
 

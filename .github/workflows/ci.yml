@@ -379,7 +379,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: zizmor --no-progress .github
 
-  # A real install on Linux, once per profile: phase 00 from apt, uv and fnm,
+  # A real install on Linux, once per Ubuntu release and profile: phase 00 from apt, uv and fnm,
   # a bench and site, the bench under systemd --user, a second install that
   # changes nothing, doctor without a FAIL, up, wait, the site answering on
   # loopback only (0.9.0, issue 117), status, down. scripts/ci-real.sh holds
@@ -388,15 +388,20 @@ jobs:
   # pull requests labelled test-linux (the plan says; a push that changes
   # only docs, site or *.md skips it).
   cli-linux-real:
-    name: Real install (Linux, ${{ matrix.profile }}, systemd --user)
+    name: Real install (${{ matrix.os }}, ${{ matrix.profile }}, systemd --user)
     needs: changes
     if: needs.changes.outputs.real == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        profile: [v15-lts, v16-lts]
+        # every supported release with every profile it takes: apt's MariaDB
+        # 11.8 on 26.04 is above v15's range
+        include:
+          - { os: ubuntu-24.04, profile: v15-lts }
+          - { os: ubuntu-24.04, profile: v16-lts }
+          - { os: ubuntu-26.04, profile: v16-lts }
     env:
       ADMIN_PASSWORD: admin-ci-only
       PROFILE: ${{ matrix.profile }}
@@ -429,7 +434,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: real-install-logs-linux-${{ matrix.profile }}-${{ github.run_attempt }}
+          name: real-install-logs-${{ matrix.os }}-${{ matrix.profile }}-${{ github.run_attempt }}
           path: |
             ~/.local/state/benchbar/logs
             ~/frappe-bench/logs

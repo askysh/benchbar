@@ -20,7 +20,7 @@ feature works.
 
 ## Command line tool
 
-The `benchbar` command runs on macOS, and on Ubuntu 24.04 (Linux and
+The `benchbar` command runs on macOS, and on Ubuntu 24.04 and 26.04 (Linux and
 WSL; `install` stops on another system unless you pass
 `--allow-unsupported-distro`). Linux and WSL first shipped in 0.8.0. A row that came in before
 that says "Linux 0.8.0": it was macOS only until then, and *Since* is the
@@ -29,7 +29,7 @@ macOS version. A row that says "macOS" does not work on Linux.
 | Feature | What it does | Since | Platform | Guide |
 | --- | --- | --- | --- | --- |
 | Install | Installs the dependencies, a bench and a site. A second run changes nothing. | 0.1.0 | macOS; Linux 0.8.0 | [Install](install.md) |
-| Pick a profile at install | `install --profile` takes `v15-lts`, `v16-lts` or a team profile. On Linux, Python and Node come from uv and fnm, and MariaDB from apt (10.11). | 0.1.0 | macOS; Linux 0.9.0 (v15-lts only before) | [Install](install.md#profiles-on-linux) |
+| Pick a profile at install | `install --profile` takes `v15-lts`, `v16-lts` or a team profile. On Linux, Python and Node come from uv and fnm, and MariaDB from apt (10.11 on Ubuntu 24.04; 11.8 on 26.04, which takes `v16-lts` only). | 0.1.0 | macOS; Linux 0.9.0 (v15-lts only before) | [Install](install.md#profiles-on-linux) |
 | Background service | Runs each bench under launchd or `systemd --user`: it survives a closed Terminal, restarts after a crash and comes back after a reboot. | 0.2.0 | macOS; Linux 0.8.0 | [Benches and sites](guides/benches-and-sites.md) |
 | Doctor and repair | `doctor` reads the state and names the fix. `repair` applies only the flagged fixes, with a backup first. | 0.2.0 | macOS; Linux 0.8.0 | [Doctor and repair](guides/doctor-and-repair.md) |
 | Shell helpers | `benchup`, `benchdown`, `benchrestart`, `benchwatch`, `benchlogs` and `benchstatus`, and `benchcd`, which goes to the folder `benchbar path` prints. | 0.2.0 | macOS; Linux 0.8.0 | [Benches and sites](guides/benches-and-sites.md#daily-use) |

@@ -5,7 +5,7 @@ description: "Start here on Linux: what you need, the one line installer, how a 
 
 On Linux you get the `benchbar` command line tool. Each bench runs as a
 `systemd --user` unit, so it keeps running after you close the terminal.
-Ubuntu 24.04 is the tested system. WSL counts as Linux.
+Ubuntu 24.04 and 26.04 are the tested systems. WSL counts as Linux.
 
 ## What you need
 
@@ -22,7 +22,8 @@ changes nothing.
 curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/askysh/benchbar/main/install.sh | bash
 ```
 
-Open a new terminal, run `benchbar install` and open
+Open a new terminal, run `benchbar install` (on Ubuntu 26.04:
+`benchbar install --profile v16-lts`) and open
 `http://linuxdev.localhost:8000`. The details are in
 [Install: Linux](install.md#linux).
 

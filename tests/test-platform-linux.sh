@@ -201,7 +201,21 @@ assert_eq "$NODEDIR/v20/installation/bin/node" "$(FL_NODE_MAJOR=20 fl_node_bin)"
 # and not installed by benchbar: uv is asked
 reset_calls
 FL_PYTHON_BIN_NAME=python3.9 fl_python_bin >/dev/null
-assert_calls_contain '^uv python find 3.9$'
+assert_calls_contain '^uv python find --managed-python 3.9$'
+# the system's own Python (26.04 has a python3.14 without headers) is not taken: uv answers it unless told not to
+SYSUV="$TMP_DIR/sysuv"; mkdir -p "$SYSUV"
+printf '#!/bin/bash\ncase " $* " in *" --managed-python "*) exit 2 ;; *) echo /bin/bash ;; esac\n' >"$SYSUV/uv"; chmod +x "$SYSUV/uv"
+assert_eq "$PYDIR/cpython-3.9-linux-x86_64-gnu/bin/python3.9" "$(PATH="$SYSUV:$PATH" FL_PYTHON_BIN_NAME=python3.9 fl_python_bin)"
+
+# ---- the MariaDB apt gives, by release; the same list says what is supported
+apt_db() { printf 'NAME="X"\nID=%s\nVERSION_ID="%s"\n' "$1" "$2" >"$FL_OS_RELEASE"; fl_linux_apt_mariadb; if fl_linux_distro_supported; then printf ' yes'; else printf ' no'; fi; }
+OS_BEFORE="$(cat "$FL_OS_RELEASE")"
+assert_eq "10.11 yes" "$(apt_db ubuntu 24.04)"
+assert_eq "11.8 yes" "$(apt_db ubuntu 26.04)"
+assert_eq "10.11 no" "$(apt_db ubuntu 22.04)" "(tried anyway: as before)"
+assert_eq "10.11 no" "$(apt_db debian 13)"
+assert_eq "10.11 no" "$(apt_db pop 26.04)"
+printf '%s\n' "$OS_BEFORE" >"$FL_OS_RELEASE"
 # a PATH without Homebrew's mariadb (a Mac running the suite has one): on
 # Linux the client is /usr/bin/mariadb, installed or not
 case "$(PATH=/usr/bin:/bin fl_mariadb_bin)" in /usr/bin/mariadb) ;; *) fail "mariadb is /usr/bin/mariadb" ;; esac

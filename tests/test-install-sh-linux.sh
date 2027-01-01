@@ -114,7 +114,13 @@ printf 'NAME="Debian"\nID=debian\nVERSION_ID="12"\n' >"$FL_OS_RELEASE"
 fresh
 run_install
 assert_eq "0" "$CODE" "$OUT"
-assert_contains "$OUT" "[WARN] debian 12 is not Ubuntu 24.04"
+assert_contains "$OUT" "[WARN] debian 12 is not Ubuntu 24.04 or 26.04"
+printf 'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="24.04"\n' >"$FL_OS_RELEASE"
+printf 'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="26.04"\n' >"$FL_OS_RELEASE"
+fresh
+run_install
+assert_eq "0" "$CODE" "$OUT"
+assert_contains "$OUT" "[OK] Ubuntu 26.04"
 printf 'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="24.04"\n' >"$FL_OS_RELEASE"
 
 # ---- a zsh login shell gets ~/.zshrc

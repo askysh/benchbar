@@ -249,7 +249,7 @@ then open `http://<site>:8000`. The helper file follows the login shell
 `~/.bash_profile`); the install's last lines and `doctor` name it. nushell
 and a few other shells get no helpers: there the user runs `benchbar up`.
 
-On Linux (Ubuntu 24.04, WSL included) the same command installs from apt,
+On Linux (Ubuntu 24.04 or 26.04, WSL included) the same command installs from apt,
 uv and fnm, runs each bench as a `systemd --user` unit, keeps the MariaDB
 root password in a 0600 file in the state folder (`$XDG_STATE_HOME/benchbar`)
 instead of the Keychain, uses the site `linuxdev.localhost` and never edits
@@ -257,7 +257,9 @@ instead of the Keychain, uses the site `linuxdev.localhost` and never edits
 .deb), the MariaDB admin step (`sudo mariadb`, its config drop-in and
 restart) and starting a stopped `mariadb` or `redis-server`; it is asked
 once up front. The helper block goes to `~/.bashrc`, so tell the user to
-run `source ~/.bashrc`. The v15-lts and v16-lts profiles are supported on Linux.
+run `source ~/.bashrc`. Ubuntu 24.04 takes the v15-lts and v16-lts
+profiles; 26.04 takes v16-lts only (its apt gives MariaDB 11.8), so pass
+`--profile v16-lts` there.
 
 On Windows the benches run inside WSL 2, so run `benchbar` in the distro
 and follow the Linux notes above. From PowerShell, `benchbar.exe` forwards

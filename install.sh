@@ -33,7 +33,7 @@ What it does, in this order, and says so before each step:
      when no release exists yet
   4. offers "benchbar adopt" for a bench it finds, or "benchbar install"
 
-On Linux (Ubuntu 24.04, WSL included) it does the CLI half only, in the
+On Linux (Ubuntu 24.04 or 26.04, WSL included) it does the CLI half only, in the
 same place: it checks git, clones the CLI into ~/.local/share/benchbar (or
 pulls), links benchbar into ~/.local/bin and adds that folder to PATH in
 ~/.bashrc (~/.zshrc for zsh). There is no app on Linux, and it never runs
@@ -287,10 +287,10 @@ check_system_linux() {
       esac
     done <"$osr"
   fi
-  if [[ "$id" == "ubuntu" && "$ver" == "24.04" ]]; then
+  if [[ "$id" == "ubuntu" && ( "$ver" == "24.04" || "$ver" == "26.04" ) ]]; then
     ok "Ubuntu ${ver}"
   else
-    warn "${id:-Linux} ${ver} is not Ubuntu 24.04, the tested system; the CLI is installed, benchbar install may stop on it"
+    warn "${id:-Linux} ${ver} is not Ubuntu 24.04 or 26.04, the tested systems; the CLI is installed, benchbar install may stop on it"
   fi
   if [[ -r "$proc" ]] && grep -qi microsoft "$proc" 2>/dev/null; then ok "WSL"; fi
   if [[ "$(id -u)" == "0" ]]; then
@@ -305,7 +305,7 @@ check_system_linux() {
 check_system() {
   if [[ "$IS_LINUX" == "1" ]]; then check_system_linux; return 0; fi
   step "System"
-  [[ "$(uname -s)" == "Darwin" ]] || die "This installer is for macOS and Linux (Ubuntu 24.04, WSL included)." "on Windows use the BenchBar tray or https://github.com/askysh/benchbar/blob/main/docs/windows.md"
+  [[ "$(uname -s)" == "Darwin" ]] || die "This installer is for macOS and Linux (Ubuntu 24.04 or 26.04, WSL included)." "on Windows use the BenchBar tray or https://github.com/askysh/benchbar/blob/main/docs/windows.md"
   local mac_ver mac_major
   mac_ver="$(sw_vers -productVersion 2>/dev/null || printf '?')"
   ok "macOS ${mac_ver}"

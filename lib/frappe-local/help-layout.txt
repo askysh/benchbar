@@ -157,8 +157,8 @@ text~options~                      one that holds a site; --dry-run shows the mo
 text~options~  --allow-windows-fs  install, adopt (WSL): accept a bench on the Windows file system
 text~options~                      (/mnt/c, drvfs, 9p), which is slow and breaks file watching
 text~options~  --allow-unsupported-distro
-text~options~                      install (Linux): try a system other than Ubuntu 24.04, which is the one
-text~options~                      the install is tested on and supports (at your own risk)
+text~options~                      install (Linux): try a system other than Ubuntu 24.04 and 26.04,
+text~options~                      the ones the install is tested on and supports (at your own risk)
 text~options~  --with-schedule     service: add the scheduler to Procfile.lean (per bench, kept by repair)
 text~options~  --without-schedule  service: remove it again (the default)
 text~options~  --port-offset N     install, adopt, service: use port block N (web 8000+N, socketio 9000+N,

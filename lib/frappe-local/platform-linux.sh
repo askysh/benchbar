@@ -166,7 +166,9 @@ fl_fnm_cmd() { if command -v fnm >/dev/null 2>&1; then printf 'fnm'; else printf
 
 # fl__python_bin_for VERSION: the uv managed python3.X for a version like 3.11
 # (the newest patch release on disk), found without starting uv; uv itself is
-# asked only when nothing is there and the command is not a read only one.
+# asked only when nothing is there and the command is not a read only one. Only
+# for a Python of its own: Ubuntu 26.04's /usr/bin/python3.14 has no headers
+# without python3.14-dev, so v16's mysqlclient would not build against it.
 fl__python_bin_for() {
   local ver="$1" d best="" best_n=-1 n rest found
   for d in "$(fl__uv_python_dir)"/cpython-"${ver}"*-linux-*; do
@@ -180,7 +182,7 @@ fl__python_bin_for() {
   done
   if [[ -n "$best" ]]; then printf '%s' "$best"; return 0; fi
   if [[ "${FL_CONTEXT_LIGHT:-0}" != "1" ]] && command -v uv >/dev/null 2>&1; then
-    found="$(uv python find "$ver" 2>/dev/null | awk 'NR==1' || true)"
+    found="$(uv python find --managed-python "$ver" 2>/dev/null | awk 'NR==1' || true)"
     if [[ -n "$found" && -x "$found" ]]; then printf '%s' "$found"; return 0; fi
   fi
   # where uv puts it: the path is right once `uv python install` has run
@@ -521,13 +523,17 @@ fl_linux_os_summary() {
   printf '%s%s' "${name:-Linux}" "${ver:+ $ver}"
 }
 
-# The system the Linux install is tested on and supports: Ubuntu 24.04, whose
-# apt gives the MariaDB 10.11 the profile needs. Ubuntu 22.04 ships 10.6 and
-# Debian 13 11.8; Debian 12 ships 10.11 but nothing tests it. Another release
-# is stopped before sudo and before any package (INST-5); --allow-unsupported-distro
-# or BENCHBAR_ALLOW_UNSUPPORTED_DISTRO=1 is the way to try anyway.
+# The systems the Linux install is tested on and supports, each with the
+# MariaDB series its apt gives: Ubuntu 24.04 and 26.04. A new release is one
+# line here, one in install.sh (which runs alone) and one real install in
+# ci.yml. Ubuntu 22.04 ships 10.6 and Debian 13 11.8; Debian 12 ships 10.11 but
+# nothing tests it. Another release is stopped before sudo and before any
+# package (INST-5); --allow-unsupported-distro or
+# BENCHBAR_ALLOW_UNSUPPORTED_DISTRO=1 is the way to try anyway.
 FL_ALLOW_UNSUPPORTED_DISTRO="${FL_ALLOW_UNSUPPORTED_DISTRO:-0}"
-fl_linux_distro_supported() {
+# fl_linux_release_mariadb: the series for this system, nothing (status 1) for
+# a system that is not supported
+fl_linux_release_mariadb() {
   local id="" ver="" line
   if [[ -r "$FL_OS_RELEASE" ]]; then
     while IFS= read -r line; do
@@ -538,13 +544,18 @@ fl_linux_distro_supported() {
     done <"$FL_OS_RELEASE"
   fi
   id="${id//\"/}"; ver="${ver//\"/}"
-  [[ "$id" == "ubuntu" && "$ver" == "24.04" ]]
+  case "${id} ${ver}" in
+    "ubuntu 24.04") printf '10.11' ;;
+    "ubuntu 26.04") printf '11.8' ;;
+    *) return 1 ;;
+  esac
 }
+fl_linux_distro_supported() { fl_linux_release_mariadb >/dev/null; }
 # fl_linux_distro_blocker: the line "id|message|fix" for an unsupported system
 fl_linux_distro_blocker() {
   [[ "$FL_ALLOW_UNSUPPORTED_DISTRO" != "1" && "${BENCHBAR_ALLOW_UNSUPPORTED_DISTRO:-0}" != "1" ]] || return 0
   fl_linux_distro_supported && return 0
-  printf 'linux_distro_unsupported|The Linux install supports Ubuntu 24.04 (this is %s). Its apt packages differ, for example the MariaDB version, and the install would stop after it had installed packages.|Use Ubuntu 24.04 (in WSL: wsl --install -d Ubuntu-24.04). To try anyway, at your own risk: benchbar install --allow-unsupported-distro\n' "$(fl_linux_os_summary)"
+  printf 'linux_distro_unsupported|The Linux install supports Ubuntu 24.04 and 26.04 (this is %s). Its apt packages differ, for example the MariaDB version, and the install would stop after it had installed packages.|Use Ubuntu 24.04 or 26.04 (in WSL: wsl --install -d Ubuntu-24.04). To try anyway, at your own risk: benchbar install --allow-unsupported-distro\n' "$(fl_linux_os_summary)"
 }
 
 # true when systemd runs as the init (WSL needs "systemd=true" in /etc/wsl.conf)
@@ -552,31 +563,38 @@ fl_linux_systemd_booted() { [[ -d "$FL_SYSTEMD_RUN_DIR" ]]; }
 
 # Which profiles Linux installs. Python comes from uv and Node from fnm, so
 # any series they ship works (Python 3.10 and newer, Node 18 and newer). The
-# MariaDB is the one apt gives: 10.11 on Ubuntu 24.04. A profile whose own
-# MariaDB is another series (v16-lts names 11.8) takes apt's when apt's is
-# inside the range the profile accepts (v16: 10.6 to 11.8), as the Mac takes a
-# running server in range; a MariaDB that apt cannot give is refused before
-# anything is installed, with the numbers. A team profile has its base's
+# MariaDB is the one apt gives: 10.11 on Ubuntu 24.04, 11.8 on 26.04. A profile
+# whose own MariaDB is another series (v16-lts names 11.8) takes apt's when
+# apt's is inside the range the profile accepts (v16: 10.6 to 11.8), as the Mac
+# takes a running server in range; a MariaDB that apt cannot give (v15-lts on
+# 26.04: its range ends at 10.11) is refused before anything is installed, with
+# the numbers. A team profile has its base's
 # toolchain, or a node and python of its own (schema 3), which its file already
-# holds to the same limits. The overrides are for tests.
-FL_LINUX_APT_MARIADB="${FL_LINUX_APT_MARIADB:-10.11}"
+# holds to the same limits.
+# fl_linux_apt_mariadb: the series apt gives here. FL_LINUX_APT_MARIADB is the
+# tests' override; an unsupported system someone tries anyway counts as 10.11.
+fl_linux_apt_mariadb() { printf '%s' "${FL_LINUX_APT_MARIADB:-$(fl_linux_release_mariadb || printf '10.11')}"; }
 
 # fl_linux_profile_adapt: the loaded profile's MariaDB becomes apt's when the
 # profile accepts it and no running server or bench pin chose another
 # shellcheck disable=SC2153  # FL_MARIADB_MIN and FL_MARIADB_MAX are set by the profile
 fl_linux_profile_adapt() {
-  [[ "${FL_MARIADB_SOURCE:-profile}" == "profile" && "$FL_MARIADB_MAJOR_MINOR" != "$FL_LINUX_APT_MARIADB" ]] || return 0
-  local n
-  n="$(fl_mm_to_num "$FL_LINUX_APT_MARIADB")"
+  [[ "${FL_MARIADB_SOURCE:-profile}" == "profile" ]] || return 0
+  local n apt
+  apt="$(fl_linux_apt_mariadb)"
+  [[ "$FL_MARIADB_MAJOR_MINOR" != "$apt" ]] || return 0
+  n="$(fl_mm_to_num "$apt")"
   [[ "$n" -ge "$(fl_mm_to_num "$FL_MARIADB_MIN")" && "$n" -le "$(fl_mm_to_num "$FL_MARIADB_MAX")" ]] || return 0
-  FL_MARIADB_FORMULA="mariadb@${FL_LINUX_APT_MARIADB}"
-  FL_MARIADB_MAJOR_MINOR="$FL_LINUX_APT_MARIADB"
+  FL_MARIADB_FORMULA="mariadb@${apt}"
+  FL_MARIADB_MAJOR_MINOR="$apt"
   FL_MARIADB_SOURCE="distro"
 }
 
 # fl_linux_profile_problems: why the loaded profile cannot be installed here,
 # one reason per line (nothing when it can)
 fl_linux_profile_problems() {
+  local apt
+  apt="$(fl_linux_apt_mariadb)"
   fl_linux_profile_adapt
   case "$FL_PYTHON_BIN_NAME" in
     python3.[1-9][0-9]) ;;
@@ -586,9 +604,9 @@ fl_linux_profile_problems() {
     ''|*[!0-9]*) printf 'it needs Node %s, and fnm gives a numbered Node\n' "${FL_NODE_MAJOR:-(none)}" ;;
     *) [[ "$FL_NODE_MAJOR" -ge 18 ]] || printf 'it needs Node %s, and Frappe runs on Node 18 and newer\n' "$FL_NODE_MAJOR" ;;
   esac
-  if [[ "$FL_MARIADB_SOURCE" == "profile" && "$FL_MARIADB_MAJOR_MINOR" != "$FL_LINUX_APT_MARIADB" ]]; then
+  if [[ "$FL_MARIADB_SOURCE" == "profile" && "$FL_MARIADB_MAJOR_MINOR" != "$apt" ]]; then
     printf 'it needs MariaDB %s, apt on this release gives %s, and the profile accepts %s to %s only\n' \
-      "$FL_MARIADB_MAJOR_MINOR" "$FL_LINUX_APT_MARIADB" "$FL_MARIADB_MIN" "$FL_MARIADB_MAX"
+      "$FL_MARIADB_MAJOR_MINOR" "$apt" "$FL_MARIADB_MIN" "$FL_MARIADB_MAX"
   fi
 }
 
@@ -596,14 +614,24 @@ fl_linux_profile_supported() {
   [[ -z "$(fl_linux_profile_problems)" ]]
 }
 
+# fl_linux_profile_suggest: the first built in profile this system installs
+# (v15-lts on Ubuntu 24.04, v16-lts on 26.04); nothing when there is none
+fl_linux_profile_suggest() {
+  local p
+  for p in v15-lts v16-lts; do
+    [[ -n "$(fl__profile_linux_why "$p")" ]] || { printf '%s' "$p"; return 0; }
+  done
+}
+
 fl_linux_profile_require() {
-  local why
+  local why use
   why="$(fl_linux_profile_problems | paste -sd ';' - | sed 's/;/; /g')"
   # the adapt inside the check ran in a subshell: run it here for the caller
   fl_linux_profile_adapt
   [[ -z "$why" ]] && return 0
+  use="$(fl_linux_profile_suggest)"
   fl_die "Profile ${FL_PROFILE} is not supported on Linux yet: ${why}." \
-    "v15-lts and v16-lts are: benchbar install --profile v15-lts"
+    "${use:+Use a profile that is: benchbar install --profile ${use}}"
 }
 
 # fl_linux_toolchain_path: the PATH prefix for the loaded profile's uv Python,
